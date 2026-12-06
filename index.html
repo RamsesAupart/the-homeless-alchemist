@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Work+Sans:wght@400;500&family=Rubik:wght@800&display=swap" rel="stylesheet">
 <style>
+/* ESTILOS (CSS): los colores están en :root; abajo, cada parte de la página */
 :root{--bg:#1c1c1c;--surface:#262626;--ink:#f2f2f2;--muted:#b5b5b5;--gold:#b8860b;--gold-hi:#d4a82a;--line:#3a3a3a;--cream:#f7ecca;
 --type:"Special Elite","Courier New",Courier,monospace;--sans:"Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--logo:"Rubik",Arial Black,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4efe3;--surface:#e9e1cc;--ink:#231f18;--muted:#5d5545;--gold-hi:#8f6606;--line:#cfc4a8;color-scheme:light}}
 :root[data-theme="dark"]{color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-behavior:smooth;scroll-padding-top:4rem}
@@ -23,14 +23,14 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 .promo{background:var(--gold);color:#fff;text-align:center;font-size:.9rem;padding:.55rem 1rem;font-weight:500}
-header{position:sticky;top:0;z-index:20;background:var(--bg)}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:4px solid var(--gold)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:4rem}
 .brand{text-decoration:none;line-height:1}
 .brand img{height:3.4rem;width:auto}.brand .lt{display:none}@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .brand .dk{display:none}:root:not([data-theme="dark"]) .brand .lt{display:block}}.brand b{font:800 2rem var(--logo);letter-spacing:-.02em;color:var(--gold)}
 .brand b i{font-style:normal;color:#6f8aa6}
 .brand small{display:block;font-size:.55rem;letter-spacing:.25em;color:var(--muted);margin-top:.15rem}
-#menu{background:none;border:0;color:var(--ink);font-size:1.7rem;cursor:pointer;padding:.4rem}
-nav{display:none;position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--line);min-width:12rem}
+#menu{background:none;border:0;color:#1b315e;font-size:1.7rem;cursor:pointer;padding:.4rem}
+nav{display:none;position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--line);min-width:12rem;color:var(--ink)}
 nav.open{display:block}
 nav a{display:block;padding:.8rem 1.25rem;text-decoration:none}
 nav a:hover{color:var(--gold-hi)}
@@ -102,25 +102,26 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 </style>
 </head>
 <body>
+<!-- CONTENIDO (HTML): cada <section> es un bloque; los títulos usan <h2>; las fotos son archivos junto a este index.html -->
 <div class="promo">Get 20% off this month when you try our services!</div>
 <header>
   <div class="wrap">
-    <a class="brand" href="#home" aria-label="UNMASK, the real you"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAyAAAAE2CAYAAACZYPbHAADlEklEQVR42uydeZxU1Zn3f89zzr21dAPusonRuMw0LmwqoAZIYpIxixvVURZZNJjNmTezZJKZzFTXTJJZM9kXSQSNoJMqQE0yJmYRiAug4JIIScyugguu0F3Lveec5/3jVjUNQnezdTdwvp9P29LdVXXPufee+/zOswEej8fj8Xg8Ho/H4/F4PB6Px+PxeDwej8fj8Xg8Ho/H4/F4PB6Px+PxeDwej8fj8Xg8Ho/H4/F4PB6Px+PxeDweT19Dfgo8Ho/Hsy+IgNra8tRW/3cbgLa2ghBB/Ox4PB6Px+PxeDyeAyQ88lws5tSefy8kxZwS8ZtcHo/H43kj2k+Bx+PxeHpDPp/nxMNRcABwzz03po5qf/04B92cZkvGBTXUKi8T0TYAFgCKxZxqbS1ZP3sej8fjaeB3pzwej8fTIyJ5bgiPNSvmXcREs8Xh7UQ4GkBaRFiIauSkA0SPO2Ap7PYVk1tLFS9CPB6Px+MFiMfj8Xh6TUNAbLhr/nAB/ktA78+ktYpjB+sEIgIIQAQwEwKt4EQQG/tobOwnJl11y4+9CPF4PB6PFyAej8fj6ZFcLqdKpZJ98PbZY8NsUGzKhKdta48EBEcQEqFdniMCInIAkE5pZYw1kXF/M+mqxV8q5nKqteRFiMfj8XgB4vF4PB7Pbsjn81woFNxDd849O0XqRzpQQyvV2BCR6s3zQ0QcE1EmE9D2jtqNk6ff8pWuoVwej8fjOTJhPwUej8fjeaN4SATGypVz0uz4m6mUHlpNxIdGLzeviIgdRKo1I4FWn1u3Yv4kooITyftnj8fj8XgB4vF4PB7PDkqlHBcKBZd9jT8yqCm8oKMcGSTiY68gEFsnLh3q0In7TCI+2nyfEI/H4/ECxOPxeDyeBBGh1taSXXnnnKNE6MNRbEVo358XBKhyNXKpIJi2fsWf3kZE0l0fEY/H4/F4AeLxeDyeI4hSqZUBYJDwRaHmU2uRAYH263khIAlDBQe6GgByuRbvBfF4PB4vQDwej8fj2YEDnR+GGqhXtdo/hOLYAkLjn7rnxlSSC+ILoXg8Ho8XIB6Px+M54sltTLwTApwsB0olCMg5AUiGbo86jm380OPxeDxegHg8Ho/nCKet/t0B2QP3rgQBIEQUVWwIAG1tbd4D4vF4PEcg2k+Bx+PxeHYrGUSiA/6eEOE0+WaEHo/HcwTjPSAej8fj2YnRozcRABDJC0wkByJQikhEMUEEr2fj7KsA0NZW8DFYHo/H4wWIx+PxeI50cg3RYOnR2FgC5ACESpFoxUJEPz+r9Wvt+TyYyCeBeDwejxcgHo/H4zniaasnoSui+6s184pmJpH9EwsCgAgEuO8DwFRM8c8fj8fjOULxCYAej8fjeaNgkDwTFdy6FfO/Mqgp/Mi29polIrVv7yUuFWqqxeYpw3TeRZcvahcBvAfE4/F4jkz8DpTH4/F43kBbGwCAlNQ+01GOt4SBUiKy1/1ARCBM5JQiAlThossXbS8Wcz78yuPxeI5gvAfE4/F4PHsQD4kXZO2d8y/XzCtEhKwTS4Dq3eshBNghg1L6le3Vb06+avECkTwzFZxXHx6Px3Pk4j0gHo/H49ktRAVXLObUxCsW3RXF9gNEiFKhUoAYgTjZQydBEREBLDNRc3OoX99eW/Ksbf9Q0tOwIF58eDwezxH+fPFT4PF4PH2/9ooAbW15amsDSqVN1Kg8ter4F+vr8lQAq+o/BKaOPkEAoISkU3kbkjK2lPz1QbXpi8Wcam0t2QeXzX1nqNWXMyl9urEOUWwhAgsRAQggQAQqCJhSoUK1airGyqd/8POT/r1QKMjBzPuQeqfD3c7pxhcJU9/4mqlbu8xprkXa2jrn ... [74 KB más en esta línea: ve a la pestaña Editar]
+    <a class="brand" href="#home" aria-label="UNMASK, the real you"><img src="logo-unmask.png" alt="UNMASK, the real you"></a>
     <button id="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
     <nav id="nav" aria-label="Main">
       <a href="#home">Home</a><a href="#collection">Collection</a><a href="#events">Events</a><a href="#play">How to play</a><a href="#contact">Contact</a>
     </nav>
   </div>
 </header>
- 
+
 <main id="home">
   <div class="hero" id="hero">
-    <img class="s on" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAQvBEwDASIAAhEBAxEB/8QAHAABAAEFAQEAAAAAAAAAAAAAAAYBAwQFBwII/8QAWhAAAgIBAgMDBwkDBwgHBgQHAAECAwQFEQYhMRJBUQcTImFxgZEUIzJCUqGxwdEVYnIIFiQzU5LhNDVDVHN0grIXNmOTs8LwJURVotLxZXWUoyY3RWRmg4T/xAAbAQEAAgMBAQAAAAAAAAAAAAAAAQQCAwUGB//EADMRAQACAgEDAwMBBwQDAQEAAAABAgMRBBIhMQVBURMiMmEUI0JxgZGhFTNSsQY00cHw/9oADAMBAAIRAxEAPwDjYALTEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALlHmN5fKPO7d3m9vzLZfxMS3Lm41RbUVvKW3KKInWu7OkTNtRG12uGFbNQrhlylLkkuyeM6vGqkoY1k5yX03LbZPwTXUv205FcJU4mLfGD+lY4PtT/ReowraLqUnbVOG/TtR23MK953ttydq66XgAGxXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC5QrZWKFDn25ckovbctmTjycMXJlD6Xoxb71F9fwSIt4Z0jdnvzVqai86tS26edf49PvMe9XQm673PtR7pS3+BaMm1uWBRKfWM5Ri39nk/x3MdamGc264ljgAzaQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuUXSpm2kpJrsyi+kl4Mtl3HnKuM5qmuyK2Tc477EW8Mq+VztYTl2vN3pfYU1t8di3kXu+UfRUIRW0IR6RRc+W//ANri/wDdv9S3ff55R+aqr2/s47bmMRO/DZa0a7T/AIWgAZtIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZmFGqeLkq611x3h6Sj2ufPuMMvURusrsqprlNS2cuyt2tt9jG0bhsxzq29LvmMH/AF6f/wCnf6lrIrogo+Yvdu/Xevs7feV+RZf+rW/3GW7aLadvO1Thv07S23EfzZWnt+Ov7/8A14ABk0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ... [68 KB más en esta línea: ve a la pestaña Editar]
-    <img class="s" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAQ2BEwDASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAAAwABAgQFBgcI/8QARhAAAQQBAwIFAgUCBAMGBAYDAQACAxEEEiExBUEGEyJRYTJxFCNCgZEHUhUzobEkYnIWFyU0ksFDRFSCNUVTY3Oi0eFV/8QAGgEBAQEBAQEBAAAAAAAAAAAAAAECAwQFBv/EACkRAQEAAgICAgICAwEBAQEBAAABAhEDIRIxE0EEUSIyFDNhBXEjNFL/2gAMAwEAAhEDEQA/APEw3ZMQvSf+z3SZcGOVrC1zm3SBH4e6XR1Ndf3Wdjzyk9LvoOg9NdOWFmyuN8N9N10GWE2uq81pKl6i3wz0ux6ArEXhXpJO7Amx5PSWlezQeE+jE06IEHur8XgXoT9zHt903B4XoPsloPsvfG/0+6CTfl3+6O3+nvh8/wDwP/7K7iPn0Rn2T+UfYr6Ji/p74dbv+FB/+5WWeBPDg/8AkWn9ym1fN4gd7H+E4x3f2n+F9MR+CvDrRt09h/dGZ4N8PD/8ujU2PmH8O/8AtP8ACX4d/wDaf4X1GPB/h7v02L+FNvhDw8BX+Gxfwm0fLX4Z/wDaf4S/Dv8A7T/C+qR4T8Pcf4bD/CQ8I+Hf/wDmQ/8ApTY+VfId7H+EvId7FfVX/ZDw4eemQ/8ApSPg7w2f/wAsh/8ASmx8q+SfYpeSfZfVB8F+Gj/+WQ/+lRPgnw2f/wAuiH2amx8seSfZLyj7L6mPgjw3/wD8+P8A9Kb/ALD+HP8A6Bn8JuHb5a8opeSV9SHwL4cP/wAi3+FE+AvDZ/8Akgmzt8u+UUvKPyvqA/0+8NHnC/1TH+nPhd3OH/8A2TY+YPKPym8v7r6cP9M/C5/+VP8A6lE/0w8Ln/5Yj91R8y+WfYpvLPyvpn/uu8L/AP05/lP/AN13hb/6Y/yiPmXyym0L6b/7rfC//wBMf5Tf91nhj/6cor5l0JaF9NH+lfhk/wDwCo/91Hhon/KcER8z6UtK+lz/AEm8NH9D/wCVF39JPDZGweP3QfNWgptB9l9Kj+k/hqqLZCf+pOf6R+HK4kH/ANyG3zToPsn8t3sV9Iu/pB4ePDpR/wDchn+j3Qe0sn/qQfOXln2TeW72X0Yf6O9D7TSfyo/9zvRP/qHoPnby3eyXlu9l9E/9zvRf/qX/AMJv+53o3bKf/CD538t3sl5bvZfQ3/c90jtlP/hM/wDo50gt2y3h32U2r56MbhyEjE4dl9A/9z3S2sd5mW4u7bIcP9JulgHzcok9qTY8C8p3sm8s+y+iY/6V9EY0a3ucjN/pn4dA3iJKz5teL5w8s+yWh3svpNv9N/DTRvBacf068NNN/hgnmeL5r0O9kvLd7L6WP9PvDF2MUJz4B8Mf/SNTzh4180eW72S8t3svpQ+A/DV2MRtKLvAfhk84tD4V84njXzd5TvZN5ZX0VL/TvwzpP5bxfFFc51D+n3SI5ahc/STwrtNPF/Lclod7L3XH/p/0IR3I5xNKMngHw+4ekvBW5jti56eGaHJtJXtUngLobP1OKgPAHRJCNL3BXwqfJHjOkpaSvbP+7jomivMdakf6a9CLNpX6lLjYszleI6Sm0leySf0z6Y2w2Z5J4Sh/pn0qS2iWTWE0eceN6UqXskn9MulsHqmltRj/AKZdJef/ADMgTxqfJHjtJFe0f91XRyD/AMdIsHrf9M4sWJ8uDlGXTvod3TxqzkjzROvRvD/hTo/Vcfy8pz4M1 ... [130 KB más en esta línea: ve a la pestaña Editar]
-    <img class="s" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCALUAs8DASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAABAECAwUGAAcI/8QAShAAAgEDAwIFAgMECAMGBQMFAQIDAAQRBRIhMUEGEyJRYTJxFIGRI0JSsQcVM2JyocHRJEPhFjRTc4KSNmOTsvAXJTVEVCaD8f/EABoBAAIDAQEAAAAAAAAAAAAAAAIDAAEEBQb/xAAuEQADAAICAgICAgEEAgIDAAAAAQIDERIhBDETQQUiMlFhFCNCcRUzUoEkobH/2gAMAwEAAhEDEQA/APFwjHkCkZGHaraG0O0cdqc9mfaj4CflKQnFJuqwnsT1AoKS3dO1U5aDVpjM12aacjrXUIY7dXbqbXVCDww704KGHDCoqSoQI8o+4/WuMR7EfrUAJ9zS7jUISmNsUzB9qltYnuJQi5JNaq00uMQqrqN3viimdi7yKTH81JHDJJ9IrXnRbcnJjFc2mRqPSuKL42B8yMqLG4P7o/WopoXhIEi4z0rTyWvlg+rFVV9CWO51JHY1TjoKcmyppM0fJpreSZFOQBmgWCg0DTXsYmmdmuyKZmuqix+6kzTaUCoQXNdmuApcVCzs0lKFJOBU6W0jDITPxmq3otLYPXYJ6UckargOmD8iioV/hA/Sq5l8CqWCRvpRj+VTLp9y3SJqvIYy3Wj4LXODQPLoJY9mZTR75/ph/wA6mj8P6i59MI/91bO2tTxxVrbWuAOKW87Q1YEzz9PCurN9Nup/9QqdPBetuOLZPzkFenW0G3tR8afFA/IoL/TyeTDwNrx6W0f/ANUUv/YTX/8A+1j/APqr/vXr6r8VKq1P9RRPgk8b/wCwniD/APtI/wD6q/71x8Ca+B/3SP8A+qv+9ezbaXbV/PRXwyeLnwNr4/8A6RP/AKi00+CNdH/9In/1BXtWymGP4qfNRXxSeL/9itc//tV/94pj+DdaQEm1XHwwr2kxgimmAEEEUSy0U8cniZ8KavjItgf/AFVC/h3VEIDWxGemSK9rlsxnKDFCT2CSoVdSCOho1kYPxo8dbw/qgPNqw/MVBNpV9D9du4r15rCUDD4b5qvvtO3Lyuav5AfjR5K6Mhw6kH5FJmtrq2is6EovTtWUubGSFj6Dx2pipMBzoF3V26kNJiiBHbq7NNpahWxc12a4AntU0NrNKcJGT+VWk36KdJeyGnqpYgAZJq3tNBkfDStge3erJbS2skyVCkfvHrTJw0+2Z68qF1PZnGsrhRuaJl+/H+VOjsLiRQyx4QnG4nArQEAgTSIdh+kE9aDu7mNFKudo/gWieKUVOeq60VdxYTQPtcpn4OakfSrmOBZ5AqxN9LFhzTJbt5V2RjCjv3NNw20eYT8DNLan6Hp1rsZPbPCyqSjbhkFTnimeW/tUuQPpA+9MaQ+4/Kh0gtsaY2HXFJinLuc4AJJo6xsYrhiGdww/cC81ah16I617K/Fd0q2u9FlRPNtXFxH3AGHX7iqp1KsVYFW9jVVLXsk0q9CbhXcHoaYRSYIoQiXGaXYfcVGrkGpFcGqZaHCBz0K/rXG3l7AfrTlz2pwY1W2FxIjBKP3f867ypO6GpgzHiuBz1quTL4oHZWU4IpAM0TsXtikw5OCRj7VfIrgQ7T7V237UfHHZY/bCQn4NOaHTf3fMz81XNF/GVoTPdR9zTxCT/wAyIfdxRZjsx0Vj+dIIrU/ukVOZPjYL5DZ4eI//AOwf71LFZSyHAaEf4plH8zSywxD6CfzqIqF71 ... [88 KB más en esta línea: ve a la pestaña Editar]
-    <img class="s" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCARlA+gDASIAAhEBAxEB/8QAHAABAAAHAQAAAAAAAAAAAAAAAAECAwQFBgcI/8QASxAAAgIBAgMFBQUFBAkDAgcBAAECAwQFEQYhMQcSQVFhEyIycYEUI0KRoVJiscHRCBUzciQ1Q1NzgpKy4RY0dGOiFyVEg5Pw8cL/xAAaAQEAAwEBAQAAAAAAAAAAAAAAAQIDBAUG/8QAMBEBAQACAQQBBAIABQQDAQAAAAECEQMEEiExQQUTMlEiYRRCUnGBIzORsRVDocH/2gAMAwEAAhEDEQA/AMuADZ9GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK+PiZOS9qKJ2f5UZSjhfU7dnKEK1+/LmNxTLlwx/KsIDaKuDbn/i5cF/ljuV1wZX45s/pWv6kd0Y3q+GfLUAbg+DKvDNn/APxr+pRs4Nn/ALPMi/8ANAd0J1fDflqoM/dwlqEP8OVVnylsY/J0fUMbd24tm3nFbonca483Hl6yWAItOL2kmn5MgGgAAAAAAAAAAAAAAAAAAAAAAutPwMjULvZY0HJ+L8F8zc9K4axMNRnkJX3ecvhXyRFsjDm6jDi9+2oYOkZ2c17CiXd/blyRnsXg5vZ5eTt+7WjbEklskkvJESlyrz8+t5Mvx8MJTwtplfxVzsf70i6hoemQ6Ydf15mRBG657zcl95VYPRdNa2eHV+RQs4b0qa5Y3c/yyZlgN0nLyT1lWtZPB+NJN499lb8FLmjC5vDOoYqcoQV8F41vn+Rv4JmVbYdZy4+7tyicJQk4zi4yXVNbMlOm5+mYmfBxyKU34SXJr6moaxw1kYSlbjN3ULnyXvR+ZaZSu7h6vDk8XxWBABZ1gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIT+CXyAn8EvkCVaiACFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFfExL8y5U49bnN+Xh8zddG4bx8JRtyUrr/Ve7H5EWyMebnw4p59ta0vh7Nz0puPsaX+Ofj8kbRgcNYGJtKyHt7F42dPyM0ClyteXy9VyZ/OolhCMI92EVFeSWxMAVcwAAAAAAAC2ytPxMtbZGPXP1cef5mCzeEMee8sO6VT/AGZc0bMCZbGuHNyYfjXNtQ0bOwG3dS3D9uHNGPOsNKSaaTT8GYXVOGsPMTnSvYWvxiuT+aLTP9u7i66XxnGggv8AUtJy9OntfXvDwsjziywLu/HKZTcoAAkAAAAAAAAAAAyOi6TdqmR3Y7xqj8c/L0+Zb6fh25+XDHpXvSfN+S8zo+n4dWBiwx6VtGK5vzfmRldOXquo+1NT3UcHDowaI048FGK6vxb82XABk8e227oAAgBQyM3Fxv8AHyK4fORYz4i0qD2eUn8otk6q8488vUZUGLr4h0ub2WVFfNNF7RmY2Qt6L65/5ZDVLx54+4rgAhQAAGua/wAOQylLIwYqF3VwXJT/APJpc4SrnKE4uMovZp+B1c1/ibQ45tTycaKWRFc0vxr+pfHL9u/puquN7M/TRgRaabTWzXgQLvUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEJ/BL5AT+CXyBKtRABCwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF3puBdqOSqKFz6yk+kV5lHGosyr4U0x7 ... [106 KB más en esta línea: ve a la pestaña Editar]
-    <img class="s" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCARlA+gDASIAAhEBAxEB/8QAHAABAAIDAQEBAAAAAAAAAAAAAAUGAgMEBwEI/8QARhAAAgIBAgIECQsEAQMDBQEBAAECAwQFEQYhEjFBURMiUmFxgZGx4RQVIzI0QmNzoaLBM2Jy0ZJDU4IHFjUkRFTw8SWT/8QAGwEBAAIDAQEAAAAAAAAAAAAAAAIEAQMFBgf/xAA3EQACAgIBAwMBBgUFAAIDAQAAAQIDBBExBRIhE0FRIjJhcYGRsRQzQqHRFSNSweFi8CRD8TT/2gAMAwEAAhEDEQA/ALR0IeRH2DoQ8iPsMgeWNJj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAY9CHkR9g6EPIj7DIAGPQh5EfYOhDyI+wyABj0IeRH2DoQ8iPsMgAc+bCHyLI8WP8ASl2eZg+532LI/Kl7mCxTwySN4AKxEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0Z32LI/Kl7mBnfYsj8qXuYLFPDJI3gArkQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ... [82 KB más en esta línea: ve a la pestaña Editar]
-    <img class="s" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAN6A3ADASIAAhEBAxEB/8QAHAAAAQQDAQAAAAAAAAAAAAAAAAECBQYDBAcI/8QAVhAAAQMDAQUEBwUEBwUGBAMJAQACAwQFEQYSITFBUQcTYXEUIjKBkaGxI0JSwdEIFWJyFjM2Q3Wz4SRTgpLwNGNzorLCFyXS8SY1RVV0ZYOT4kRUZP/EABoBAQACAwEAAAAAAAAAAAAAAAABBAIDBQb/xAA1EQACAgEEAAUCBAUFAQADAAAAAQIDEQQSITEFEyJBUTJhFHGBkSMzQqGxFSTB0fBSNEPh/9oADAMBAAIRAxEAPwDuKEIQAhCEAIQhACEIQAhCEAIQhACEIQAhCEAIQhACEIQAhCEAIQhAC532jXaSivEMDYDI11M12R/M4fkuiLjPbNdKii1VSRRPw00LHEeO3J+ixl0bK/qK9X11TNJtNpHY81pyVL/vQuYBxWCLUdS3c4gjoSmXDUOaJ7XQtDnbshaMZZvaRF3W7GeT0eEYHAlasMQJyRkdVqxh7zt49o5KkoW4YARuW1JGn3JK3x5xu3clZaCNoAyFB20eq1WCneGt8UyRJZJCNrGvyASth4iMR3AKNFWW81hqK84xlZqWDBQJRojA2XEYwtNzY2PIOMFRb7huxlastxOeKyUyNqJ8NgdxAWCaOnGdwUGbi/qU19e7G8qd7G1Eo+CldxAWJ9FRkbsKIfXOzuKxOrnc3FRvJ2klNQUx4YWlLb4MnC1/TSeJKxvrTyKjJOB0ltgzwWvJbYuRT21hJ3lIasdE4HRqutrMblgfbxg4JUh6W7JyNyQ1IOQspQce0YQvjP6WRr6EiMbOSsLqKQyOyOSmWTAkZO5ZSYnZOQSsDPJAOhcHjaGQApjTVHHE+W61e+Gl9doP3z0TJ2B3dsi3vldsgBP1TMLdS09nidh7G/bY5PRDJA3OrkuNZLO85L3bj0A5JrIgGADid+VjiZkEA7jx8VtMAAACkDQcDCa8NcAHLNTxmWV27cFtGiBdu4YQEYyEDcwratlG+prooDvaHbTiOgWd9CW8G+9SllpvQqaqrSN+zssPTO4qME5wZKmRtVdJRFvhgb3bM+BUVeZ+9dsAbgtylcIYHy8RjJ81Gyw1Ej++LSWv4DojIT5I+No2t3JZag+qnGF0b3NI3jfnqmyNLiM8OiwZZUk0Tejpu41NQS/xYK9LRtw4n8bsheWbfN6NXU0wONiRv1XqChqPSKOmnafVkjBaiNczeBWQb1hYVmBWaNCEwsEsYdlbGcpC3duUE5IyePY3rGxxBW/NFtcRlaMrCw+CjATNuOTO5bLCo2J/Ahb0UmQFBmbAPIoMQLznohpGN6zMxs55omCDlYY53A807GQst1YWytcNyxNPqBSAASFKhAMKQJzuKagHBPCxgp2UIMzSnhYWlZAVJBlSBAShTkMCmlPWKQ4KlEDX8FgkWRzj1WvK9SSY3OWFzkPk3rGXoQKXb00uTS5IMlSB+Uo4pADjgsjGnooA5oTmtStCcAUA5rU8N3JGhZAEA3ZRshZMJC1SBhATcLLs9UhaEIMZCaQspam4QGMhMKylp6JNkc0BgcsRWw8NCwPLcblIMLlqy+0to5WCVuTvGFkDoaEIWoAhCEAIQhACEIQAhCEAIQhACEIQAhCEAIQhACEIQAhCEAIQhAC4j24Rtdqqlc54BFAz/MkXblwnt4IOrKRuf/09n+ZIoayiU8MpLKdr27QlGRyUZdZduRsLTnHNYjUOj ... [128 KB más en esta línea: ve a la pestaña Editar]
+    <img class="s on" src="hero-1.jpg" alt="">
+    <img class="s" src="hero-2.jpg" alt="">
+    <img class="s" src="hero-3.jpg" alt="">
+    <img class="s" src="hero-4.jpg" alt="">
+    <img class="s" src="hero-5.jpg" alt="">
+    <img class="s" src="hero-6.jpg" alt="">
     <div class="wrap">
       <h1>UNMASK THE GAME.</h1>
       <p>YOU ARE MORE THAN YOU THINK YOU ARE</p>
@@ -129,9 +130,9 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
     </div>
     <div class="dots" id="dots"></div>
   </div>
- 
-  <div class="mask"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAQcBEwDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAAECAwQFBgcI/8QAUBAAAQQBAwIEBAMGAgUHCwMFAQACAxEhBBIxBUETIlFhBjJxgRRCkQcjUqGxwTPRFWJysuEWJCVDc8LxJjQ2RFNUdIKSk/AXNYOiRWNkCP/EABoBAQEBAQEBAQAAAAAAAAAAAAABAgMEBQb/xAAsEQEBAAICAgIBAwQCAgMAAAAAAQIRAzESIQRBMhQiMxMjUWE0cQVDFUJS/9oADAMBAAIRAxEAPwD4ihCFoCEIpAIQhAIQhAIQhAApBNCBFJMo5RISKKEzwiop0kpBAkJ8I5UQJJpJQITCRRQE0rTCoEISRAUrKaFlSKEIQCEIQCEIQCaKQgQQUIQCEIQCEIQCEIQFITtJAIQikAhFIpAYUgNwPtlRKk35CO9hBEoRSEEm8H9UhypMNbxV21RH0QM0mBYtDAHHJpSILUAGkkJlgvnKmywW1lp7qbqa4hpq+fRBnosdRFe6uAvvnt7q5kTZY3NBvb27j3VXm07qeA6MoKHsIcQB7pNJbRH3C2MLJCAA6xn6qOo0xjbvGQeaQOMeIHAH52236hGlH4hjoj83zMPuOQqtNKY3tDvl3X9PdWyh+m1IfERRcCD6FBCJ4ZKWvGHiipRs2S+G8ja75SreoMjdtniFAjcR9VS14fCL5jyD7II6qMgbwKo0VFhsA0F1GxDWaGR7KEjQLHYrlNYWh7M21F0C3aSOaVsgDtO135m4KThb2k/mAtXaYF8kmnJHmNt+qI36Msm0Ej6t7gAR7hYp2eGQCCQ3v6g5WjoMng6l8cg8rqDh6K/qmkOne8b2vaGnbWfL2/RNq5ml/wAN1+qtJx7qrSfmPutFZwPqqwgfblLj+6bsHAtFcn9FQqSI9UE1ygkVlAsIQMC0gRnJQNVsO2X6qwFVSEB4IQTe0jd3UR8qsky0EDkKLcivZBFSaEN+ilwUCwE8+mE/snXsgiQkW2pIz6IIbSpD0Qb7BKjyUAQUgCnRJQECI9UscG1M5SIN2OyCNc+yMeqli7opEe38kEfoivVSz/8AgRk9kEdoT2kH2UqxfCAUCN+nKlVtGaypBpJFcKTQS4E5F4ACsDl9DkdneqgSA0U2j6pkDdwWpNBBquebQIcgkfzTAzxSCNwHY9vdAulBZRBBrBWfWQ+XxG/cK0HFZr0TaDRa75SFRzLQVZPEYpS3t2VawpITSQgQhCqnlASKYQCaVJpAISTVNhCEIBCEIBCEIBIJoQCEIQCEIQIcJpDhNAIQhAIQhAIQkEAhCEZCEJoEUBCAiikh7oTUNigjhANJHlFMZQkE1QJJpJUMISQgSk1RTHCKkkkhRDSQhQBrskhCKEIQgEwhCB3SihCAQhCAQhCAQhCAQhCAQhNAAWaQU/fuj68IIpnlLspOAtAIQ30TYKdSBDOEObRRWdx4U6vjugGNsk96Som8KUTbk2ng2mwhwAPIQV13GFYxwFX+h7qfhOomt3speGfA+T9369wgiGlkgq9ruCQr3NZJHs2bZRwT3VNPa0RuPkJ8rvQrSAZGscBTwaP1/wCKDPBI6N118uC32V7nszvjtpUJmWGvZ83b/W9lBh3jYDkDy3/RBcIYyWu08tSDO13f7qZGXt7HO33WQSUR325Hv7La94YWPPmY7Brv7oMOojDfO3juFYwul07gBZY23fQd1pLY3OLHOsHBBHCxsc7 ... [124 KB más en esta línea: ve a la pestaña Editar]
- 
+
+  <div class="mask"><img src="mask-woman.jpg" alt="A woman half-covered by a black leather mask"></div>
+
   <section id="welcome">
     <div class="wrap">
       <h2>Welcome to The Homeless Alchemist</h2>
@@ -139,10 +140,10 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         <div><h3>Transform your self-awareness</h3><p class="lead" style="margin:0">At The Homeless Alchemist, we offer board games that encourage self-discovery and personal growth. Our focus on archetypes helps players explore who they truly are and</p></div>
         <div><h3>About the site</h3><p class="lead" style="margin:0">Online store and event platform for board games. We specialize in archetype-based self-discovery games. The site also offers informative content about the purpose of board games.</p></div>
       </div>
-      <img class="logoimg" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAKpArwDASIAAhEBAxEB/8QAHAABAAEFAQEAAAAAAAAAAAAAAAYBAwQFBwgC/8QAThAAAgIBAgMEBggCBwQJBAIDAAECAwQFEQYSITFBUWEHEyJxgZEUIzJCUqGxwWLRCBUzQ3KS4SRzgvAWFzQ1U1SywtJjk6LxVZQlhOL/xAAbAQEAAgMBAQAAAAAAAAAAAAAAAQQCAwUGB//EADURAQACAgEDAgQEBQIHAQAAAAABAgMRBBIhMQVBEyIyUUJhcYEUUpGhsQbRFSMzweHw8TT/2gAMAwEAAhEDEQA/AONgAtMQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF2uFMkua2am/uxr3/crk0wpcYxtc5feTjty/mR1RvTPonW1kAEsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGVjzpjXtFXK5/alCKey8uvQsWqpbKp2b96mki5Oc4Y9SrbjCSbk0+2W/f+RS5ynRXO3rNtpSfa49P3MI87brd66+yyADNpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAX6JRhD/ALRKDl2x5N0fN7UpKXrpWyfa5R22Lsnj+qo9bG1y5PuSSX2n5Fi10vb1MbF487T/AERhHnbdbtXX+74ABm0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL1C5/ZVNb26ynJtJLz6lMiVLaVMFFLtl19r4PsLsLLVXVSqqpKW8opx7e3t+RatbnVGzkriuZr2FsYR5bp+nX/ZaABm0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMqu6qHqZWQs5oRaWzWzW7/mWrJ1umNdSnspOTcmvBfyPuV1aqpi6oTahs22+nV+DLVk4z25Kow2/C29/mzCI7t1rdtbfAAM2kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABkUSnybt1xqj2zlWn8F06s+Mi5WtKMIxjHs2ik35vYuVWfVRi8vkS32g4N7HxkSTUdr1b/wALWxhH1N0z8nn/AB/usgAzaQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF2GPKcYtSgnLfli31kfNlUqlHn2Un15e9Lz8C/TOvmonL1u9W26jDdPZt9u5Yt5OZuEpybb35o7fuYxM7bbVrFdw+AAZNQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ... [37 KB más en esta línea: ve a la pestaña Editar]
+      <img class="logoimg" src="logo-hearts.jpg" alt="UNMASK, the real you">
     </div>
   </section>
- 
+
   <section id="video" style="background:var(--surface)">
     <div class="wrap">
       <h2>Video</h2>
@@ -150,30 +151,123 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <a class="video" href="https://www.youtube.com/watch?v=s8nFACrLxr0" target="_blank" rel="noopener" aria-label="Watch the video on YouTube"><span><i></i>FINDING JOE</span></a>
     </div>
   </section>
- 
+
   <section id="marketing">
     <div class="wrap ctr">
       <h3 style="font-family:var(--sans);letter-spacing:.05em">UNMASK THE GAME</h3>
       <p><a href="https://img1.wsimg.com/blobby/go/65c21e5d-153e-46c2-9a61-1bb898f4c4bd/documento_x5f_optimizado_x5f_30mb.pdf" target="_blank" rel="noopener">Marketing &rsaquo;</a></p>
-      <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIdA+gDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAABAUCAwYHAQAI/8QASxAAAgEDAwIEAwUHAgUCBAILAQIDAAQRBRIhMUEGEyJRYXGBBxQykaEVI0JSscHRM/AWJGJy4UPxU4KSwiU0c6KyF0Rj0jWDpJP/xAAaAQACAwEBAAAAAAAAAAAAAAABAgADBAUG/8QANhEAAgIBBAEDAwIEBgIDAQEAAAECEQMEEiExQQUTUSIyYRRxI4Gh8DNCkbHB4RVSNNHxJGL/2gAMAwEAAhEDEQA/AN9tPlrljjcMgVEkHdscDOeTRl04Dqg6Z5qgqhY4UEhePzqkuJJ+IcqxHw/WvoVAd2YjOPeoxAxI5zknuapjjJLfvG5xkVAE5XzcMuFwBXyyMFD7RjPFfBl81sNzj3qsjzFCjJwffNQJOO9kRwoUdfej4tR2DD4AHWlojYP5nHGeMdashhIAYHdkc5PwoEHA1FJAVVsn4VNLtAW3zImBzucDFZTXNTOgadeam20+TGSiZ/Eeij8yK49HqEl1tuJTlpkWRsnPJ6/qTTRi2LJpH6Ghv7V3eOK7id+mFkBP6GilkIgJ3tyK/OEtyQm+FtrryCvBrrPgnxHb3/hq0imlDXka+U4c5JweD+WKko7SJ2au81C3sIpJ7uYJDGhd2PasJYWlx9o109/qbTW3hu3kK29qjbTcsOCzH27ZHyFR8cG48Ra1Y+FbGRY1dfOu5VH4EH/j9SK3n3eO1sYbS0xFDEqxxqo6KoxQ6Qe2Uuun6HYGCwt4bWBRjZEgUfX/ADXPPFP7D1GLZJaxpcglvvMICuv1HX5GtH4jtDLbFort3foU45rLrohkmBKNgHBJzSbm3wOopLkp8NeJLi1H7K1FvMOP3Ex/iHt/j8q0LTXNzG7Qqd0jYxngcCs54r0JU0n7xao4ngbcWUc7e/5HB+hpt4dvY5tJt7hnYCYDcARhWHBH500lasVccGr0fzbJgLlg7DHGc4yKfQ3cR6smMcCuH6v4nv5dZuns72eOBWKRqj4GBxn680MPFeuW7K8eozZBGNxBH1HemWN+BXNeTvkc8RRiMe3Wpu67OSMD2rFfZ94nfxBo0jXxja6t7hopCqYDdCDgfA/pWhurl1RI4YyzEdQKVtoZKw5rlBEdvbqQKh5wEayyFvhVaJceSS0a5wOCahdxyELvIGOcAUoeAyEF5EzuHerJ8o5wAfaq7OUSOrbgcL2r6aTMoDYBxySKbwL5BZXxMC7YxxjFB3kpcFVxgdT3r25cmdzt9OM5KnnjpUZYzJIFHLPz6VwAKVjoUTCW4kWFSBhskYzUtQsTb6XeTLneIHx8OKbWzwQK6FxJJkZwPjigfEt2INFvnG5gsJAwuB1xQ8F2JXkil8o5brbHyXx13DIFJpHkUblJCDG32NONXcoj55ycDNJCqpxzuXrnoayvs95D7Qx4SoE8YIYAE1694GjIK+v9Kvlk2W25urLgD50CN4gK7fQTndioWJWgi2i3DzpRubqAaqEkjsHLkgnDA9AKKt5A8APdeo9qCIVsE8FjxjoKgY89hdmMwnJ43cVUzMJZMfiJxx1x/vFXWpLw9BlTjih5vVIzt+FTjjvUJFcssgJbfHJ6gPftVTyNC5Q8rV1r+KRRyox1oa5ffNhBnb9c1AMomkaZgq8LVM+ECqvGTyavZisx3jGeoqm8/hHABomXKBsWyueteTZ2Z+Ne8KQRnB45qc5Cx9OTxTR6M ... [160 KB más en esta línea: ve a la pestaña Editar]
+      <img src="marketing.jpg" alt="UNMASK merchandise" style="margin:1.5rem auto 0;max-width:46rem;width:100%;border:1px solid var(--line)">
     </div>
   </section>
- 
+
   <section id="events" style="background:var(--surface)">
     <div class="wrap">
       <h2>Information</h2>
-      <div class="ev"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIoA+gDASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAABgACAwQFAQcI/8QAXhAAAgEDAgMFBAYEBQ4KCgEFAQIDAAQRBSEGEjETIkFRYQcUcYEykaGxwdEVI0JSM2JysuEWFyQ0NVNzdJKTs8LS8CU3Q0VjgoOU4vEIGCc2VFVWZHWkZaKjhCZE/8QAGgEAAwEBAQEAAAAAAAAAAAAAAAECAwQFBv/EADURAAICAQQBAwMCBQQDAQADAAABAhEDBBIhMUETIlEFMmEUcSMzUoGRQqHh8LHB0SQVYvH/2gAMAwEAAhEDEQA/APLb+NW02MseyuObmNuqkADH0znoTt0GMCsQr61u3A1GCKGaeOVURP1TMvRc/n0zWLIrKcEeoNZQvyCZGhwatFiV69R0zVUA58amjPKwJq2A9AOzOetHnA+tz2enzaVFBDei+CDs5eZ448nBLIFOcDckEUC8mWJXx6CjOG2g0fhDT9d06Z4NSlfCyLKVdCCQxUeKkdR4VlNWilwbzccScL3F5YcP6bpzRRyZkuoVk5GPT6LHbB2+VCkXEl0NVfULmV5peZpUjkUSR8581bwwT69KiWx1mfRJL1bW5fTmk7R5guVLLkZJ67ZNZSJbmJyzP2pYcpztjfOfsrNITbYRTajo95bS32ovdTX0cD4WTDRmRj3QATnlA+rrQ82pRy2sJfJkj2Kk9AOmKo37IZRHDIXjABJK472N/qPjVdFycVpDEkuRPk3LXUsqO0XlY9D4GpYdMfWJprh292sY1LtclSRkbHA8TnFZ1uHjjdSBysMcrDx9KNeDLC8e9sLpY2k0yKcR3JiywQ4yOdR4evSok9r9pUYpPku6DFccPLa/1O6N+kZblDFc3aT/ALQHMyqR9EYxuaD+JLW5h1W6haWcrccsrq/MOozg5xzEHIz6V6BqvFsuj8RXcWjxQmC67NhNKp5BgYLYHUevpQ9xvdR3OrC7m51u5LdOZFUNEdscyNn6J671MZU7NJtONLwC2n20ZuUjjRnJ6nODjxq62ltFbnmi7VufmQqMlR5Hzz+FVrN3t76OUEhVPex4jxFE1lf29xKLYkRytGHUNtvnpnx8xTlKjn5MEWxlVhMBktzAAY5c+Q8PhT5HZ4jYDnEeAyqzEjI8au61AyXEbxvyOoYMzKeU46A+uayffVn5HKtH2b9/BG48cfZSVSVjW40uH7Kwmu2sNVuGgilQiKbOAj+GfMGqmtaVPot4ba7CNkcygHKyLnYgjwNR3UHbQIbSdWIbIdzvjypr2s6ydlOeZ+XmLZztnYDyFPa07GnxyWLWOyn1FEtGe3F3sipzEW7k7Kc5Lj86WoJcW8zG4iVSp5XGMjIHj5eNUXBRQqgAhs8w65+NbGo6/eTaB7lPPA7EqjsoJlZRkgluh+kVpdsbpojuYbNLWzltYczTRuZQ5BWQc2AF8tvHrmsi/vNRvY0t7u4BjtgII42I5lQZIA8wPOlp1vLK+6kRAnLDzxmuXEBlbtWxz7ZYfVk1aai6ZKZR90Zp+WFWlGMlfHYb1ZtbS3vHW3jKRzEgAO3LuTjqdqvWlsDIo5wpweVztv5ZpahbITKtyjR3KEBRy4I88+VL1bdDodPZSaF2aanookyH5ZWZhzgjYgg42wSCKzEmz/B9/wA18at3F1O9tBHJO8iRHuK5OF88CoHt1Jje3Zlbl77EAb+WKq7XIMkSW0ljEe/bNy/rJiV7M ... [152 KB más en esta línea: ve a la pestaña Editar]
-      <div class="ev rev"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIjA+gDASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAABAECAwUGAAcI/8QATxAAAQMCBAQDAwcICAQGAQUBAQACAwQRBRIhMQYTQVEiYXEUMoEHI0KRobHBFzNSVGKS0dIVJDVydJOy4SVD8PEWNERTc4KDJlVjosJk/8QAGgEAAwEBAQEAAAAAAAAAAAAAAAECAwQFBv/EADARAAICAQQBAwMDBAIDAQAAAAABAhEDBBIhMUEFE1EUIjIzYXEGFSORJEI0UoGx/9oADAMBAAIRAxEAPwDw1ek0XyM8QVlHBUx1uHNZNG2RodI+4BFxfw+a82X1/wAPf2Bhv+Ei/wBASYHiH5EOI/17DP8AMf8AypPyI8R/r2Gf5j/5V7+uRYHgP5EOIv1/DP8AMf8AyrvyIcRfr+Gfvv8A5V78uRYHgP5EOI/17DP8x/8AKk/IhxF+vYZ/mP8A5V9ALkWB8/H5EuIRvXYZ/mP/AJUn5FOIP1/Df33/AMq99fuonHVKx0fP1V8kGPU1s9Zh5v2e/wDlQ/5K8b/WqH9938q90xc3Dbnqqy1ivmvUfVtRp87hCq/g7cWCEo2zx/8AJXjf61Q/vu/lSP8Aksxtguamh/fd/KvYwnEZxbouD+/6v9v9F/S4zw4fJ9inMyOqaNp/vO/gi4/kvxaQeGuoP3nfyr0nGcOePnoN+yBoq50bsshLXDoV7Wm9Snnx7k1ZMtNBdGJHyUY0f/W0H7z/AOVO/JLjVv8AztB+8/8AlXq1FVNlABdqrFoGVbfWZjP2Ynih+SnGR/6yh/ef/KkPyV4z+t0P7zv5V7HILEpm5WD9Qzp+B+xA8d/JbjH63RfvO/lTT8mGMD/1VF+87+VeyGPqo5I7KH6jqF8D9iB4/wDkwxj9aov3nfypR8l+MHarov3nfyr1t1gLLodTYqP7nqP2/wBD+ngeR/kwxi9vaqL9538qZJ8mmLRi7quiPo538q9hkAGqrqg5nGx0Vw9SzyfgPp4HmuGfJZjOJSPjgq6FpYLnO9w//wAqxPyK8QDevw399/8AKvTOEW/8QnLToGi61jl6kM85QUmYTxxUqR4FN8jePxMc81uHENF7B7/5VQN4HxIvLefTXBt7zv4L6TqBeJ48ivL3aVsrezz96xy6rJFWjbBghPswrfk7xVw/8zSfvO/gld8neKN3qqT9538F6bGdGptQ6y8f+8am64/0d8dBhZ5oz5OcUftVUf7zv4Kb8mWLaXrKHX9p38q9JptSAFZxU4zhztSpfrOqvx/omehwo8pb8lOMu2rKH95/8qX8k+N9ayg/ff8Ayr2aJgKke0ALdeqalq+P9HO9NiPFB8k+NnaroP33fypR8k2OE29roB/93/yr2VoGYlKRqpfq2pXx/oPpcZ5I35F+IHNuK7Dbf/I/+VOHyKcQ/r2G/wCY/wDlXs1HUFgDXKyY+4uvW02t96FnLkw7GeDSfItxAxuZ1dhtv77/AOVDN+SHHnOIFXQeud/8q+hHsEjC07FVzoXU837BP1LpeSRCjFnif5GeIAzMa3Dv33/yqH8kWOda3D/3n/yr30WcwhV8sdjovO1+tz4WvbqjTHjjLs8SPyQ46BcVmH/vv/lTW/JJjrtqug/fd/KvbHmzU2JccfVdQ3XH+i/YgeJu+SbHGkA1dBr+27+VL+STHr6VeH/5jv5V7W9l9T0XW2KifquqjLxX8D9iB4r+SPHutXh/+ ... [90 KB más en esta línea: ve a la pestaña Editar]
-      <div class="ev"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIoA+gDASIAAhEBAxEB/8QAHAAAAAcBAQAAAAAAAAAAAAAAAAECAwQFBgcI/8QAXBAAAgEDAgMEBwQEBwwHBwEJAQIDAAQRBSEGEjETQVFhBxQiMnGBkaGxwdEVI0JSFjNicpLh8BckNDVDU1RzdIKTsiUmRFVkovEINmNlg5TShKOzRcLD4ic3df/EABsBAAIDAQEBAAAAAAAAAAAAAAABAgMEBQYH/8QAOBEAAgIBAwMCBAQFBAICAwAAAAECAxEEEiETMVEFQSIyYXEUNFKBIzORofAVQrHBJNHh8QYWJf/aAAwDAQACEQMRAD8AqLLWI5XWG6Q20525ZOh+B6GrK6I9Tn5unZt3eVRZrSC5j5ZI1YHxFMx21xZIY4rgvA6uOSX2uX2Sdj17qsyQwWunAnToEiIlV4kyGPQY6VJhl5l7KH2kj3aN85H1qJp5VLS2aUFD2KgP3HYd/wCdS2AIy2eY49teoHxqJIUjey5xzDOTGRQgDxE9n7ZbJaJv2fh/bFJykhVJdkjGO0G3dtmgGY4efPNtySLsR9O6gBfbc4KR8zL+0nT5VV8Q28l1YFYGTnEinlcdPI/bVox5/ZfDZ3MsfWoFy3aOHcFyDhXB6UgMjNJKAbV/1cpwRG52O4909/wNaa11xnt3gkHOOQoD0ZfiKh6lp8N1cx9vgxkEBkGfDfyqqWG5tAxlZp4EYgSKf1kY/EeRq2FuO5VOrPY0PBT4gnQbETHI+QrMcSnPF1yMEntI8Y/3an6bcvpryziYNHLJzLMg9kZA2Yd3zqs1t2m1wXZ5SJuXGNwSMD8Ktm81ldccWZN9GvZgqvtrtmNuo+FDAOCSSo/a71+NKZDgbF1B2H7S/OlDdcnbG4fG/ToRWY0hKCvtHlyR8mpSt3b7dPEURDHwJ7x3EeVGNhsT+K0AG79nE5YZUgnbofPyOKSzGRFAyA3f3/I0uRwI2OVBwceDU2owCSfkB188UADBXBBPjsNx8KZxmXBAxnOAevn/AFU8BlO/J+R/qpL8pAPieh25qQx4EDG+Rgk47j8KUD7TYVd9tv7fZTcTA5yWJG2Tn7acbdgTnPx2FMQbNygMD12PnSXyzq2Pr40TFeVVBBx1AH9t6B3fmA2xnbvoAQ68yg4zjYino1LJ7JoRsJEz4GmyzRSArnlOx8qAHMhhsc+OahyKYCGTeEA8226+f51LxufDyo4wP2uo2oAaABGVIIxkGjbGVzTbkWoJziA9Dj3D+X3UGky692+MH4UAGfZblPQ0ZJG9ERnr17qMe7g0AJ5tsGkLswxSmx3USjDKPOmu4n2NlwkxbS3/ANc33Crk1S8Jf4rk8e2b7hVzvVzKGJIoulLosZppiEFqSWpwrRchNGULAzJKqAc2cE91Na3rstjBGqxwRQTEpz3EnI3TqBUl4QyFTkZGMg4I+B7qiNZ21tGezWPtREVDynnkfbckk5rLqXLjHY06dRec9zONrcaMGXUbAcpyB2oJJ+hrPcXauHu4P74tm/Vg5BwMeG4rVz6to1tcxW19fwQ3JZW5AVU9emOuKpPSB6sl2j3MgEQhVg0mMbk+VUVSluNFkVtM/BfPccq5tyFBUBHHf8/Ouh8Panb3lnFAj/3xDGFkjbZhjbPmK5l+jba4jF5AsE8LDI7voa6bwzpUWnWEbhpJJ5o1LvKcsBjPL8BW6uUn3MVkYrsW9Cl0KtKRGKLlpyjUCjI8DYBo+U05jHSip ... [128 KB más en esta línea: ve a la pestaña Editar]
-      <div class="ev rev"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIoA+gDASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAAAwECBAUGAAcI/8QAVBAAAgEDAgMFBAYGBwQHBwMFAQIDAAQRBSESMUEGEyJRYTJxgZEUI0KhscEHFVJictEkM0NTkrLhFiVz8CY0NWOCorNEZHSDk6PxNlTiF2XCw9L/xAAaAQADAQEBAQAAAAAAAAAAAAAAAQIDBAUG/8QAMhEAAgICAgEEAgEEAQMEAwAAAAECEQMhEjEEEyJBUTJhBRQjQnGBkaGxFSQz8MHh8f/aAAwDAQACEQMRAD8A88OQcEEe+pFpezWjZjbK9VPI1pysF1HuElQ/GqTVNJMCma2y0Q9peq/zFcbR9Vi/kMXkP0ssav7LWyvI7yLijOGHtIeYqTzG9ZG0uHtZ1lj5jmPMeVayGVJ4UljOVYZFNM8vz/D/AKeVx/Fj48jY09iVXi50gGNqeN/Cao88tdE7Q3emWsi2CQxSSHxTFeJyOg32A+FRr/WNQ1AkXl3NMufZZvCPgNqiBSowKRxhdjg0WxUerdhNQWbs0vetg2hZGJ6KNx9x+6vObvUJ59SuL6OV45JZC4KMQQM7D5VJ0XV2sNN1S1yf6VCFTHRs4P3E/KqvpgU5StIEtl3b9q9WjiaCeZLuBhwtHcJxAj386ppMM7Mq8Kk5Cg5wPKmgU/kKm7HQzFOB6VFv5LmGPvreJZlX24zs2PMfyqFbdorNiO+SSI+eOIfdVKEmrQnJLskzX4i1mK1J8LREt7+Y+4ffVipDAEcqxF3e95q7XanKiUFfcP8ASr+ftFYxbQrJL5YHCPvrWeJqqJjNbsuCtNcHG1R9MuLm7j7+aJYYmHgTcsfU1NIrFqtFp2MXOOdP4ciuAzXDNSAJ1PPPKuXxDNEIpBtQMRTTiTtSY3yKf0GaAFG9NRcb0VMKpz1FNjAK9c0mAWIt1G1OdQxwtDyRtmkJIbY0hjgpB9acDg+IUqnIyaQnypiFcDupCP2TVb2cIGjxfxP+JqwfaF/PhNV/Z1P9zQk9Wf8AzU10wfZY5yNudcoJHipyjyFduDSAY21chOeW1OYEnblSqDQAuD0pHHEuKcuQcGucbUAAYMGCgZU86kwLw5UDAFOjVSKcWG6jrQALcyY6Ucp4RTFXh3oobNIZwGKRlDDFOphJ4qAIkhaJt+VGjYOvrRZEDruKhOsySqIl8PU0ATFyDiirvQYS7E8YxR1GDTEIy1EuFV1aNxlWGCKnmokwzJQxptO0UE2j3Ic9wBIvTcA1N0nS5rS6juZyFkjIaMKc4Ycias0BBojAk1PE75/yOacODLqHtRqkIBd45QOjoB+FXGn9r7ebC3kLQn9pfEv86xuQfD1pyjhFaKckec4pnpckVlq1rhhHcQtyI3x7j0NY3Xuz0mnAz25Mlrncn2k9/p61X2OoXGnSia2cjfxKfZYeore6TqUGr2feIBn2ZI234T5e6tE45O+yacTzbA6U1kxvmrntJpP6svAYh/RpclP3T1FVZXPKsWqdFp2jraCW5lSGBC8jnAUVuNE7NW9iqy3QWe557jKp7h+dE7NaOunWollUG5lGWJ+yP2arO0vaRkkez09sFdpJRzz5D+daqKgrZDbk6Realrdjp2Vml4pB/Zpu3+lZi97ZXUhIs4I4l/afxN/Ks7ksSSSSeZNMxg1LyN9FKCO17ULzWrR7S/uHeJiGAAAwRyNYibRb2OThRFkHRlYfn ... [108 KB más en esta línea: ve a la pestaña Editar]
+      <div class="ev"><img src="event-1.jpg" alt="UNMASK campaign posters"><div class="txt"><h3>Grand commemoration!</h3><p>High Impact Event - Playa del Carmen 2023</p></div></div>
+      <div class="ev rev"><img src="event-2.jpg" alt="Friends playing UNMASK"><div class="txt"><h3>Strangers?</h3><p>Night at Casa Mnantial - Tulum 2023</p></div></div>
+      <div class="ev"><img src="event-3.jpg" alt="UNMASK banners on a street wall"><div class="txt"><h3>The opportunity to see beyond!</h3><p>High Impact Event - Playa del Carmen 2023</p></div></div>
+      <div class="ev rev"><img src="event-4.jpg" alt="A woman looking in a mirror decorated with archetypes"><div class="txt"><h3>Seeing through the mirror!</h3><p>Strangers?</p></div></div>
     </div>
   </section>
- 
+
   <section id="collection">
     <div class="wrap">
       <h2>Discover our collection of The Homeless Alchemist</h2>
       <div class="gal">
         <div class="track" id="track">
-          <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAIyA+gDASIAAhEBAxEB/8QAHAAAAAcBAQAAAAAAAAAAAAAAAAIDBAUGBwEI/8QAWBAAAgEDAgMFBAUFCwcLBAEFAQIDAAQRBSESMUEGEyJRYQcUcYEykaGx0RUjQlLBFhczVGJyk7LS4fAIJCVDc3SSJjQ1NkVTVWOClPFEZISig8JGVrPi/8QAGgEAAwEBAQEAAAAAAAAAAAAAAAECAwQFBv/EADQRAAICAgICAgIBAwMDAgcAAAABAhEDEiExBEETUSIyYRRxoSNCgQWx8JHRJDM0Q1LB4f/aAAwDAQACEQMRAD8Aw2hQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUAChQoUACrBZdj9WvbSK5gSExyqGXMgBxVfrZeym/Z3T/8AYCkwKB+4bWsZ4IP6UV39wut/qQf0orUWA6V1c7ZH1UrFZlh7Da0OaQf0orn7h9Zzjhg/pRWqkZByM+dDhwcqKLCzLB2E1s8kt/6UUD2E1v8AUt/6UVqXEcnIo2CfvosLMqHYXWjyS3/pRXf3Ca3nHBB/SitUCYPi6UbB4sAAjz8qLCzKv3B65+pb/wBKKA7B64f0Lf8ApRWrlfIb10DaiwMn/cFrn6lv/TCgOwWuH9C3/pRWsYBo3CANqLGZGew2tA4K2/8ASiujsLrZGQlv/SitXeFG8RJFDhQYC75osRlMfYLXZc8EUJI5/nRR/wB73tD/ABeL+kFa3akQuSc4PM094028S78t68/yvLy4Z0o2jqw4YZI23yYnJ2D12M4eKFT5GUUT9xGs/qQf0orXtTjfvVk5oRj4Gow+HOT1zkV14M3y41MwyR0k4ma/uH1r9SD+lFK/vfdof4vF/SCtIj4ppEjQZbNWAEIqq7DOMb7Zrn8vy5YGlFW2a4MKyW2YrJ2B7QRqWa2jCjme8G1NbfsjqtwXESwng55kFbRqVwhtniRgzOMHB5Cqsytb93bqDksTx9PhWvjZsmWG01ROaEYSqLsozdidZX6SwADr3ori9i9YYZCQY8+9FaL3wkAWRMsuOR5mlVnVQQykeWRXRZkZqvYrV2AIFvg/+aK6OxOsH9G3HxlFaTEUUYBGPupQqpXK4JNFgZgexmrjksBx5SiufuO1cycASEt6SVpUwWLCsSOPY+Yo8cWG4gfCD4STmiwM2PYfWlbhKQBug70b1xuxGsqCSkG3/mitSL8f0lAYcmouBuDvnaiwMpPZLVl+lHENs7vXT2Q1YDPBD/SCtJ1OVjwovCcfXn8MUSaMLaRuccZOM+dFgZyOyOqkgcMO5x/CCln7D60gyUg/pRV4yojztgdDSlpqHcT+7So8kR3QqOIrnp8KdgUEdi9YP6MH9KKH7itY/Vg/pRWlkxuymPJQ0eULHF3g2UDJyeVFgZLq3Z2/0 ... [432 KB más en esta línea: ve a la pestaña Editar]
- 
---- File truncated at 1953 KB to avoid running out of memory ---
+          <img src="gallery-1.jpg" alt="Archetype wall art"><img src="gallery-2.jpg" alt="The Jester and The Creator posters"><img src="gallery-3.jpg" alt="Lover, Revolutionary and Sage t-shirts"><img src="gallery-4.jpg" alt="Merchandise on linen"><img src="gallery-5.jpg" alt="Backpack, tie, umbrella and flip-flops"><img src="gallery-6.jpg" alt="Earrings, cap, bag and necklace"><img src="gallery-7.jpg" alt="Pendants and tie"><img src="gallery-9.jpg" alt="UNMASK tote bag">
+        </div>
+        <div class="gnav"><button id="gp" aria-label="Previous">&lsaquo;</button><span id="gc">1/8</span><button id="gn" aria-label="Next">&rsaquo;</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gold" id="identity">
+    <div class="wrap">
+      <h2>Identity Pursuit.</h2>
+      <div class="ev"><img src="identity-1.jpg" alt="The UNMASK game box"><div class="txt"><h3>CAROLINE MYSS</h3><p>Identity Pursuit.</p></div></div>
+      <div class="ev rev"><img src="identity-2.jpg" alt="Inside the box: cards, chips and rule book"><div class="txt"><h3>KEN BECK</h3><p>More of Identity Pursuit</p></div></div>
+      <p class="ctr" style="margin:2.5rem auto 0;max-width:38rem;font:400 1.3rem/1.5 var(--type);color:#fff">Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products.</p>
+    </div>
+  </section>
+
+  <section class="how" id="play">
+    <div class="wrap">
+      <h2>How to play.</h2>
+      <p class="lead ctr">Suggested number of players: 4 to 6. Each player has 5 butterfly voting chips in their own color.</p>
+      <div class="ph"><img src="play-2.jpg" alt="The playing board unfolds in 6 panels"><img src="play-1.jpg" alt="Players place voting chips on the board"><img class="tall" src="play-3.jpg" alt="Shuffling and fanning out the 72 cards"></div>
+      <ol class="steps">
+        <li><b>To begin,</b> the playing board is spread flat. Everyone chooses the one archetype they feel is currently dominant within them and secretly drops their chip into the slot in the box.</li>
+        <li>The first player shuffles the 72 cards and fans them out on the board, face down.</li>
+        <li>The player draws five cards and places them on the board, face up.</li>
+        <li>Each player gets a set of 5 voting chips rated from 1 as least to 5 as best. Player #1 reveals the 5 selected cards.</li>
+        <li>All players simultaneously place their chips, confidentially voting on the archetype card they feel most to least describes Player #1.</li>
+        <li>One at a time each player reveals their chips while verbally rationalizing each choice. A group discussion ensues. The process repeats clockwise with Player #2 and so on.</li>
+        <li>When all participants have played, everybody reveals which archetype they chose for themselves at the beginning of the game.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sub" id="subscribe">
+    <div class="wrap two">
+      <div><h2 style="text-align:left">Subscribe.</h2><p class="lead" style="margin:0">Get a 10% discount on your first purchase when you sign up for our newsletter!</p></div>
+      <div><form id="sub"><input type="email" id="email" placeholder="Email" aria-label="Email" required autocomplete="email"><button class="btn" type="submit">Register</button></form><div id="msg" role="status"></div></div>
+    </div>
+  </section>
+
+  <section class="ct" id="contact">
+    <div class="wrap two">
+      <div>
+        <h2>Contact us</h2>
+        <h3>Write to us at the following email address: davinolivier@proton.me</h3>
+        <p class="lead" style="margin:0">We love hearing from our customers, so write to us anytime and we'll get back to you with the information you need!</p>
+        <div class="btns"><a class="btn" href="https://wa.me/33786642454" target="_blank" rel="noopener">Send us a message</a></div>
+      </div>
+      <div>
+        <h3>The Homeless Alchemist</h3>
+        <p style="margin:0"><a href="mailto:davinolivier@gmail.com">davinolivier@gmail.com</a><br><a href="tel:+33786642454">+33 7 86 64 24 54</a></p>
+        <h3 style="margin-top:1.5rem">Hours</h3>
+        <table><tr><td>Mon</td><td>By appointment</td></tr><tr><td>Tue</td><td>By appointment</td></tr><tr><td>Wed</td><td>By appointment</td></tr><tr><td>Thu</td><td>By appointment</td></tr><tr><td>Fri</td><td>By appointment</td></tr><tr><td>Sat</td><td>By appointment</td></tr><tr><td>Sun</td><td>By appointment</td></tr></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">Copyright &copy; 2026 The Homeless Alchemist. All rights reserved.</div></footer>
+
+<div id="cookies" hidden>
+  <span>This website uses cookies to analyze website traffic and optimize your site experience.</span>
+  <div><button class="btn" id="no">Decline</button><button class="btn" id="yes">Accept</button></div>
+</div>
+
+<script>
+/* COMPORTAMIENTO (JavaScript): menú, carrusel de portada, galería, cookies y newsletter */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var m=$('menu'),n=$('nav');
+  m.onclick=function(){var o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};
+  n.onclick=function(){n.classList.remove('open');m.setAttribute('aria-expanded','false')};
+  var sl=document.querySelectorAll('#hero .s'),dots=$('dots'),cur=0,t;
+  function show(k){cur=k;sl.forEach(function(s,j){s.classList.toggle('on',j===k)});Array.prototype.forEach.call(dots.children,function(d,j){d.classList.toggle('on',j===k)})}
+  sl.forEach(function(_,k){var b=document.createElement('button');b.setAttribute('aria-label','Slide '+(k+1));b.onclick=function(){show(k);reset()};dots.appendChild(b)});
+  function reset(){clearInterval(t);if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)t=setInterval(function(){show((cur+1)%sl.length)},5500)}
+  show(0);reset();
+  var tr=$('track'),gc=$('gc'),imgs=tr.children;
+  function step(d){var w=imgs[0].getBoundingClientRect().width+16;tr.scrollBy({left:d*w,behavior:'smooth'})}
+  $('gp').onclick=function(){step(-1)};$('gn').onclick=function(){step(1)};
+  tr.addEventListener('scroll',function(){var w=imgs[0].getBoundingClientRect().width+16;gc.textContent=(Math.round(tr.scrollLeft/w)+1)+'/'+imgs.length});
+  var bar=$('cookies'),seen=false;
+  try{seen=localStorage.getItem('ah-cookies')==='1'}catch(e){}
+  if(!seen)bar.hidden=false;
+  function close(){bar.hidden=true;try{localStorage.setItem('ah-cookies','1')}catch(e){}}
+  $('yes').onclick=close;$('no').onclick=close;
+  $('sub').addEventListener('submit',function(e){
+    e.preventDefault();
+    var v=$('email').value.trim();if(!v)return;
+    location.href='mailto:davinolivier@proton.me?subject='+encodeURIComponent('Newsletter')+'&body='+encodeURIComponent("I'd like to subscribe with: "+v);
+    $('msg').textContent='Your email app will open to confirm the subscription.';
+  });
+})();
+</script>
+</body>
+</html>
