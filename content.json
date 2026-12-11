@@ -1,0 +1,50 @@
+{
+  "home": {
+    "discountBanner": "",
+    "title": "",
+    "phrase1": "",
+    "phrase2": ""
+  },
+  "welcome": {
+    "title": "",
+    "subtitle1": "",
+    "text1": "",
+    "subtitle2": "",
+    "text2": ""
+  },
+  "video": {
+    "youtubeId": ""
+  },
+  "events": [
+    {
+      "title": "",
+      "subtitle": "",
+      "image": ""
+    }
+  ],
+  "collection": [
+    {
+      "title": "",
+      "subtitle": "",
+      "image": ""
+    }
+  ],
+  "gallery": [
+    {
+      "url": "",
+      "caption": ""
+    }
+  ],
+  "store": [
+    {
+      "name": "",
+      "price": "",
+      "description": "",
+      "image": ""
+    }
+  ],
+  "contact": {
+    "email": "",
+    "phone": ""
+  }
+}
