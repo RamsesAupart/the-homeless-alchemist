@@ -274,7 +274,17 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
     location.href='mailto:davinolivier@proton.me?subject='+encodeURIComponent('Newsletter')+'&body='+encodeURIComponent("I'd like to subscribe with: "+v);
     $('msg').textContent='Your email app will open to confirm the subscription.';
   });
-    })();
+    fetch('/contenido.json')
+  .then(response => response.json())
+  .then(data => {
+    if (data.home) {
+      const h1 = document.querySelector('.hero h1');
+      if (h1) h1.textContent = data.home.title || h1.textContent;
+    }
+  })
+  .catch(error => console.error('Error al cargar contenido:', error));
+
+  })();
 </script>
 
 <!-- Vercel Speed Insights -->
