@@ -137,5 +137,6 @@ $('save').onclick=async()=>{
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
 </script>
+<script src="script.js"></script>
 </body>
 </html>
