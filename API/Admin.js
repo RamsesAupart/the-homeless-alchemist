@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
 EOF
 node --check api/admin.js && echo api-okmkdir -p /home/claude/repo/admin /home/claude/repo/api && cd /home/claude/repo && cat > content.json <<'EOF'
 {
-  "promo": "Get 20% off this month when you try our services!",
+  "promo": "Get 20% off this month when you try get subscription!",
   "hero": {"title": "UNMASK THE GAME.", "l1": "YOU ARE MORE THAN YOU THINK YOU ARE", "l2": "THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF."},
   "welcome": {"title": "Welcome to The Homeless Alchemist", "h1": "Transform your self-awareness", "t1": "At The Homeless Alchemist, we offer board games that encourage self-discovery and personal growth. Our focus on archetypes helps players explore who they truly are and", "h2": "About the site", "t2": "Online store and event platform for board games. We specialize in archetype-based self-discovery games. The site also offers informative content about the purpose of board games."},
   "videoId": "s8nFACrLxr0",
