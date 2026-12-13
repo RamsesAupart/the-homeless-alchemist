@@ -66,16 +66,16 @@ label{display:grid;gap:.35rem;color:var(--mut);font-size:.9rem}
 <div id="toast" hidden></div>
 
 <script>
-const DEF=/*DEF*/{};
+const DEF={};
 const ev=[0,1,2,3].flatMap(i=>[['', 'Evento '+(i+1),'h'],['events.'+i+'.title','Título'],['events.'+i+'.sub','Subtítulo'],['events.'+i+'.img','Foto','img']]);
 const idn=[0,1].flatMap(i=>[['','Identity Pursuit '+(i+1),'h'],['identity.'+i+'.title','Título'],['identity.'+i+'.sub','Subtítulo'],['identity.'+i+'.img','Foto','img']]);
 const S=[
- {t:'Inicio',c:'red',f:[['promo','Banner de descuento'],['hero.title','Título principal'],['hero.l1','Frase 1'],['hero.l2','Frase 2']]},
+ {t:'Inicio',c:'red',f:[['promo','Banner superior'],['hero.title','Título principal'],['hero.l1','Frase 1'],['hero.l2','Frase 2']]},
  {t:'Bienvenida',c:'blue',f:[['welcome.title','Título'],['welcome.h1','Subtítulo 1'],['welcome.t1','Texto 1','area'],['welcome.h2','Subtítulo 2'],['welcome.t2','Texto 2','area']]},
  {t:'Video',c:'gold',f:[['videoId','Código del video de YouTube (lo que va después de v=)']]},
  {t:'Eventos',c:'white',f:ev},
  {t:'Colección',c:'red',f:[...idn,['','Suscripción','h'],['subscribe.title','Título'],['subscribe.text','Texto','area']]},
- {t:'Contacto',c:'blue',f:[['contact.email','Correo'],['contact.phone','Teléfono']]}
+ {t:'Contacto',c:'blue',f:[['contact.email','Correo de contacto'],['contact.displayEmail','Correo visible en la página'],['contact.phone','Teléfono']]}
 ];
 let C={},cur=0,token='',demo=false,dirty=false;
 const $=i=>document.getElementById(i);
@@ -137,6 +137,6 @@ $('save').onclick=async()=>{
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
 </script>
-<script src="script.js"></script>
+
 </body>
 </html>
