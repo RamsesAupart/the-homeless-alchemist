@@ -75,6 +75,9 @@ const S=[
  {t:'Video',c:'gold',f:[['videoId','Código del video de YouTube (lo que va después de v=)']]},
  {t:'Eventos',c:'white',f:ev},
  {t:'Colección',c:'red',f:[...idn,['','Suscripción','h'],['subscribe.title','Título'],['subscribe.text','Texto','area']]},
+ {t:'Menú',c:'gold',f:[['menu.home','Texto: Inicio'],['menu.collection','Texto: Colección'],['menu.events','Texto: Eventos'],['menu.play','Texto: Cómo jugar'],['menu.contact','Texto: Contacto'],['menu.order','Orden (separa con comas: home,collection,events,play,contact)']]},
+ {t:'Secciones',c:'white',f:[['sectionTitles.video','Título: Video'],['sectionTitles.events','Título: Eventos'],['sectionTitles.collection','Título: Colección'],['sectionTitles.identity','Título: Identity Pursuit'],['sectionTitles.play','Título: Cómo jugar'],['sectionTitles.contact','Título: Contacto']]},
+ {t:'Galería',c:'red',f:[0,1,2,3,4,5,6,7].flatMap(i=>[['','Imagen '+(i+1),'h'],['gallery.'+i,'Foto','img']])},
  {t:'Contacto',c:'blue',f:[['contact.email','Correo de contacto'],['contact.displayEmail','Correo visible en la página'],['contact.phone','Teléfono']]}
 ];
 let C={},cur=0,token='',demo=false,dirty=false;
