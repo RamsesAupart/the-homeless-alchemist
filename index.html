@@ -279,6 +279,17 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       .then(function(response){if(!response.ok)throw new Error('No se pudo cargar content.json');return response.json()})
       .then(function(data){
         function text(selector,value){var el=document.querySelector(selector);if(el&&typeof value==='string'&&value.trim())el.textContent=value}
+        if(data.menu){
+          var nav=document.getElementById('nav');
+          var labels={home:'#home',collection:'#collection',events:'#events',play:'#play',contact:'#contact'};
+          Object.keys(labels).forEach(function(key){var link=nav&&nav.querySelector('a[href="'+labels[key]+'"]');if(link&&data.menu[key])link.textContent=data.menu[key]});
+          if(nav&&data.menu.order){var order=String(data.menu.order).split(',').map(function(x){return x.trim()});order.forEach(function(key){var link=nav.querySelector('a[href="'+(labels[key]||'__none')+'"]');if(link)nav.appendChild(link)})}
+        }
+        if(data.sectionTitles){
+          var sectionMap={video:'#video h2',events:'#events h2',collection:'#collection h2',identity:'#identity h2',play:'#play h2',contact:'#contact h2'};
+          Object.keys(sectionMap).forEach(function(key){text(sectionMap[key],data.sectionTitles[key])});
+        }
+        if(Array.isArray(data.gallery)){var galleryNodes=document.querySelectorAll('#track img');data.gallery.forEach(function(src,i){if(galleryNodes[i]&&src)galleryNodes[i].src=src})}
         text('.promo',data.promo);
         text('.hero h1',data.hero&&data.hero.title);
         var heroP=document.querySelectorAll('.hero .wrap > p');
