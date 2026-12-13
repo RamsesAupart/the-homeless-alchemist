@@ -1,4 +1,23 @@
 // Estructura inicial de secciones por defecto
+// 1. Importar el SDK modular de Firebase y Cloud Firestore
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+// 2. Credenciales de tu proyecto (cópialas del final de tu index.html principal o de Firebase > Configuración del proyecto)
+const firebaseConfig = {
+  apiKey: "PEGA_AQUI_TU_API_KEY",
+  authDomain: "la-web-del-alquimista-sin-hoger.firebaseapp.com",
+  projectId: "la-web-del-alquimista-sin-hoger",
+  storageBucket: "la-web-del-alquimista-sin-hoger.firebasestorage.app",
+  messagingSenderId: "PEGA_AQUI_TU_SENDER_ID",
+  appId: "PEGA_AQUI_TU_APP_ID"
+};
+
+// 3. Inicializar Firebase y apuntar al documento único donde se guardará la web
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const contenidoRef = doc(db, "sitio", "contenido");
+
 const DEFAULT_SECTIONS = [
   {
     id: 'Inicio',
@@ -333,23 +352,7 @@ async function openGallery() {
   }
 }
 
-async function api(a, body) {
-  const r = await fetch('/api/admin?a=' + a, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'authorization': 'Bearer ' + token
-    },
-    body: JSON.stringify(body)
-  });
-  let j = {};
-  try { j = await r.json(); } catch (_) {}
-  if (!r.ok) {
-    if (r.status === 401 && a !== 'login') lock();
-    throw new Error(j.error || 'Error de comunicación con el servidor');
-  }
-  return j;
-}
+async function api(b, body) { try { await setDoc(contenidoRef, body); return { ok: true }; } catch (err) { console.error(err); throw err; } }.
 
 function lock() {
   $('app').hidden = true;
