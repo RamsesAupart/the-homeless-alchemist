@@ -648,4 +648,7 @@ async function enter() {
     }
   } catch (err) {
     console.error('E
-(enter);
+async function login() {
+  demo = false;
+  token = 'firestore-direct';
+  try { sessionStorage.setItem('t', token);
