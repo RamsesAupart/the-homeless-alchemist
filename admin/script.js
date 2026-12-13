@@ -365,7 +365,7 @@ async function enter() {
     const r = await fetch('/content.json', { cache: 'no-cache' });
     if (r.ok) {
       const data = await r.json();
-      C = (data && typeof data === 'object') ? data : {};
+      hydrateContent(datos)
     } else {
       C = {};
     }
