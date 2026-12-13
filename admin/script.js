@@ -1,9 +1,8 @@
-// Estructura inicial de secciones por defecto
 // 1. Importar el SDK modular de Firebase y Cloud Firestore
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-// 2. Credenciales de tu proyecto (cópialas del final de tu index.html principal o de Firebase > Configuración del proyecto)
+// 2. Credenciales del proyecto Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyD3ThLorN1OW6QX_hEkYHU1sa4N7jH0DnQ",
   authDomain: "la-web-del-alquimista-sin-hoger.firebaseapp.com",
@@ -18,6 +17,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const contenidoRef = doc(db, "sitio", "contenido");
 
+// Estructura inicial de secciones por defecto
 const DEFAULT_SECTIONS = [
   {
     id: 'Inicio',
@@ -85,393 +85,26 @@ const DEFAULT_SECTIONS = [
   }
 ];
 
-let C = { _sections: structuredClone(DEFAULT_SECTIONS) };
-let cur = 0, token = '', demo = false, dirty = false, pickFor = '';
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-const src = p => !p ? '' : (/^data:|^https?:\/\//.test(p) ? p : '/' + p.replace(/^\/+/, ''));
-const get = p => p.split('.').reduce((a, k) => (a == null ? null : a[k]), C);
-
-function set(p, v) {
-  const k = p.split('.');
-  let o = C;
-  k.slice(0, -1).forEach(x => {
-    if (typeof o[x] !== 'object' || o[x] === null) o[x] = {};
-    o = o[x];
-  });
-  o[k[k.length - 1]] = v;
-}
-
-function toast(m) {
-  const t = $('toast');
-  if (!t) return;
-  t.textContent = m;
-  t.hidden = false;
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => { t.hidden = true; }, 3200);
-}
-
-function mark(d) {
-  dirty = d;
-  const saveBtn = $('save');
-  if (saveBtn) saveBtn.classList.toggle('dirty', d);
-}
-
-const imgF = p => `
-  <div class="im">
-    <div class="pv" style="background-image:url('${esc(src(get(p)))}')"></div>
-    <div class="bt">
-      <button type="button" class="up" data-act="pick:${esc(p)}">Elegir de la galería</button>
-      <label class="up">Subir nueva<input type="file" accept="image/*" data-up="${esc(p)}" hidden></label>
-    </div>
-  </div>`;
-
-const fieldHTML = ({ path, label, type }, idx) => {
-  const delBtn = `<button type="button" class="del-f" data-act="delField:${idx}" style="float:right;font-size:.75rem;opacity:.75;background:none;border:none;color:var(--red,#ff6b6b);cursor:pointer">Eliminar</button>`;
-  if (type === 'h') return `<h3>${esc(label)} ${delBtn}</h3>`;
-  if (type === 'img') return `<label><span>${esc(label)} ${delBtn}</span>${imgF(path)}</label>`;
-  if (type === 'area') return `<label><span>${esc(label)} ${delBtn}</span><textarea data-p="${esc(path)}">${esc(get(path))}</textarea></label>`;
-  return `<label><span>${esc(label)} ${delBtn}</span><input data-p="${esc(path)}" value="${esc(get(path))}"></label>`;
-};
-
-function renderTabs() {
-  if (!Array.isArray(C._sections) || !C._sections.length) {
-    C._sections = structuredClone(DEFAULT_SECTIONS);
-  }
-  if (cur >= C._sections.length) cur = 0;
-
-  const tabsHtml = C._sections.map((s, i) =>
-    `<button type="button" class="${i === cur ? 'on' : ''}" data-tab="${i}" style="--c:var(--${s.color || 'white'})">${esc(s.label)}</button>`
-  ).join('');
-
-  $('tabs').innerHTML = tabsHtml + `<button type="button" id="btnAddSec" style="--c:var(--gold);border-style:dashed">+ Sección</button>`;
-
-  $('tabs').querySelectorAll('[data-tab]').forEach(btn => {
-    btn.onclick = () => {
-      cur = Number(btn.dataset.tab);
-      render();
-    };
-  });
-
-  const addSecBtn = $('btnAddSec');
-  if (addSecBtn) addSecBtn.onclick = addSection;
-}
-
-function render() {
-  renderTabs();
-  const sec = C._sections[cur];
-  if (!sec) return;
-
-  const panel = $('panel');
-  panel.style.setProperty('--c', `var(--${sec.color || 'white'})`);
-
-  const headerControls = `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;padding-bottom:.6rem;border-bottom:1px solid var(--line,rgba(255,255,255,.12))">
-      <span style="font-size:.85rem;opacity:.85">Sección activa: <strong>${esc(sec.label)}</strong></span>
-      <div style="display:flex;gap:.5rem">
-        <button type="button" class="up" data-act="addField">+ Agregar campo</button>
-        ${C._sections.length > 1 ? `<button type="button" class="up" data-act="delSec" style="border-color:var(--red,#e63946);color:var(--red,#ff6b6b)">Eliminar sección</button>` : ''}
-      </div>
-    </div>`;
-
-  const fieldsHtml = (sec.fields || []).map((f, idx) => fieldHTML(f, idx)).join('');
-  panel.innerHTML = headerControls + (fieldsHtml || '<p style="opacity:.6;font-size:.9rem">Esta sección aún no tiene campos. Pulsa "+ Agregar campo".</p>');
-}
-
-function slugify(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '') || 'seccion';
-}
-
-function addSection() {
-  const label = prompt('Nombre de la nueva sección:');
-  if (!label || !label.trim()) return;
-
-  const slug = slugify(label) + '_' + Date.now().toString(36).slice(-4);
-  const colors = ['red', 'white', 'blue', 'gold'];
-  const color = colors[C._sections.length % colors.length];
-
-  C._sections.push({
-    id: slug,
-    label: label.trim(),
-    color,
-    fields: [
-      { path: `custom.${slug}.title`, label: 'Título', type: 'text' },
-      { path: `custom.${slug}.text`, label: 'Contenido', type: 'area' },
-      { path: `custom.${slug}.img`, label: 'Imagen', type: 'img' }
-    ]
-  });
-
-  cur = C._sections.length - 1;
-  mark(true);
-  render();
-  toast('Sección creada. Recuerda pulsar Guardar.');
-}
-
-function deleteSection(idx) {
-  const sec = C._sections[idx];
-  if (!sec || !confirm(`¿Seguro que deseas eliminar la sección "${sec.label}"?`)) return;
-
-  C._sections.splice(idx, 1);
-  if (cur >= C._sections.length) cur = Math.max(0, C._sections.length - 1);
-  mark(true);
-  render();
-  toast('Sección eliminada. Pulsa Guardar para confirmar.');
-}
-
-function addField() {
-  const sec = C._sections[cur];
-  if (!sec) return;
-
-  const label = prompt('Nombre del nuevo campo (ej. Subtítulo, Descripción, Foto):');
-  if (!label || !label.trim()) return;
-
-  const typeChoice = prompt(
-    'Elige el tipo de campo escribiendo el número:\n1 = Texto corto\n2 = Párrafo / Área de texto\n3 = Imagen / Galería\n4 = Encabezado divisor',
-    '1'
-  );
-  if (typeChoice === null) return;
-
-  const typeMap = { '1': 'text', '2': 'area', '3': 'img', '4': 'h' };
-  const type = typeMap[typeChoice.trim()] || 'text';
-
-  const key = slugify(label) + '_' + Date.now().toString(36).slice(-3);
-  const baseId = slugify(sec.id || sec.label);
-  const path = `custom.${baseId}.${key}`;
-
-  sec.fields = sec.fields || [];
-  sec.fields.push({ path, label: label.trim(), type });
-  mark(true);
-  render();
-}
-
-function deleteField(fieldIdx) {
-  const sec = C._sections[cur];
-  if (!sec || !sec.fields || !sec.fields[fieldIdx]) return;
-  if (!confirm(`¿Eliminar el campo "${sec.fields[fieldIdx].label}"?`)) return;
-
-  sec.fields.splice(fieldIdx, 1);
-  mark(true);
-  render();
-}
-
-$('panel').oninput = e => {
-  if (e.target.dataset.p) {
-    set(e.target.dataset.p, e.target.value);
-    mark(true);
-  }
-};
-
-$('panel').onchange = async e => {
-  const p = e.target.dataset.up;
-  if (!p) return;
-  const f = e.target.files && e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-
-  toast('Procesando foto…');
-  try {
-    const im = await createImageBitmap(f);
-    const k = Math.min(1, 1400 / im.width);
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.width * k);
-    c.height = Math.round(im.height * k);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.82);
-
-    if (demo) {
-      set(p, url);
-      mark(true);
-      render();
-      return toast('Foto cargada en modo demostración.');
-    }
-
-    const cleanName = f.name.replace(/\.[^.]+$/, '') + '.jpg';
-    const r = await api('upload', { name: cleanName, data: url.split(',')[1] });
-    set(p, r.path);
-    mark(true);
-    render();
-    toast('Foto subida. Pulsa Guardar.');
-  } catch (err) {
-    toast(err.message || 'No se pudo subir la imagen');
-  }
-};
-
-$('panel').onclick = e => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-  const act = btn.dataset.act;
-
-  if (act === 'addField') {
-    addField();
-  } else if (act === 'delSec') {
-    deleteSection(cur);
-  } else if (act.startsWith('delField:')) {
-    deleteField(Number(act.split(':')[1]));
-  } else if (act.startsWith('pick:')) {
-    pickFor = act.slice(5);
-    openGallery();
-  }
-};
-
-async function openGallery() {
-  if (demo) return toast('La galería en servidor requiere conectar el backend (no disponible en modo demo)');
-  const modal = $('modal');
-  const grid = $('grid');
-  if (!modal || !grid) return toast('No se encontró el contenedor de galería en index.html');
-
-  modal.hidden = false;
-  grid.innerHTML = 'Cargando galería…';
-  try {
-    const r = await api('list', {});
-    const files = r.files || [];
-    if (!files.length) {
-      grid.innerHTML = '<p>No hay imágenes guardadas en la galería.</p>';
-      return;
-    }
-    grid.innerHTML = files.map(f =>
-      `<img src="/${esc(f)}" data-file="${esc(f)}" alt="" style="cursor:pointer">`
-    ).join('');
-
-    grid.querySelectorAll('img[data-file]').forEach(img => {
-      img.onclick = () => {
-        set(pickFor, img.dataset.file);
-        mark(true);
-        render();
-        modal.hidden = true;
-      };
-    });
-  } catch (err) {
-    grid.innerHTML = 'Error al cargar la galería: ' + esc(err.message);
-  }
-}
-
-async function api(b, body) { try { await setDoc(contenidoRef, body); return { ok: true }; } catch (err) { console.error(err); throw err; } }.
-
-function lock() {
-  $('app').hidden = true;
-  $('login').hidden = false;
-  token = '';
-  try { sessionStorage.removeItem('t'); } catch (_) {}
-}
-
-async function enter() {
-  // 1. Oculta la pantalla de login y muestra el panel de edición
-  $('login').hidden = true;
-  $('app').hidden = false;
-
-  try {
-    // 2. Consulta el documento directamente en Firestore (evita caché viejo)
-    const docRef = doc(db, 'config', 'content'); // <-- Ajustaremos colección y documento aquí
-    const snap = await getDoc(docRef);
-
-    if (snap.exists()) {
-      const data = snap.data();
-      hydrateContent(data); // Hidrata y valida la estructura con tu función de la línea 523
-    } else {
-      // Si el documento aún no existe en Firestore, inicializa con estructura base limpia
-      hydrateContent({});
-    }
-  } catch (err) {
-    console.error('Error al cargar contenido desde Firestore:', err);
-    toast('Error al cargar datos de Firestore');
-    C = {};
-    hydrateContent({});
-  }
-
-  // 3. Clona las secciones base para control de cambios y dibuja la interfaz
-  if (Array.isArray(C._sections) && C._sections.length) {
-    C._sections = structuredClone(C._sections);
-  }
-  mark(false);
-  render();
-}
-
-async function login() {
-  const pw = $('pw').value;
-  if (!pw) return;
-  try {
-    const r = await fetch('/api/admin?a=login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password: pw })
-    });
-    let j;
-    try { j = await r.json(); } catch (_) { throw new Error('Sin servidor'); }
-    if (!r.ok) return toast(j.error || 'Contraseña incorrecta');
-    token = j.token;
-    demo = false;
-    try { sessionStorage.setItem('t', token); } catch (_) {}
-    $('pw').value = '';
-    enter();
-  } catch (_) {
-    demo = true;
-    enter();
-    toast('Modo demostración: aún no hay servidor conectado');
-  }
-}
-
-if ($('go')) $('go').onclick = login;
-if ($('pw')) $('pw').onkeydown = e => { if (e.key === 'Enter') login(); };
-if ($('out')) $('out').onclick = () => { if (!dirty || confirm('Hay cambios sin guardar. ¿Salir?')) lock(); };
-if ($('closeModal')) $('closeModal').onclick = () => { $('modal').hidden = true; };
-
-if ($('save')) {
-  $('save').onclick = async () => {
-    if (demo) return toast('Modo demostración: conecta /api/admin en Vercel para guardar cambios reales');
-    toast('Guardando…');
-    try {
-      await api('save', { content: C });
-      mark(false);
-      toast('Guardado. Tu página se actualizará en segundos.');
-    } catch (err) {
-      toast(err.message || 'Error al guardar');
-    }
-  };
-}
-
-addEventListener('beforeunload', e => {
-  if (dirty) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-});
-
-try {
-  token = sessionStorage.getItem('t') || '';
-  if (token) enter();
-} catch (_) {}
-
-// ID del contenedor superior donde se dibujan los botones Inicio, Bienvenida, etc.
 const TABS_ID = 'tabs';
-
-// Claves bloqueadas para evitar contaminación de prototipos (Prototype Pollution)
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor', '_sections']);
-
-// Colores disponibles para los puntos indicadores de cada pestaña
 const SECTION_COLORS = [
   { value: 'red', label: 'Rojo', hex: '#ef4444' },
+  { value: 'white', label: 'Blanco', hex: '#ffffff' },
   { value: 'blue', label: 'Azul', hex: '#3b82f6' },
   { value: 'purple', label: 'Morado', hex: '#a855f7' },
   { value: 'gold', label: 'Dorado', hex: '#eab308' },
   { value: 'green', label: 'Verde', hex: '#22c55e' }
 ];
 
-// Estado local de la interfaz para abrir/cerrar formularios de creación
+let C = { _sections: structuredClone(DEFAULT_SECTIONS) };
+let cur = 0, token = '', demo = false, dirty = false, pickFor = '';
 let uiState = {
   addingSection: false,
   addingField: false
 };
 
-/**
- * Escapa caracteres HTML completos para prevenir XSS al inyectar innerHTML.
- */
+const $ = id => document.getElementById(id);
+
 const esc = s =>
   String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -480,9 +113,8 @@ const esc = s =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-/**
- * Convierte cualquier texto ("Nueva Sección!") en un identificador seguro ("nueva_seccion").
- */
+const src = p => !p ? '' : (/^data:|^https?:\/\//.test(p) ? p : '/' + p.replace(/^\/+/, ''));
+
 function slugify(text) {
   const clean = String(text || '')
     .normalize('NFD')
@@ -498,9 +130,6 @@ function slugify(text) {
   return clean;
 }
 
-/**
- * Lectura y escritura segura en rutas anidadas de C (ej. "custom.testimonios.titulo").
- */
 function get(path) {
   if (!path || typeof path !== 'string') return '';
   return path.split('.').reduce((acc, key) => {
@@ -525,16 +154,29 @@ function set(path, value) {
   ref[keys[keys.length - 1]] = value;
 }
 
+function toast(m) {
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = m;
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+function mark(d) {
+  dirty = d;
+  const saveBtn = $('save');
+  if (saveBtn) saveBtn.classList.toggle('dirty', d);
+}
+
 /**
- * IMPORTANTE: Llama a esta función cuando cargues los datos del servidor en enter().
- * Evita que un JSON antiguo sin `_sections` borre las secciones por defecto.
+ * Hidrata y valida los datos cargados desde Firestore conservando las secciones base.
  */
 function hydrateContent(serverData) {
   const base = serverData && typeof serverData === 'object' ? structuredClone(serverData) : {};
   const defaultIds = new Set(DEFAULT_SECTIONS.map(s => s.id));
 
   if (Array.isArray(base._sections) && base._sections.length > 0) {
-    // Asegurar integridad mínima en cada sección cargada
     base._sections = base._sections
       .filter(s => s && typeof s === 'object' && s.id && s.label)
       .map(s => ({
@@ -555,9 +197,6 @@ function hydrateContent(serverData) {
   if (cur >= C._sections.length) cur = 0;
 }
 
-/**
- * Crea una nueva sección en C._sections y activa la bandera de cambios sin guardar.
- */
 function createSection(rawLabel, color = 'purple') {
   const label = String(rawLabel || '').trim();
   if (!label) {
@@ -586,16 +225,13 @@ function createSection(rawLabel, color = 'purple') {
 
   cur = C._sections.length - 1;
   uiState.addingSection = false;
-  uiState.addingField = true; // Abrir directo el creador de campos para la sección nueva
+  uiState.addingField = true;
   mark(true);
   render();
   toast(`Sección "${label}" creada. Recuerda pulsar Guardar.`);
   return true;
 }
 
-/**
- * Elimina únicamente secciones personalizadas y limpia su nodo de datos en C.custom.
- */
 function deleteCurrentSection() {
   const sec = C._sections?.[cur];
   if (!sec) return;
@@ -618,9 +254,6 @@ function deleteCurrentSection() {
   toast('Sección eliminada. Pulsa Guardar para aplicar.');
 }
 
-/**
- * Agrega un campo nuevo (texto corto, párrafo o imagen) a la sección activa.
- */
 function addFieldToSection(rawLabel, type = 'text') {
   const sec = C._sections?.[cur];
   if (!sec) return false;
@@ -631,7 +264,7 @@ function addFieldToSection(rawLabel, type = 'text') {
     return false;
   }
 
-  const allowedTypes = new Set(['text', 'textarea', 'image']);
+  const allowedTypes = new Set(['text', 'textarea', 'image', 'h']);
   const finalType = allowedTypes.has(type) ? type : 'text';
 
   const secSlug = slugify(sec.id);
@@ -650,8 +283,7 @@ function addFieldToSection(rawLabel, type = 'text') {
     isCustom: true
   });
 
-  // Inicializar clave vacía en el objeto C para mantener consistencia en el JSON
-  if (get(path) === '') set(path, '');
+  if (finalType !== 'h' && get(path) === '') set(path, '');
 
   uiState.addingField = false;
   mark(true);
@@ -660,9 +292,6 @@ function addFieldToSection(rawLabel, type = 'text') {
   return true;
 }
 
-/**
- * Elimina un campo personalizado dentro de la sección actual.
- */
 function removeFieldFromSection(fieldIndex) {
   const sec = C._sections?.[cur];
   const field = sec?.fields?.[fieldIndex];
@@ -681,7 +310,8 @@ function removeFieldFromSection(fieldIndex) {
 }
 
 /**
- * Renderiza pestañas superiores + botón "+ Sección" y el panel de edición.
+ * Renderiza pestañas superiores, formularios de secciones/campos y controles de edición.
+ * Soporta tanto los tipos originales ('area', 'img', 'h') como los nuevos ('textarea', 'image').
  */
 function render() {
   if (!Array.isArray(C._sections) || !C._sections.length) {
@@ -692,28 +322,30 @@ function render() {
   const panelEl = $('panel');
   if (!tabsEl || !panelEl) return;
 
-  // 1. Dibujar barra de pestañas + botón de nueva sección
+  // 1. Barra de pestañas
   tabsEl.innerHTML =
     C._sections
       .map((sec, idx) => {
-        const activeClass = idx === cur ? 'active' : '';
+        const isActive = idx === cur;
         const dotColor = SECTION_COLORS.find(c => c.value === sec.color)?.hex || '#a855f7';
         return `
-          <button type="button" class="tab-btn ${activeClass}" data-tab-idx="${idx}">
+          <button type="button" class="tab-btn ${isActive ? 'active on' : ''}" data-tab-idx="${idx}" style="--c:var(--${sec.color || 'white'})">
             <span class="tab-dot" style="background:${dotColor}"></span>
             ${esc(sec.label)}
           </button>
         `;
       })
       .join('') +
-    `<button type="button" class="tab-btn tab-add-btn" data-action="toggle-add-section">
+    `<button type="button" class="tab-btn tab-add-btn" data-action="toggle-add-section" style="--c:var(--gold);border-style:dashed">
       + Nueva sección
     </button>`;
 
   const activeSec = C._sections[cur];
   if (!activeSec) return;
 
-  // 2. Bloque desplegable para crear nueva sección
+  panelEl.style.setProperty('--c', `var(--${activeSec.color || 'white'})`);
+
+  // 2. Formulario desplegable para crear nueva sección
   const newSectionFormHTML = uiState.addingSection
     ? `
       <div class="builder-box">
@@ -730,7 +362,7 @@ function render() {
     `
     : '';
 
-  // 3. Campos de la sección activa (compatibles con tus listeners data-p y data-up)
+  // 3. Campos de la sección activa
   const fieldsHTML = activeSec.fields.length
     ? activeSec.fields
         .map((f, fIdx) => {
@@ -740,28 +372,35 @@ function render() {
             ? `<button type="button" class="field-del-btn" data-action="remove-field" data-fidx="${fIdx}" title="Eliminar campo">✕</button>`
             : '';
 
-          if (f.type === 'image') {
-            const previewUrl = typeof src === 'function' ? src(val) : val;
+          if (f.type === 'h') {
+            return `<h3>${esc(f.label)} ${deleteBtn}</h3>`;
+          }
+
+          if (f.type === 'image' || f.type === 'img') {
+            const previewUrl = src(val);
             return `
               <div class="field-group">
                 <div class="field-label-row">
                   <label>${esc(f.label)}</label>
                   ${deleteBtn}
                 </div>
-                <div class="img-field-row">
-                  <div class="img-thumb">
-                    ${previewUrl ? `<img src="${esc(previewUrl)}" alt="${esc(f.label)}" />` : ''}
+                <div class="im img-field-row">
+                  <div class="pv img-thumb" style="background-image:url('${esc(previewUrl)}')">
+                    ${previewUrl ? `<img src="${esc(previewUrl)}" alt="${esc(f.label)}" style="max-width:100%;max-height:120px;display:block" />` : ''}
                   </div>
-                  <label class="btn-upload">
-                    Cambiar foto
-                    <input type="file" accept="image/*" data-up="${esc(f.path)}" hidden />
-                  </label>
+                  <div class="bt">
+                    <button type="button" class="up" data-act="pick:${esc(f.path)}">Elegir de la galería</button>
+                    <label class="up btn-upload">
+                      Subir nueva
+                      <input type="file" accept="image/*" data-up="${esc(f.path)}" hidden />
+                    </label>
+                  </div>
                 </div>
               </div>
             `;
           }
 
-          if (f.type === 'textarea') {
+          if (f.type === 'textarea' || f.type === 'area') {
             return `
               <div class="field-group">
                 <div class="field-label-row">
@@ -786,7 +425,7 @@ function render() {
         .join('')
     : `<p class="empty-fields-msg">Esta sección aún no tiene campos. Agrega el primero abajo.</p>`;
 
-  // 4. Controles inferiores para agregar campos o borrar sección personalizada
+  // 4. Pie de acciones para agregar campos o borrar sección personalizada
   const addFieldHTML = uiState.addingField
     ? `
       <div class="builder-box">
@@ -797,6 +436,7 @@ function render() {
             <option value="text">Texto corto</option>
             <option value="textarea">Párrafo / Texto largo</option>
             <option value="image">Imagen</option>
+            <option value="h">Encabezado divisor</option>
           </select>
           <button type="button" class="btn-primary-sm" data-action="confirm-add-field">Añadir campo</button>
           <button type="button" class="btn-ghost-sm" data-action="cancel-add-field">Cancelar</button>
@@ -804,11 +444,11 @@ function render() {
       </div>
     `
     : `
-      <div class="section-actions-footer">
-        <button type="button" class="btn-ghost-sm" data-action="toggle-add-field">+ Agregar campo</button>
+      <div class="section-actions-footer" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+        <button type="button" class="up btn-ghost-sm" data-action="toggle-add-field">+ Agregar campo</button>
         ${
           activeSec.isCustom
-            ? `<button type="button" class="btn-danger-sm" data-action="delete-section">Eliminar sección</button>`
+            ? `<button type="button" class="up btn-danger-sm" data-action="delete-section" style="border-color:var(--red,#e63946);color:var(--red,#ff6b6b)">Eliminar sección</button>`
             : ''
         }
       </div>
@@ -817,9 +457,77 @@ function render() {
   panelEl.innerHTML = newSectionFormHTML + fieldsHTML + addFieldHTML;
 }
 
-/**
- * Delegación única de eventos para pestañas y botones de estructura (sin onclick inline).
- */
+// Eventos de edición de texto e imágenes en el panel
+if ($('panel')) {
+  $('panel').oninput = e => {
+    if (e.target.dataset.p) {
+      set(e.target.dataset.p, e.target.value);
+      mark(true);
+    }
+  };
+
+  $('panel').onchange = async e => {
+    const p = e.target.dataset.up;
+    if (!p) return;
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+
+    toast('Procesando foto…');
+    try {
+      const im = await createImageBitmap(f);
+      const k = Math.min(1, 1000 / im.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k);
+      c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.78);
+
+      // Si existe endpoint /api/admin?a=upload lo usa; si no, guarda el DataURL comprimido en Firestore
+      if (!demo && token) {
+        try {
+          const cleanName = f.name.replace(/\.[^.]+$/, '') + '.jpg';
+          const r = await fetch('/api/admin?a=upload', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              authorization: 'Bearer ' + token
+            },
+            body: JSON.stringify({ name: cleanName, data: dataUrl.split(',')[1] })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            if (j && j.path) {
+              set(p, j.path);
+              mark(true);
+              render();
+              return toast('Foto subida. Pulsa Guardar.');
+            }
+          }
+        } catch (_) {}
+      }
+
+      set(p, dataUrl);
+      mark(true);
+      render();
+      toast('Foto lista. Pulsa Guardar para enviarla a Firestore.');
+    } catch (err) {
+      toast(err.message || 'No se pudo procesar la imagen');
+    }
+  };
+
+  $('panel').onclick = e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act.startsWith('pick:')) {
+      pickFor = act.slice(5);
+      openGallery();
+    }
+  };
+}
+
+// Delegación global para pestañas y constructor de secciones/campos
 document.addEventListener('click', e => {
   const tabBtn = e.target.closest('[data-tab-idx]');
   if (tabBtn) {
@@ -874,3 +582,69 @@ document.addEventListener('click', e => {
       break;
   }
 });
+
+async function openGallery() {
+  const modal = $('modal');
+  const grid = $('grid');
+  if (!modal || !grid) return toast('No se encontró el contenedor de galería en el HTML');
+
+  modal.hidden = false;
+  grid.innerHTML = 'Cargando galería…';
+  try {
+    const r = await fetch('/api/admin?a=list', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: 'Bearer ' + token } : {})
+      },
+      body: '{}'
+    });
+    if (!r.ok) throw new Error('Galería en servidor no disponible; usa el botón "Subir nueva".');
+    const j = await r.json();
+    const files = j.files || [];
+    if (!files.length) {
+      grid.innerHTML = '<p>No hay imágenes guardadas en la galería.</p>';
+      return;
+    }
+    grid.innerHTML = files.map(f =>
+      `<img src="/${esc(f)}" data-file="${esc(f)}" alt="" style="cursor:pointer">`
+    ).join('');
+
+    grid.querySelectorAll('img[data-file]').forEach(img => {
+      img.onclick = () => {
+        set(pickFor, img.dataset.file);
+        mark(true);
+        render();
+        modal.hidden = true;
+      };
+    });
+  } catch (err) {
+    grid.innerHTML = esc(err.message || 'Usa "Subir nueva" para cargar imágenes directamente.');
+  }
+}
+
+function lock() {
+  if ($('app')) $('app').hidden = true;
+  if ($('login')) $('login').hidden = false;
+  token = '';
+  try { sessionStorage.removeItem('t'); } catch (_) {}
+}
+
+/**
+ * Carga inicial del panel leyendo directamente doc(db, "sitio", "contenido") en Firestore
+ */
+async function enter() {
+  if ($('login')) $('login').hidden = true;
+  if ($('app')) $('app').hidden = false;
+
+  try {
+    const snap = await getDoc(contenidoRef);
+
+    if (snap.exists()) {
+      const data = snap.data();
+      hydrateContent(data);
+    } else {
+      hydrateContent({});
+    }
+  } catch (err) {
+    console.error('E
