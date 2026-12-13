@@ -5,12 +5,12 @@ import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/fireb
 
 // 2. Credenciales de tu proyecto (cópialas del final de tu index.html principal o de Firebase > Configuración del proyecto)
 const firebaseConfig = {
-  apiKey: "PEGA_AQUI_TU_API_KEY",
+  apiKey: "AIzaSyD3ThLorN1OW6QX_hEkYHU1sa4N7jH0DnQ",
   authDomain: "la-web-del-alquimista-sin-hoger.firebaseapp.com",
   projectId: "la-web-del-alquimista-sin-hoger",
   storageBucket: "la-web-del-alquimista-sin-hoger.firebasestorage.app",
   messagingSenderId: "PEGA_AQUI_TU_SENDER_ID",
-  appId: "PEGA_AQUI_TU_APP_ID"
+  appId: "1:493521987950:web:9b3d89f4ff114c8aebb97f"
 };
 
 // 3. Inicializar Firebase y apuntar al documento único donde se guardará la web
