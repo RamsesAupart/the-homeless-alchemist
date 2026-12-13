@@ -1,50 +1,35 @@
 {
-  "home": {
-    "discountBanner": "",
-    "title": "",
-    "phrase1": "",
-    "phrase2": ""
+  "promo": "Get 20% off this month when you try our services!",
+  "hero": {
+    "title": "UNMASK THE GAME.",
+    "l1": "YOU ARE MORE THAN YOU THINK YOU ARE",
+    "l2": "THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF."
   },
   "welcome": {
-    "title": "",
-    "subtitle1": "",
-    "text1": "",
-    "subtitle2": "",
-    "text2": ""
+    "title": "Welcome to The Homeless Alchemist",
+    "h1": "Transform your self-awareness",
+    "t1": "At The Homeless Alchemist, we offer board games that encourage self-discovery and personal growth. Our focus on archetypes helps players explore who they truly are and",
+    "h2": "About the site",
+    "t2": "Online store and event platform for board games. We specialize in archetype-based self-discovery games. The site also offers informative content about the purpose of board games. We also created a space for interaction to learn. Getting to know others also helps you delve deeper into who you are. Attend our events and have fun meeting new people."
   },
-  "video": {
-    "youtubeId": ""
-  },
+  "videoId": "s8nFACrLxr0",
   "events": [
-    {
-      "title": "",
-      "subtitle": "",
-      "image": ""
-    }
+    {"title":"Grand commemoration!","sub":"High Impact Event - Playa del Carmen 2023","img":"event-1.jpg"},
+    {"title":"Strangers?","sub":"Night at Casa Mnantial - Tulum 2023","img":"event-2.jpg"},
+    {"title":"The opportunity to see beyond!","sub":"High Impact Event - Playa del Carmen 2023","img":"event-3.jpg"},
+    {"title":"Seeing through the mirror!","sub":"Strangers?","img":"event-4.jpg"}
   ],
-  "collection": [
-    {
-      "title": "",
-      "subtitle": "",
-      "image": ""
-    }
+  "identity": [
+    {"title":"CAROLINE MYSS","sub":"Identity Pursuit.","img":"identity-1.jpg"},
+    {"title":"KEN BECK","sub":"More of Identity Pursuit","img":"identity-2.jpg"}
   ],
-  "gallery": [
-    {
-      "url": "",
-      "caption": ""
-    }
-  ],
-  "store": [
-    {
-      "name": "",
-      "price": "",
-      "description": "",
-      "image": ""
-    }
-  ],
+  "subscribe": {
+    "title":"Subscribe.",
+    "text":"Get a 10% discount on your first purchase when you sign up for our newsletter!"
+  },
   "contact": {
-    "email": "",
-    "phone": ""
+    "email":"davinolivier@gmail.com",
+    "displayEmail":"davinolivier@proton.me",
+    "phone":"+33 7 86 64 24 54"
   }
 }
