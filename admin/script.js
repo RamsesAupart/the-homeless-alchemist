@@ -9,7 +9,7 @@ const firebaseConfig = {
   authDomain: "la-web-del-alquimista-sin-hoger.firebaseapp.com",
   projectId: "la-web-del-alquimista-sin-hoger",
   storageBucket: "la-web-del-alquimista-sin-hoger.firebasestorage.app",
-  messagingSenderId: "PEGA_AQUI_TU_SENDER_ID",
+  messagingSenderId: "493521987950",
   appId: "1:493521987950:web:9b3d89f4ff114c8aebb97f"
 };
 
