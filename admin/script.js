@@ -434,3 +434,430 @@ try {
   token = sessionStorage.getItem('t') || '';
   if (token) enter();
 } catch (_) {}
+
+// ID del contenedor superior donde se dibujan los botones Inicio, Bienvenida, etc.
+const TABS_ID = 'tabs';
+
+// Claves bloqueadas para evitar contaminación de prototipos (Prototype Pollution)
+const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor', '_sections']);
+
+// Colores disponibles para los puntos indicadores de cada pestaña
+const SECTION_COLORS = [
+  { value: 'red', label: 'Rojo', hex: '#ef4444' },
+  { value: 'blue', label: 'Azul', hex: '#3b82f6' },
+  { value: 'purple', label: 'Morado', hex: '#a855f7' },
+  { value: 'gold', label: 'Dorado', hex: '#eab308' },
+  { value: 'green', label: 'Verde', hex: '#22c55e' }
+];
+
+// Estado local de la interfaz para abrir/cerrar formularios de creación
+let uiState = {
+  addingSection: false,
+  addingField: false
+};
+
+/**
+ * Escapa caracteres HTML completos para prevenir XSS al inyectar innerHTML.
+ */
+const esc = s =>
+  String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+/**
+ * Convierte cualquier texto ("Nueva Sección!") en un identificador seguro ("nueva_seccion").
+ */
+function slugify(text) {
+  const clean = String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+  if (!clean || FORBIDDEN_KEYS.has(clean)) {
+    return 'sec_' + Date.now().toString(36);
+  }
+  return clean;
+}
+
+/**
+ * Lectura y escritura segura en rutas anidadas de C (ej. "custom.testimonios.titulo").
+ */
+function get(path) {
+  if (!path || typeof path !== 'string') return '';
+  return path.split('.').reduce((acc, key) => {
+    if (FORBIDDEN_KEYS.has(key)) return '';
+    return acc && acc[key] != null ? acc[key] : '';
+  }, C);
+}
+
+function set(path, value) {
+  if (!path || typeof path !== 'string') return;
+  const keys = path.split('.').filter(k => k && !FORBIDDEN_KEYS.has(k));
+  if (!keys.length) return;
+
+  let ref = C;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const k = keys[i];
+    if (typeof ref[k] !== 'object' || ref[k] === null || Array.isArray(ref[k])) {
+      ref[k] = {};
+    }
+    ref = ref[k];
+  }
+  ref[keys[keys.length - 1]] = value;
+}
+
+/**
+ * IMPORTANTE: Llama a esta función cuando cargues los datos del servidor en enter().
+ * Evita que un JSON antiguo sin `_sections` borre las secciones por defecto.
+ */
+function hydrateContent(serverData) {
+  const base = serverData && typeof serverData === 'object' ? structuredClone(serverData) : {};
+  const defaultIds = new Set(DEFAULT_SECTIONS.map(s => s.id));
+
+  if (Array.isArray(base._sections) && base._sections.length > 0) {
+    // Asegurar integridad mínima en cada sección cargada
+    base._sections = base._sections
+      .filter(s => s && typeof s === 'object' && s.id && s.label)
+      .map(s => ({
+        id: String(s.id),
+        label: String(s.label),
+        color: String(s.color || 'purple'),
+        isCustom: s.isCustom ?? !defaultIds.has(s.id),
+        fields: Array.isArray(s.fields) ? s.fields : []
+      }));
+  } else {
+    base._sections = structuredClone(DEFAULT_SECTIONS).map(s => ({
+      ...s,
+      isCustom: false
+    }));
+  }
+
+  C = base;
+  if (cur >= C._sections.length) cur = 0;
+}
+
+/**
+ * Crea una nueva sección en C._sections y activa la bandera de cambios sin guardar.
+ */
+function createSection(rawLabel, color = 'purple') {
+  const label = String(rawLabel || '').trim();
+  if (!label) {
+    toast('Escribe un nombre para la sección.');
+    return false;
+  }
+
+  hydrateContent(C);
+  const baseSlug = slugify(label);
+  let uniqueId = baseSlug;
+  let counter = 2;
+
+  while (C._sections.some(sec => sec.id.toLowerCase() === uniqueId.toLowerCase())) {
+    uniqueId = `${baseSlug}_${counter++}`;
+  }
+
+  const validColor = SECTION_COLORS.some(c => c.value === color) ? color : 'purple';
+
+  C._sections.push({
+    id: uniqueId,
+    label,
+    color: validColor,
+    isCustom: true,
+    fields: []
+  });
+
+  cur = C._sections.length - 1;
+  uiState.addingSection = false;
+  uiState.addingField = true; // Abrir directo el creador de campos para la sección nueva
+  mark(true);
+  render();
+  toast(`Sección "${label}" creada. Recuerda pulsar Guardar.`);
+  return true;
+}
+
+/**
+ * Elimina únicamente secciones personalizadas y limpia su nodo de datos en C.custom.
+ */
+function deleteCurrentSection() {
+  const sec = C._sections?.[cur];
+  if (!sec) return;
+
+  if (!sec.isCustom) {
+    toast('Las secciones base del sitio no se pueden eliminar.');
+    return;
+  }
+
+  if (!confirm(`¿Eliminar la sección "${sec.label}" y todos sus campos?`)) return;
+
+  if (C.custom && Object.prototype.hasOwnProperty.call(C.custom, sec.id)) {
+    delete C.custom[sec.id];
+  }
+
+  C._sections.splice(cur, 1);
+  cur = Math.max(0, cur - 1);
+  mark(true);
+  render();
+  toast('Sección eliminada. Pulsa Guardar para aplicar.');
+}
+
+/**
+ * Agrega un campo nuevo (texto corto, párrafo o imagen) a la sección activa.
+ */
+function addFieldToSection(rawLabel, type = 'text') {
+  const sec = C._sections?.[cur];
+  if (!sec) return false;
+
+  const label = String(rawLabel || '').trim();
+  if (!label) {
+    toast('Escribe una etiqueta para el campo.');
+    return false;
+  }
+
+  const allowedTypes = new Set(['text', 'textarea', 'image']);
+  const finalType = allowedTypes.has(type) ? type : 'text';
+
+  const secSlug = slugify(sec.id);
+  const fieldSlug = slugify(label);
+  let path = `custom.${secSlug}.${fieldSlug}`;
+  let counter = 2;
+
+  while (sec.fields.some(f => f.path === path)) {
+    path = `custom.${secSlug}.${fieldSlug}_${counter++}`;
+  }
+
+  sec.fields.push({
+    path,
+    label,
+    type: finalType,
+    isCustom: true
+  });
+
+  // Inicializar clave vacía en el objeto C para mantener consistencia en el JSON
+  if (get(path) === '') set(path, '');
+
+  uiState.addingField = false;
+  mark(true);
+  render();
+  toast(`Campo "${label}" añadido.`);
+  return true;
+}
+
+/**
+ * Elimina un campo personalizado dentro de la sección actual.
+ */
+function removeFieldFromSection(fieldIndex) {
+  const sec = C._sections?.[cur];
+  const field = sec?.fields?.[fieldIndex];
+  if (!field) return;
+
+  if (!field.isCustom && !sec.isCustom) {
+    toast('Los campos originales de la plantilla están protegidos.');
+    return;
+  }
+
+  if (!confirm(`¿Quitar el campo "${field.label}"?`)) return;
+
+  sec.fields.splice(fieldIndex, 1);
+  mark(true);
+  render();
+}
+
+/**
+ * Renderiza pestañas superiores + botón "+ Sección" y el panel de edición.
+ */
+function render() {
+  if (!Array.isArray(C._sections) || !C._sections.length) {
+    hydrateContent(C);
+  }
+
+  const tabsEl = $(TABS_ID);
+  const panelEl = $('panel');
+  if (!tabsEl || !panelEl) return;
+
+  // 1. Dibujar barra de pestañas + botón de nueva sección
+  tabsEl.innerHTML =
+    C._sections
+      .map((sec, idx) => {
+        const activeClass = idx === cur ? 'active' : '';
+        const dotColor = SECTION_COLORS.find(c => c.value === sec.color)?.hex || '#a855f7';
+        return `
+          <button type="button" class="tab-btn ${activeClass}" data-tab-idx="${idx}">
+            <span class="tab-dot" style="background:${dotColor}"></span>
+            ${esc(sec.label)}
+          </button>
+        `;
+      })
+      .join('') +
+    `<button type="button" class="tab-btn tab-add-btn" data-action="toggle-add-section">
+      + Nueva sección
+    </button>`;
+
+  const activeSec = C._sections[cur];
+  if (!activeSec) return;
+
+  // 2. Bloque desplegable para crear nueva sección
+  const newSectionFormHTML = uiState.addingSection
+    ? `
+      <div class="builder-box">
+        <div class="builder-header">Crear nueva sección</div>
+        <div class="builder-row">
+          <input id="new-sec-label" type="text" placeholder="Ej. Testimonios o Preguntas" maxlength="40" />
+          <select id="new-sec-color">
+            ${SECTION_COLORS.map(c => `<option value="${c.value}">${esc(c.label)}</option>`).join('')}
+          </select>
+          <button type="button" class="btn-primary-sm" data-action="confirm-add-section">Crear</button>
+          <button type="button" class="btn-ghost-sm" data-action="cancel-add-section">Cancelar</button>
+        </div>
+      </div>
+    `
+    : '';
+
+  // 3. Campos de la sección activa (compatibles con tus listeners data-p y data-up)
+  const fieldsHTML = activeSec.fields.length
+    ? activeSec.fields
+        .map((f, fIdx) => {
+          const val = get(f.path);
+          const canDelete = f.isCustom || activeSec.isCustom;
+          const deleteBtn = canDelete
+            ? `<button type="button" class="field-del-btn" data-action="remove-field" data-fidx="${fIdx}" title="Eliminar campo">✕</button>`
+            : '';
+
+          if (f.type === 'image') {
+            const previewUrl = typeof src === 'function' ? src(val) : val;
+            return `
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label>${esc(f.label)}</label>
+                  ${deleteBtn}
+                </div>
+                <div class="img-field-row">
+                  <div class="img-thumb">
+                    ${previewUrl ? `<img src="${esc(previewUrl)}" alt="${esc(f.label)}" />` : ''}
+                  </div>
+                  <label class="btn-upload">
+                    Cambiar foto
+                    <input type="file" accept="image/*" data-up="${esc(f.path)}" hidden />
+                  </label>
+                </div>
+              </div>
+            `;
+          }
+
+          if (f.type === 'textarea') {
+            return `
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label>${esc(f.label)}</label>
+                  ${deleteBtn}
+                </div>
+                <textarea rows="4" data-p="${esc(f.path)}">${esc(val)}</textarea>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="field-group">
+              <div class="field-label-row">
+                <label>${esc(f.label)}</label>
+                ${deleteBtn}
+              </div>
+              <input type="text" value="${esc(val)}" data-p="${esc(f.path)}" />
+            </div>
+          `;
+        })
+        .join('')
+    : `<p class="empty-fields-msg">Esta sección aún no tiene campos. Agrega el primero abajo.</p>`;
+
+  // 4. Controles inferiores para agregar campos o borrar sección personalizada
+  const addFieldHTML = uiState.addingField
+    ? `
+      <div class="builder-box">
+        <div class="builder-header">Nuevo campo en "${esc(activeSec.label)}"</div>
+        <div class="builder-row">
+          <input id="new-field-label" type="text" placeholder="Ej. Subtítulo o Foto de portada" maxlength="50" />
+          <select id="new-field-type">
+            <option value="text">Texto corto</option>
+            <option value="textarea">Párrafo / Texto largo</option>
+            <option value="image">Imagen</option>
+          </select>
+          <button type="button" class="btn-primary-sm" data-action="confirm-add-field">Añadir campo</button>
+          <button type="button" class="btn-ghost-sm" data-action="cancel-add-field">Cancelar</button>
+        </div>
+      </div>
+    `
+    : `
+      <div class="section-actions-footer">
+        <button type="button" class="btn-ghost-sm" data-action="toggle-add-field">+ Agregar campo</button>
+        ${
+          activeSec.isCustom
+            ? `<button type="button" class="btn-danger-sm" data-action="delete-section">Eliminar sección</button>`
+            : ''
+        }
+      </div>
+    `;
+
+  panelEl.innerHTML = newSectionFormHTML + fieldsHTML + addFieldHTML;
+}
+
+/**
+ * Delegación única de eventos para pestañas y botones de estructura (sin onclick inline).
+ */
+document.addEventListener('click', e => {
+  const tabBtn = e.target.closest('[data-tab-idx]');
+  if (tabBtn) {
+    cur = Number(tabBtn.dataset.tabIdx);
+    uiState.addingField = false;
+    render();
+    return;
+  }
+
+  const actionBtn = e.target.closest('[data-action]');
+  if (!actionBtn) return;
+
+  const action = actionBtn.dataset.action;
+
+  switch (action) {
+    case 'toggle-add-section':
+      uiState.addingSection = !uiState.addingSection;
+      render();
+      if (uiState.addingSection) $('new-sec-label')?.focus();
+      break;
+
+    case 'cancel-add-section':
+      uiState.addingSection = false;
+      render();
+      break;
+
+    case 'confirm-add-section':
+      createSection($('new-sec-label')?.value, $('new-sec-color')?.value);
+      break;
+
+    case 'delete-section':
+      deleteCurrentSection();
+      break;
+
+    case 'toggle-add-field':
+      uiState.addingField = true;
+      render();
+      $('new-field-label')?.focus();
+      break;
+
+    case 'cancel-add-field':
+      uiState.addingField = false;
+      render();
+      break;
+
+    case 'confirm-add-field':
+      addFieldToSection($('new-field-label')?.value, $('new-field-type')?.value);
+      break;
+
+    case 'remove-field':
+      removeFieldFromSection(Number(actionBtn.dataset.fidx));
+      break;
+  }
+});
