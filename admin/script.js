@@ -362,22 +362,32 @@ function lock() {
 }
 
 async function enter() {
+  // 1. Oculta la pantalla de login y muestra el panel de edición
   $('login').hidden = true;
   $('app').hidden = false;
+
   try {
-    const r = await fetch('/content.json', { cache: 'no-cache' });
-    if (r.ok) {
-      const data = await r.json();
-      hydrateContent(datos)
+    // 2. Consulta el documento directamente en Firestore (evita caché viejo)
+    const docRef = doc(db, 'config', 'content'); // <-- Ajustaremos colección y documento aquí
+    const snap = await getDoc(docRef);
+
+    if (snap.exists()) {
+      const data = snap.data();
+      hydrateContent(data); // Hidrata y valida la estructura con tu función de la línea 523
     } else {
-      C = {};
+      // Si el documento aún no existe en Firestore, inicializa con estructura base limpia
+      hydrateContent({});
     }
-  } catch (_) {
+  } catch (err) {
+    console.error('Error al cargar contenido desde Firestore:', err);
+    toast('Error al cargar datos de Firestore');
     C = {};
+    hydrateContent({});
   }
 
-  if (!Array.isArray(C._sections) || !C._sections.length) {
-    C._sections = structuredClone(DEFAULT_SECTIONS);
+  // 3. Clona las secciones base para control de cambios y dibuja la interfaz
+  if (Array.isArray(C._sections) && C._sections.length) {
+    C._sections = structuredClone(C._sections);
   }
   mark(false);
   render();
