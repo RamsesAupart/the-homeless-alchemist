@@ -1,0 +1,131 @@
+// Vercel Serverless Function: autenticación y persistencia del panel en GitHub.
+const crypto = require('crypto');
+
+const ENV = process.env;
+const REPO = ENV.GITHUB_REPO;
+const BRANCH = ENV.GITHUB_BRANCH || 'main';
+const SESSION_SECRET = ENV.SESSION_SECRET ||
+  crypto.createHash('sha256').update('admin-session:' + (ENV.ADMIN_PASSWORD || '')).digest('hex');
+
+const sha256 = value => crypto.createHash('sha256').update(String(value)).digest();
+const safeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
+const sign = value => crypto.createHmac('sha256', SESSION_SECRET).update(value).digest('hex');
+
+function isValidSession(token) {
+  const [expires, signature, extra] = String(token || '').split('.');
+  if (!expires || !signature || extra || !/^\d+$/.test(expires) || Number(expires) <= Date.now()) return false;
+  return safeEqual(signature, sign(expires));
+}
+
+function githubHeaders() {
+  return {
+    Authorization: 'Bearer ' + ENV.GITHUB_TOKEN,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'the-homeless-alchemist-admin'
+  };
+}
+
+function contentsUrl(path = '') {
+  const encodedPath = path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  return `https://api.github.com/repos/${REPO}/contents/${encodedPath}`;
+}
+
+async function githubJson(url, options = {}) {
+  const response = await fetch(url, { ...options, headers: { ...githubHeaders(), ...(options.headers || {}) } });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(payload.message || `GitHub respondió ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+  return payload;
+}
+
+async function saveFile(path, base64, message) {
+  let sha;
+  try {
+    const existing = await githubJson(contentsUrl(path) + '?ref=' + encodeURIComponent(BRANCH));
+    sha = existing.sha;
+  } catch (error) {
+    if (error.status !== 404) throw error;
+  }
+
+  const payload = { message, content: base64, branch: BRANCH };
+  if (sha) payload.sha = sha;
+
+  return githubJson(contentsUrl(path), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST.' });
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const action = String(req.query?.a || '');
+    if (!ENV.ADMIN_PASSWORD || !ENV.GITHUB_TOKEN || !REPO || !/^[^/]+\/[^/]+$/.test(REPO)) {
+      return res.status(500).json({ error: 'Faltan variables de entorno válidas en Vercel.' });
+    }
+
+    if (action === 'login') {
+      if (!safeEqual(body.password || '', ENV.ADMIN_PASSWORD)) {
+        await new Promise(resolve => setTimeout(resolve, 900));
+        return res.status(401).json({ error: 'Contraseña incorrecta.' });
+      }
+      const expires = String(Date.now() + 12 * 60 * 60 * 1000);
+      return res.status(200).json({ token: expires + '.' + sign(expires) });
+    }
+
+    const authorization = String(req.headers?.authorization || '');
+    const token = body.token || authorization.replace(/^Bearer\s+/i, '');
+    if (!isValidSession(token)) return res.status(401).json({ error: 'Sesión expirada. Vuelve a iniciar sesión.' });
+
+    if (action === 'save') {
+      if (!body.content || typeof body.content !== 'object' || Array.isArray(body.content)) {
+        return res.status(400).json({ error: 'El contenido enviado no es válido.' });
+      }
+      const serialized = JSON.stringify(body.content, null, 2);
+      if (Buffer.byteLength(serialized, 'utf8') > 200000) {
+        return res.status(413).json({ error: 'El contenido supera el límite permitido.' });
+      }
+      const result = await saveFile('content.json', Buffer.from(serialized, 'utf8').toString('base64'), 'Actualizar contenido desde el panel');
+      return res.status(200).json({ ok: true, commit: result.commit?.sha || null, branch: BRANCH });
+    }
+
+    if (action === 'upload') {
+      const data = String(body.data || '');
+      if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length > 4.2e6) {
+        return res.status(400).json({ error: 'La imagen está vacía, no es válida o supera el tamaño permitido.' });
+      }
+      const originalName = String(body.name || 'imagen').replace(/\.[^.]+$/, '');
+      const name = originalName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'imagen';
+      const path = `img/${Date.now()}-${name}.jpg`;
+      const result = await saveFile(path, data, 'Subir imagen desde el panel');
+      return res.status(200).json({ path, commit: result.commit?.sha || null, branch: BRANCH });
+    }
+
+    if (action === 'list') {
+      const root = await githubJson(contentsUrl('') + '?ref=' + encodeURIComponent(BRANCH));
+      const files = root.filter(item => item.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name)).map(item => item.name);
+      try {
+        const images = await githubJson(contentsUrl('img') + '?ref=' + encodeURIComponent(BRANCH));
+        for (const item of images) {
+          if (item.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name)) files.push('img/' + item.name);
+        }
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+      return res.status(200).json({ files });
+    }
+
+    return res.status(404).json({ error: 'Acción desconocida.' });
+  } catch (error) {
+    console.error('Admin API error:', error.message);
+    return res.status(500).json({ error: 'No se pudo completar la operación. ' + error.message });
+  }
+};
