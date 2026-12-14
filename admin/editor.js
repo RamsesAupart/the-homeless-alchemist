@@ -35,7 +35,7 @@ mark();
 const node=$("preview").querySelector('[data-element="'+st.element+'"]');if(!node)return;
 if(field==="content"){const target=node.querySelector("h2,p");if(target)target.textContent=value}
 if(field==="videoUrl"){const m=String(value||"").match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/);node.innerHTML=m?'<iframe src="https://www.youtube-nocookie.com/embed/'+m[1]+'" title="Video" allowfullscreen></iframe>':'<div class="placeholder">Pega el enlace de un video</div>'}
-if(field.indexOf("style.")===0)node.style[field.slice(6)]=field==="fontSize"?Number(value)+"px":value;
+if(field.indexOf("style.")===0)node.style[field.slice(6)]=field==="style.fontSize"?Number(value)+"px":value;
 if(field.indexOf("layout.")===0){const l=layout(e);if(field==="layout.offsetX"||field==="layout.offsetY")node.style.transform="translate("+(Number(l.offsetX)||0)+"px,"+(Number(l.offsetY)||0)+"px)";else node.style[field.slice(7)]=value}
 if(field==="layout.offsetX")$("element-x").value=value;if(field==="layout.offsetY")$("element-y").value=value;
 }
