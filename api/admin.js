@@ -1,7 +1,7 @@
 // API del panel del alquimista. Solo escribe en la rama del deployment actual.
 const crypto = require('crypto');
 const env = process.env;
-const branch = env.VERCEL_GIT_COMMIT_REF || env.GITHUB_BRANCH || 'main';
+const branch = env.VERCEL_GIT_COMMIT_REF || env.GITHUB_BRANCH;
 const secret = env.SESSION_SECRET || crypto.createHash('sha256').update('alchemist:' + (env.ADMIN_PASSWORD || '')).digest('hex');
 const sign = value => crypto.createHmac('sha256', secret).update(value).digest('hex');
 const digest = value => crypto.createHash('sha256').update(String(value)).digest();
@@ -43,8 +43,8 @@ module.exports = async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const action = req.query.a;
 
-    if (!env.ADMIN_PASSWORD || !env.GITHUB_TOKEN || !env.GITHUB_REPO) {
-      return res.status(503).json({ error: 'El panel necesita ADMIN_PASSWORD, GITHUB_TOKEN y GITHUB_REPO en Vercel.' });
+    if (!env.ADMIN_PASSWORD || !env.GITHUB_TOKEN || !env.GITHUB_REPO || !branch) {
+      return res.status(503).json({ error: 'El panel necesita ADMIN_PASSWORD, GITHUB_TOKEN, GITHUB_REPO y una rama de despliegue válida en Vercel.' });
     }
 
     if (action === 'login') {
