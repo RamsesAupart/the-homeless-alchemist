@@ -3,7 +3,7 @@ const crypto = require('crypto');
 
 const ENV = process.env;
 const REPO = ENV.GITHUB_REPO;
-const BRANCH = ENV.GITHUB_BRANCH || 'main';
+const BRANCH = ENV.GITHUB_BRANCH || ENV.VERCEL_GIT_COMMIT_REF || 'main';
 const SESSION_SECRET = ENV.SESSION_SECRET ||
   crypto.createHash('sha256').update('admin-session:' + (ENV.ADMIN_PASSWORD || '')).digest('hex');
 
