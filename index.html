@@ -274,15 +274,39 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
     location.href='mailto:davinolivier@proton.me?subject='+encodeURIComponent('Newsletter')+'&body='+encodeURIComponent("I'd like to subscribe with: "+v);
     $('msg').textContent='Your email app will open to confirm the subscription.';
   });
-    fetch('/content.json')
-  .then(response => response.json())
-  .then(data => {
-    if (data.home) {
-      const h1 = document.querySelector('.hero h1');
-      if (h1) h1.textContent = data.home.title || h1.textContent;
-    }
-  })
-  .catch(error => console.error('Error al cargar contenido:', error));
+    // El contenido público y el panel leen/escriben el mismo content.json.
+    fetch('/content.json', {cache:'no-cache'})
+      .then(function(response){if(!response.ok)throw new Error('No se pudo cargar content.json');return response.json()})
+      .then(function(data){
+        function text(selector,value){var el=document.querySelector(selector);if(el&&typeof value==='string'&&value.trim())el.textContent=value}
+        if(data.menu){
+          var nav=document.getElementById('nav');
+          var labels={home:'#home',collection:'#collection',events:'#events',play:'#play',contact:'#contact'};
+          Object.keys(labels).forEach(function(key){var link=nav&&nav.querySelector('a[href="'+labels[key]+'"]');if(link&&data.menu[key])link.textContent=data.menu[key]});
+          if(nav&&data.menu.order){var order=String(data.menu.order).split(',').map(function(x){return x.trim()});order.forEach(function(key){var link=nav.querySelector('a[href="'+(labels[key]||'__none')+'"]');if(link)nav.appendChild(link)})}
+        }
+        if(data.sectionTitles){
+          var sectionMap={video:'#video h2',events:'#events h2',collection:'#collection h2',identity:'#identity h2',play:'#play h2',contact:'#contact h2'};
+          Object.keys(sectionMap).forEach(function(key){text(sectionMap[key],data.sectionTitles[key])});
+        }
+        if(Array.isArray(data.gallery)){var galleryNodes=document.querySelectorAll('#track img');data.gallery.forEach(function(src,i){if(galleryNodes[i]&&src)galleryNodes[i].src=src})}
+        text('.promo',data.promo);
+        text('.hero h1',data.hero&&data.hero.title);
+        var heroP=document.querySelectorAll('.hero .wrap > p');
+        if(data.hero&&heroP[0])text('.hero .wrap > p:nth-of-type(1)',data.hero.l1);
+        if(data.hero&&heroP[1])heroP[1].textContent=data.hero.l2||heroP[1].textContent;
+        text('#welcome h2',data.welcome&&data.welcome.title);
+        var welcomeHead=document.querySelectorAll('#welcome .two h3');
+        var welcomeText=document.querySelectorAll('#welcome .two p');
+        if(data.welcome){if(welcomeHead[0])welcomeHead[0].textContent=data.welcome.h1||welcomeHead[0].textContent;if(welcomeHead[1])welcomeHead[1].textContent=data.welcome.h2||welcomeHead[1].textContent;if(welcomeText[0])welcomeText[0].textContent=data.welcome.t1||welcomeText[0].textContent;if(welcomeText[1])welcomeText[1].textContent=data.welcome.t2||welcomeText[1].textContent}
+        if(data.videoId){var frame=$('vid');if(frame){frame.dataset.src='https://www.youtube.com/embed/'+data.videoId;frame.removeAttribute('src')}}
+        if(Array.isArray(data.events)){var eventNodes=document.querySelectorAll('#events .ev');data.events.forEach(function(item,i){var node=eventNodes[i];if(!node)return;var img=node.querySelector('img'),h=node.querySelector('h3'),p=node.querySelector('p');if(img&&item.img)img.src=item.img;if(h&&item.title)h.textContent=item.title;if(p&&item.sub)p.textContent=item.sub})}
+        if(Array.isArray(data.identity)){var identityNodes=document.querySelectorAll('#identity .ev');data.identity.forEach(function(item,i){var node=identityNodes[i];if(!node)return;var img=node.querySelector('img'),h=node.querySelector('h3'),p=node.querySelector('p');if(img&&item.img)img.src=item.img;if(h&&item.title)h.textContent=item.title;if(p&&item.sub)p.textContent=item.sub})}
+        text('#subscribe h2',data.subscribe&&data.subscribe.title);
+        text('#subscribe .lead',data.subscribe&&data.subscribe.text);
+        if(data.contact){var email=data.contact.displayEmail||data.contact.email;var heading=document.querySelector('#contact h3');if(heading&&data.contact.displayEmail)heading.textContent='Write to us at the following email address: '+data.contact.displayEmail;var mail=document.querySelector('#contact a[href^="mailto:"]');if(mail&&email){mail.href='mailto:'+email;mail.textContent=data.contact.email||email}var phone=document.querySelector('#contact a[href^="tel:"]');if(phone&&data.contact.phone){phone.href='tel:'+data.contact.phone.replace(/[^+0-9]/g,'');phone.textContent=data.contact.phone}}
+      })
+      .catch(function(error){console.error('Error al cargar el contenido editable:',error)});
 
   })();
 </script>
