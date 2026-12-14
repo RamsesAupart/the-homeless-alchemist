@@ -38,5 +38,25 @@ $("preview").onclick=e=>{const n=e.target.closest("[data-element]");if(n){st.ele
 $("section-title").oninput=e=>{if(section()){section().title=e.target.value;mark();const tab=$("section-tabs").children[st.section];if(tab)tab.textContent=e.target.value;const h=$("preview").querySelector(".preview-section>h3");if(h)h.textContent=e.target.value}};$("section-bg").oninput=e=>{if(section()){section().background=e.target.value;mark();const h=$("preview").querySelector(".preview-section");if(h)h.style.background=e.target.value}};
 $("section-delete").onclick=()=>{if(!section()||!confirm("¿Eliminar esta sección y todo su contenido?"))return;st.content.customSections.splice(st.section,1);st.section=Math.max(0,st.section-1);st.element=-1;mark();render()};
 $("element-content").oninput=e=>update(el()?.type==="video"?"videoUrl":el()?.type==="image"?"alt":"content",e.target.value);$("element-font").onchange=e=>update("style.fontFamily",e.target.value);$("element-size").oninput=e=>update("style.fontSize",Number(e.target.value));$("element-color").oninput=e=>update("style.color",e.target.value);$("element-bg").oninput=e=>update("style.background",e.target.value);$("element-align").onchange=e=>update("layout.align",e.target.value);$("element-width").onchange=e=>update("layout.width",e.target.value);$("image-file").onchange=e=>upload(e.target.files?.[0]);$("device-desktop").onclick=()=>{st.device="desktop";render()};$("device-mobile").onclick=()=>{st.device="mobile";render()};
+
+function enableTouchReorder(container,selector,key){
+let origin=-1;
+container.addEventListener("pointerdown",function(e){
+if(e.pointerType!=="touch")return;
+const item=e.target.closest(selector);if(!item)return;
+origin=Number(item.dataset[key]);if(!Number.isFinite(origin))return;
+if(item.setPointerCapture)item.setPointerCapture(e.pointerId);
+});
+container.addEventListener("pointerup",function(e){
+if(origin<0)return;
+const target=document.elementFromPoint(e.clientX,e.clientY);
+const item=target&&target.closest(selector);
+if(item){const destination=Number(item.dataset[key]);if(Number.isFinite(destination))move(origin,destination)}
+origin=-1;
+});
+container.addEventListener("pointercancel",function(){origin=-1});
+}
+enableTouchReorder($("preview"),"[data-element]","element");
+enableTouchReorder($("element-list"),"[data-drag]","drag");
 try{st.token=sessionStorage.getItem("unmask-editor-token")||"";if(st.token){$("login").hidden=true;$("workspace").hidden=false;load()}}catch(e){}
 })();
