@@ -36,7 +36,7 @@ const node=$("preview").querySelector('[data-element="'+st.element+'"]');if(!nod
 if(field==="content"){const target=node.querySelector("h2,p");if(target)target.textContent=value}
 if(field==="videoUrl"){const m=String(value||"").match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/);node.innerHTML=m?'<iframe src="https://www.youtube-nocookie.com/embed/'+m[1]+'" title="Video" allowfullscreen></iframe>':'<div class="placeholder">Pega el enlace de un video</div>'}
 if(field.indexOf("style.")===0)node.style[field.slice(6)]=field==="style.fontSize"?Number(value)+"px":value;
-if(field.indexOf("layout.")===0){const l=layout(e);if(field==="layout.offsetX"||field==="layout.offsetY")node.style.transform="translate("+(Number(l.offsetX)||0)+"px,"+(Number(l.offsetY)||0)+"px)";else node.style[field.slice(7)]=value}
+if(field.indexOf("layout.")===0){const l=layout(e);if(field==="layout.offsetX"||field==="layout.offsetY")node.style.transform="translate("+(Number(l.offsetX)||0)+"px,"+(Number(l.offsetY)||0)+"px)";else if(field==="layout.align")node.style.textAlign=value;else node.style[field.slice(7)]=value}
 if(field==="layout.offsetX")$("element-x").value=value;if(field==="layout.offsetY")$("element-y").value=value;
 }
 async function upload(file){if(!file)return;try{toast("Subiendo fotografía…");const b=await createImageBitmap(file),k=Math.min(1,1400/b.width),c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);const data=c.toDataURL("image/jpeg",.82).split(",")[1];const r=await api("upload",{name:file.name.replace(/\.[^.]+$/,""),data});el().src=r.path;mark();render();toast("Fotografía cargada.")}catch(e){toast(e.message)}}
