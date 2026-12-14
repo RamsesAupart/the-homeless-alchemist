@@ -366,6 +366,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
                 node.style.fontSize=Math.max(10,Math.min(100,Number(style.fontSize)||18))+'px';
                 node.style.color=/^#[0-9a-f]{6}$/i.test(style.color||'')?style.color:'inherit';
                 node.style.background=style.background==='transparent'?'transparent':(/^#[0-9a-f]{6}$/i.test(style.background||'')?style.background:'transparent');
+                node.style.transform='translate('+Math.max(-180,Math.min(180,Number(layout.offsetX)||0))+'px,'+Math.max(-180,Math.min(180,Number(layout.offsetY)||0))+'px)';
                 if(el.type==='heading'){var h=document.createElement('h3');h.textContent=el.content||'';h.style.font='inherit';h.style.margin='0';node.appendChild(h)}
                 else if(el.type==='text'){var p=document.createElement('p');p.textContent=el.content||'';p.style.whiteSpace='pre-wrap';node.appendChild(p)}
                 else if(el.type==='image'&&typeof el.src==='string'&&el.src){var img=document.createElement('img');img.src=el.src;img.alt=el.alt||item.title||'Imagen';img.loading='lazy';node.appendChild(img)}
