@@ -103,6 +103,15 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 #cookies div{display:flex;gap:1rem}
 #cookies .btn{padding:.6rem 1.3rem}
 @media(prefers-reduced-motion:reduce){.hero .s{transition:none}html{scroll-behavior:auto}}
+
+.custom-user-section{padding:clamp(2.5rem,7vw,4.5rem) 0;background:var(--custom-bg,#262626);color:var(--custom-color,#f2f2f2)}
+.custom-user-section .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.custom-user-section h2{color:inherit;font-family:var(--custom-font,var(--type));overflow-wrap:anywhere}
+.custom-user-section .custom-copy{max-width:48rem;margin:0 auto;white-space:pre-wrap;text-align:center}
+.custom-user-section img{display:block;width:100%;max-width:48rem;max-height:34rem;object-fit:contain;margin:1.5rem auto 0}
+.custom-user-section .custom-video{display:block;position:relative;width:100%;max-width:48rem;aspect-ratio:16/9;margin:1.5rem auto 0;border:0}
+.custom-user-section .custom-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
 </style>
 </head>
 <body>
@@ -235,6 +244,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       </div>
     </div>
   </section>
+  <div id="custom-sections"></div>
 </main>
 
 <footer><div class="wrap">Copyright &copy; 2026 The Homeless Alchemist. All rights reserved.</div></footer>
@@ -305,6 +315,42 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         text('#subscribe h2',data.subscribe&&data.subscribe.title);
         text('#subscribe .lead',data.subscribe&&data.subscribe.text);
         if(data.contact){var email=data.contact.displayEmail||data.contact.email;var heading=document.querySelector('#contact h3');if(heading&&data.contact.displayEmail)heading.textContent='Write to us at the following email address: '+data.contact.displayEmail;var mail=document.querySelector('#contact a[href^="mailto:"]');if(mail&&email){mail.href='mailto:'+email;mail.textContent=data.contact.email||email}var phone=document.querySelector('#contact a[href^="tel:"]');if(phone&&data.contact.phone){phone.href='tel:'+data.contact.phone.replace(/[^+0-9]/g,'');phone.textContent=data.contact.phone}}
+
+        // Secciones creadas desde el panel de administración.
+        var customRoot=document.getElementById('custom-sections');
+        if(customRoot&&Array.isArray(data.customSections)){
+          customRoot.textContent='';
+          data.customSections.forEach(function(item){
+            if(!item||typeof item!=='object')return;
+            var section=document.createElement('section');
+            section.className='custom-user-section';
+            var bg=/^#[0-9a-f]{6}$/i.test(item.background||'')?item.background:'#262626';
+            var color=/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#f2f2f2';
+            var fonts={sans:'"Work Sans",system-ui,sans-serif',type:'"Special Elite","Courier New",monospace',serif:'Georgia,serif'};
+            section.style.setProperty('--custom-bg',bg);
+            section.style.setProperty('--custom-color',color);
+            section.style.setProperty('--custom-font',fonts[item.font]||fonts.sans);
+            var wrap=document.createElement('div');wrap.className='wrap';
+            if(item.title){var heading=document.createElement('h2');heading.textContent=item.title;wrap.appendChild(heading)}
+            if(item.text){var paragraph=document.createElement('p');paragraph.className='custom-copy';paragraph.textContent=item.text;wrap.appendChild(paragraph)}
+            if(item.image&&typeof item.image==='string'){
+              var image=document.createElement('img');image.src=item.image;image.alt=item.title||'Imagen de la sección';image.loading='lazy';wrap.appendChild(image);
+            }
+            if(item.videoUrl&&typeof item.videoUrl==='string'){
+              try{
+                var parsed=new URL(item.videoUrl);
+                var videoId='';
+                if(parsed.hostname==='youtu.be')videoId=parsed.pathname.slice(1);
+                else if(parsed.hostname.endsWith('youtube.com'))videoId=parsed.searchParams.get('v')||((parsed.pathname.match(/\/embed\/([^/]+)/)||[])[1]||'');
+                if(/^[A-Za-z0-9_-]{6,20}$/.test(videoId)){
+                  var frame=document.createElement('div');frame.className='custom-video';
+                  var iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+videoId;iframe.title=item.title||'Video';iframe.loading='lazy';iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.allowFullscreen=true;frame.appendChild(iframe);wrap.appendChild(frame);
+                }
+              }catch(e){console.warn('Enlace de video no válido en una sección personalizada')}
+            }
+            section.appendChild(wrap);customRoot.appendChild(section);
+          });
+        }
       })
       .catch(function(error){console.error('Error al cargar el contenido editable:',error)});
 
