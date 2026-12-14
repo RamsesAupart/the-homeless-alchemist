@@ -103,6 +103,12 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 #cookies div{display:flex;gap:1rem}
 #cookies .btn{padding:.6rem 1.3rem}
 @media(prefers-reduced-motion:reduce){.hero .s{transition:none}html{scroll-behavior:auto}}
+
+#custom-sections .custom-site-section{padding:clamp(2.5rem,7vw,4.5rem) 0}
+#custom-sections .custom-site-inner{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+#custom-sections .custom-site-element{margin:1rem auto;overflow-wrap:anywhere}
+#custom-sections .custom-site-element img{max-width:100%;height:auto;display:block;margin:auto}
+#custom-sections .custom-site-element iframe{width:100%;aspect-ratio:16/9;border:0}
 </style>
 </head>
 <body>
@@ -237,6 +243,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
   </section>
 </main>
 
+<div id="custom-sections" aria-live="polite"></div>
 <footer><div class="wrap">Copyright &copy; 2026 The Homeless Alchemist. All rights reserved.</div></footer>
 
 <div id="cookies" hidden>
@@ -314,6 +321,33 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
   // Initialize Firebase
   const app = initializeApp(firebaseConfig);
   const analytics = getAnalytics(app);
+</script>
+
+<script id="UNMASK_CUSTOM_SECTIONS_RENDERER">
+(function(){
+const host=document.getElementById("custom-sections");if(!host)return;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(data){
+const sections=Array.isArray(data.customSections)?data.customSections:[];
+host.innerHTML="";
+sections.forEach(section=>{
+const wrap=document.createElement("section");wrap.className="custom-site-section";wrap.style.background=section.background||"transparent";
+const inner=document.createElement("div");inner.className="custom-site-inner";
+if(section.title){const title=document.createElement("h2");title.textContent=section.title;inner.appendChild(title)}
+(section.elements||[]).forEach(el=>{
+const mobile=window.matchMedia("(max-width: 767px)").matches,layout=(el.layout||{})[mobile?"mobile":"desktop"]||{},style=el.style||{};
+const node=document.createElement("div");node.className="custom-site-element";node.style.textAlign=layout.align||"center";node.style.width=layout.width||"100%";node.style.fontFamily=style.fontFamily||"Work Sans";node.style.fontSize=(Number(style.fontSize)||18)+"px";node.style.color=style.color||"inherit";node.style.background=style.background||"transparent";
+if(el.type==="heading"){const h=document.createElement("h3");h.textContent=el.content||"";h.style.font="inherit";h.style.margin="0";node.appendChild(h)}
+else if(el.type==="text"){const p=document.createElement("p");p.textContent=el.content||"";p.style.whiteSpace="pre-wrap";node.appendChild(p)}
+else if(el.type==="image"&&el.src){const img=document.createElement("img");img.src=el.src;img.alt=el.alt||"";node.appendChild(img)}
+else if(el.type==="video"){const m=(el.videoUrl||"").match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/);if(m){const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+m[1];frame.title="Video";frame.allowFullscreen=true;node.appendChild(frame)}}
+inner.appendChild(node);
+});
+wrap.appendChild(inner);host.appendChild(wrap);
+});
+}
+fetch("/content.json",{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(render).catch(()=>{});
+})();
 </script>
 </body>
 </html>
