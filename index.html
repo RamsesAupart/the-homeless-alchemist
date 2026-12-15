@@ -332,12 +332,18 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
             section.style.setProperty('--custom-bg',bg);
             section.style.setProperty('--custom-color',color);
             section.style.setProperty('--custom-font',fonts[item.font]||fonts.sans);
+            section.style.textAlign=['left','center','right'].includes(item.align)?item.align:'left';
+            section.style.setProperty('--custom-gap',Math.max(0,Math.min(100,Number(item.spacing)||20))+'px');
+            section.classList.add('layout-'+(item.layout||'image-left'));
             var wrap=document.createElement('div');wrap.className='wrap';
+            wrap.style.display='grid';wrap.style.gap='var(--custom-gap)';
             if(item.title){var heading=document.createElement('h2');heading.textContent=item.title;wrap.appendChild(heading)}
-            if(item.text){var paragraph=document.createElement('p');paragraph.className='custom-copy';paragraph.textContent=item.text;wrap.appendChild(paragraph)}
+            if(item.text){var paragraph=document.createElement('p');paragraph.className='custom-copy';paragraph.textContent=item.text;paragraph.style.fontSize=Math.max(10,Math.min(72,Number(item.fontSize)||18))+'px';paragraph.style.fontWeight=item.bold?'700':'400';paragraph.style.fontStyle=item.italic?'italic':'normal';paragraph.style.textDecoration=item.underline?'underline':'none';wrap.appendChild(paragraph)}
             if(item.image&&typeof item.image==='string'){
-              var image=document.createElement('img');image.src=item.image;image.alt=item.title||'Imagen de la sección';image.loading='lazy';wrap.appendChild(image);
+              var image=document.createElement('img');image.src=item.image;image.alt=item.title||'Imagen de la sección';image.loading='lazy';image.style.margin='0';wrap.appendChild(image);
             }
+            if(item.layout==='image-left'||item.layout==='image-right'){wrap.style.gridTemplateColumns='minmax(0,1fr) minmax(0,1fr)';if(item.layout==='image-right')wrap.style.direction='rtl';}
+            if(item.layout==='text-overlay'&&item.image){section.style.backgroundImage='linear-gradient(#08082499,#08082499),url("'+item.image.replace(/"/g,'%22')+'")';section.style.backgroundSize='cover';section.style.backgroundPosition='center';}
             if(item.videoUrl&&typeof item.videoUrl==='string'){
               try{
                 var parsed=new URL(item.videoUrl);
