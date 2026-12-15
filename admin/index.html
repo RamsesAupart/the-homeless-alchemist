@@ -161,6 +161,7 @@ header .in{max-width:none;width:100%;min-height:82px;padding:.65rem 1.25rem;gap:
 .btn{border-radius:13px;background:linear-gradient(180deg,#f3ca68,#dca936);color:#1a1a24;border:1px solid #f5d67e;box-shadow:0 4px 14px #0003}
 .btn.ghost{background:transparent;border-color:#4b5e7e;color:#e7edf8;box-shadow:none}
 .btn.save-main{white-space:nowrap;font-weight:750}
+.history-btn{min-width:38px;padding:.55rem .7rem;font-size:1.1rem;line-height:1}.history-btn:disabled{opacity:.38;cursor:not-allowed}
 main{max-width:none;width:100%;padding:0 1.1rem 4rem}
 .editor-topline{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem .2rem 1rem;border-bottom:1px solid rgba(113,147,202,.22);margin-bottom:1rem}
 .editor-topline .add-button{background:linear-gradient(180deg,#f3ca68,#dca936);color:#1b1c25;border:1px solid #f5d67e;padding:.68rem 1.3rem}
@@ -290,7 +291,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
   <header><div class="in">
     <div class="brand-lockup"><svg class="clover"><use href="#cl"/></svg><div><div class="logo">UN<i>MASK</i></div><small>Panel del Alquimista</small></div></div>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
-    <button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
+    <button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button><button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
   </div></header>
   <main><div class="editor-topline"><button class="add-button" id="addSectionHeader" type="button">＋ Agregar sección</button><a href="/" target="_blank" rel="noopener" class="public-link">Ver sitio público ↗</a></div><div id="panel"></div></main>
 </div>
