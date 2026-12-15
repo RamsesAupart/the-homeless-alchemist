@@ -25,7 +25,7 @@ function render(){
   const P=$('panel');P.style.setProperty('--c',cur===S.length?'#9fcaff':'var(--'+S[cur].c+')');
   if(cur===S.length){renderCustom();return}
   P.innerHTML=S[cur].f.map(([p,l,ty])=>ty=='h'?`<h3>${l}</h3>`:ty=='img'
-    ?`<div class="im"><div class="pv" style="background-image:url('/${esc(get(p))}')"></div><label class="up">Cambiar foto<input type="file" accept="image/*" data-up="${p}" hidden></label></div>`
+    ?`<div class="im"><div class="pv" style="background-image:url('${esc(get(p)).startsWith('http')?esc(get(p)):'/'+esc(get(p))}')"></div><label class="up">Cambiar foto<input type="file" accept="image/*" data-up="${p}" hidden></label></div>`
     :`<label>${l}${ty=='area'?`<textarea data-p="${p}">${esc(get(p))}</textarea>`:`<input data-p="${p}" value="${esc(get(p))}">`}</label>`).join('');
 }
 function renderCustom(){
@@ -72,7 +72,7 @@ $('panel').onchange=async e=>{
     c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const url=c.toDataURL('image/jpeg',.82);
     const r=await api('upload',{name:f.name.replace(/\.[^.]+$/,''),data:url.split(',')[1]});
-    set(p,r.path);mark(true);render();toast('Foto lista. Pulsa Guardar.');
+    set(p,r.url);mark(true);render();toast('Foto lista. Pulsa Guardar.');
   }catch(x){toast(x.message||'No se pudo subir')}
 };
 async function api(a,body){
