@@ -168,9 +168,9 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 </div>
 <div id="toast" hidden></div>
 
-<script src="script.js" defer></script>
-<script src="workspace.js" defer></script>
-<script src="section-editors.js" defer></script>
+<script src="/admin/script.js" defer></script>
+<script src="/admin/workspace.js" defer></script>
+<script src="/admin/section-editors.js" defer></script>
 <script>const passwordField=document.getElementById("pw");const passwordToggle=document.getElementById("togglePw");passwordToggle.addEventListener("click",()=>{const showing=passwordField.type==="password";passwordField.type=showing?"text":"password";passwordToggle.setAttribute("aria-pressed",String(showing));passwordToggle.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");passwordToggle.title=showing?"Ocultar contraseña":"Mostrar contraseña";});</script>
 </body>
 </html>
