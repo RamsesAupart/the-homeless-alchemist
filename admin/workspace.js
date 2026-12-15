@@ -16,6 +16,37 @@
     return Object.assign({}, defaults[key] || { x: 2, y: 16, w: 46, h: 150 }, saved);
   }
 
+  const FONT_OPTIONS = [
+    ['Work Sans','Work Sans · limpia'],['Special Elite','Special Elite · máquina'],['Playfair Display','Playfair Display · editorial'],
+    ['Cormorant Garamond','Cormorant Garamond · elegante'],['DM Serif Display','DM Serif Display · display'],
+    ['Montserrat','Montserrat · geométrica'],['Space Grotesk','Space Grotesk · moderna'],['Oswald','Oswald · condensada'],
+    ['Rubik','Rubik · contundente'],['Georgia','Georgia · clásica'],['Times New Roman','Times New Roman · tradicional'],
+    ['Arial','Arial · universal'],['Verdana','Verdana · legible'],['Courier New','Courier New · monoespaciada']
+  ];
+  function typographyControls(path, style) {
+    style = style || {};
+    const options = FONT_OPTIONS.map(function (item) {
+      return '<option value="' + item[0] + '" ' + ((style.fontFamily || 'Work Sans') === item[0] ? 'selected' : '') + '>' + item[1] + '</option>';
+    }).join('');
+    const select = function (suffix, label, choices, value) {
+      return '<label>' + label + '<select data-path="' + path + '.' + suffix + '">' +
+        choices.map(function (item) { return '<option value="' + item[0] + '" ' + ((value || item[0]) === item[0] ? 'selected' : '') + '>' + item[1] + '</option>'; }).join('') +
+        '</select></label>';
+    };
+    return '<div class="type-tools"><strong>Tipografía</strong>' +
+      '<label>Familia<select data-path="' + path + '.fontFamily">' + options + '</select></label>' +
+      field(path + '.fontSize', 'Tamaño (px)', style.fontSize || 24, 'number') +
+      select('fontWeight','Peso', [['400','Regular'],['500','Medio'],['600','Seminegrita'],['700','Negrita'],['800','Extra negrita']], String(style.fontWeight || '400')) +
+      select('fontStyle','Estilo', [['normal','Normal'],['italic','Cursiva']], style.fontStyle || 'normal') +
+      select('textDecoration','Decoración', [['none','Ninguna'],['underline','Subrayado'],['line-through','Tachado']], style.textDecoration || 'none') +
+      field(path + '.color','Color de letra',style.color || '#f8f9ff','color') +
+      select('textAlign','Alineación', [['left','Izquierda'],['center','Centro'],['right','Derecha'],['justify','Justificada']], style.textAlign || 'left') +
+      field(path + '.letterSpacing','Espaciado entre letras (px)',style.letterSpacing ?? 0,'number') +
+      field(path + '.lineHeight','Altura de línea',style.lineHeight || 1.35,'number') +
+      select('textShadow','Sombra', [['none','Sin sombra'],['soft','Suave'],['deep','Profunda'],['gold','Resplandor dorado']], style.textShadow || 'none') +
+      '</div>';
+  }
+
   function windowMarkup(section, index, key, title, body) {
     const g = geometry(section, key);
     return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px;z-index:' + (g.z || 1) + '">' +
@@ -42,19 +73,22 @@
     ];
 
     const custom = C.customSections.map((s, i) => {
+      s.titleStyle = s.titleStyle || {};
+      s.textStyle = s.textStyle || {};
       const baseWindows = [
-        windowMarkup(s, i, 'title', 'Título', field('customSections.' + i + '.title', 'Texto del título', s.title || '')),
-        windowMarkup(s, i, 'text', 'Cuadro de texto', field('customSections.' + i + '.text', 'Contenido', s.text || '', 'textarea')),
+        windowMarkup(s, i, 'title', 'Título', field('customSections.' + i + '.title', 'Texto del título', s.title || '') + typographyControls('customSections.' + i + '.titleStyle', s.titleStyle)),
+        windowMarkup(s, i, 'text', 'Cuadro de texto', field('customSections.' + i + '.text', 'Contenido', s.text || '', 'textarea') + typographyControls('customSections.' + i + '.textStyle', s.textStyle)),
         windowMarkup(s, i, 'image', 'Imagen', media('customSections.' + i + '.image', s.image, 'Subir imagen')),
         windowMarkup(s, i, 'video', 'Video', field('customSections.' + i + '.videoUrl', 'Enlace de YouTube', s.videoUrl || ''))
       ].join('');
       s.blocks = Array.isArray(s.blocks) ? s.blocks : [];
       const blockWindows = s.blocks.map((block, j) => {
         const path = 'customSections.' + i + '.blocks.' + j;
+        block.style = block.style || {};
         const remove = '<button class="small danger" type="button" data-remove-block="' + i + '.' + j + '">Eliminar bloque</button>';
         const body = block.type === 'image' ? media(path + '.image', block.image, 'Subir imagen') :
           block.type === 'video' ? field(path + '.url', 'Enlace de YouTube', block.url || '') :
-          field(path + '.text', 'Contenido', block.text || '', 'textarea');
+          field(path + '.text', 'Contenido', block.text || '', 'textarea') + typographyControls(path + '.style', block.style);
         return windowMarkup(s, i, 'block-' + j, (block.type === 'image' ? 'Imagen adicional' : block.type === 'video' ? 'Video adicional' : 'Texto adicional'), remove + body);
       }).join('');
       const windows = baseWindows + blockWindows;
@@ -88,22 +122,40 @@
     try { const u = new URL(url); if (u.hostname === 'youtu.be') return u.pathname.slice(1); if (u.hostname.endsWith('youtube.com')) return u.searchParams.get('v') || ((u.pathname.match(/\/embed\/([^/]+)/) || [])[1] || ''); } catch (_) {}
     return '';
   }
+  function typographyStyle(style, fallbackSize, fallbackColor) {
+    style = style || {};
+    const fonts = FONT_OPTIONS.map(function (item) { return item[0]; });
+    const font = fonts.includes(style.fontFamily) ? style.fontFamily : 'Work Sans';
+    const size = Math.max(10, Math.min(100, Number(style.fontSize) || fallbackSize || 18));
+    const color = /^#[0-9a-f]{6}$/i.test(style.color || '') ? style.color : (fallbackColor || '#f2f2f2');
+    const weight = ['400','500','600','700','800'].includes(String(style.fontWeight)) ? style.fontWeight : '400';
+    const italic = style.fontStyle === 'italic' ? 'italic' : 'normal';
+    const decoration = ['none','underline','line-through'].includes(style.textDecoration) ? style.textDecoration : 'none';
+    const align = ['left','center','right','justify'].includes(style.textAlign) ? style.textAlign : 'left';
+    const spacing = Math.max(-2, Math.min(20, Number(style.letterSpacing) || 0));
+    const lineHeight = Math.max(.8, Math.min(3, Number(style.lineHeight) || 1.35));
+    const shadows = { none:'none', soft:'0 2px 8px rgba(0,0,0,.45)', deep:'0 5px 18px rgba(0,0,0,.7)', gold:'0 0 12px rgba(215,182,93,.65)' };
+    const shadow = shadows[style.textShadow] || 'none';
+    return 'font-family:' + JSON.stringify(font).replace(/^"|"$/g, '') + ',sans-serif;font-size:' + size + 'px;color:' + color +
+      ';font-weight:' + weight + ';font-style:' + italic + ';text-decoration:' + decoration + ';text-align:' + align +
+      ';letter-spacing:' + spacing + 'px;line-height:' + lineHeight + ';text-shadow:' + shadow;
+  }
   function previewMarkup(section) {
-    const font = section.font === 'type' ? '"Special Elite",monospace' : section.font === 'serif' ? 'Georgia,serif' : '"Work Sans",sans-serif';
+    const font = section.font === 'type' ? 'Special Elite' : section.font === 'serif' ? 'Georgia' : 'Work Sans';
     const size = Math.max(10, Math.min(72, Number(section.fontSize) || 18));
     const color = /^#[0-9a-f]{6}$/i.test(section.color || '') ? section.color : '#f2f2f2';
     const background = /^#[0-9a-f]{6}$/i.test(section.background || '') ? section.background : '#262626';
     const align = ['left','center','right'].includes(section.align) ? section.align : 'left';
     const blocks = [];
-    if (section.title) blocks.push(['title','<h2 style="font-family:'+font+';font-size:'+Math.max(16,Math.min(72,size*1.5))+'px">'+safeText(section.title)+'</h2>']);
-    if (section.text) blocks.push(['text','<p style="font-size:'+size+'px;font-weight:'+(section.bold?'700':'400')+';font-style:'+(section.italic?'italic':'normal')+';text-decoration:'+(section.underline?'underline':'none')+'">'+safeText(section.text)+'</p>']);
-    if (section.image) blocks.push(['image','<img src="'+safeText(section.image)+'" alt="">']);
+    if (section.title) blocks.push(['title','<h2 style="' + typographyStyle(section.titleStyle, Math.max(16,size*1.5),color) + '">' + safeText(section.title) + '</h2>']);
+    if (section.text) blocks.push(['text','<p style="' + typographyStyle(section.textStyle,size,color) + '">' + safeText(section.text) + '</p>']);
+    if (section.image) blocks.push(['image','<img src="' + safeText(section.image) + '" alt="">']);
     if (videoId(section.videoUrl)) blocks.push(['video','<div class="preview-video-frame">▶<small>Vista previa del video</small></div>']);
     (section.blocks || []).forEach(function (block,index) {
       const key='block-'+index;
-      if(block.type==='image'&&block.image) blocks.push([key,'<img src="'+safeText(block.image)+'" alt="">']);
+      if(block.type==='image'&&block.image) blocks.push([key,'<img src="' + safeText(block.image) + '" alt="">']);
       else if(block.type==='video'&&videoId(block.url)) blocks.push([key,'<div class="preview-video-frame">▶<small>Video adicional</small></div>']);
-      else if(block.type==='text'&&block.text) blocks.push([key,'<p>'+safeText(block.text)+'</p>']);
+      else if(block.type==='text'&&block.text) blocks.push([key,'<p style="' + typographyStyle(block.style,size,color) + '">' + safeText(block.text) + '</p>']);
     });
     const body=blocks.map(function(entry){
       const key=entry[0],g=geometry(section,key);
