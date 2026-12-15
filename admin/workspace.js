@@ -23,6 +23,14 @@
       '<div class="float-content">' + body + '</div><button class="resize-handle" type="button" aria-label="Cambiar tamaño"></button></div>';
   }
 
+  const originalRender = render;
+  render = function () {
+    originalRender();
+    requestAnimationFrame(function () {
+      C.customSections.forEach(function (_, index) { syncPreview(index); });
+    });
+  };
+
   renderSections = function () {
     C.customSections = Array.isArray(C.customSections) ? C.customSections : [];
     const fixed = [
@@ -63,12 +71,65 @@
         field('customSections.' + i + '.background', 'Color de fondo', s.background || '#262626', 'color') +
         '</div><div class="editor-workspace" data-workspace="' + i + '">' + windows + '</div>' +
         '<div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="' + i + '">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="' + i + '">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="' + i + '">＋ Video</button></div>' +
+        '<div class="live-preview-shell"><div class="live-preview-toolbar"><strong>Vista previa en vivo</strong><span>Se actualiza mientras editas</span><div class="preview-modes"><button type="button" class="small on" data-preview-mode="desktop">Escritorio</button><button type="button" class="small" data-preview-mode="mobile">Móvil</button></div></div><div class="live-preview-stage" data-live-preview="' + i + '"><div class="public-preview" data-preview-content="' + i + '"></div></div></div>' +
         '<div class="settings-grid"><label><input type="checkbox" data-path="customSections.' + i + '.bold" ' + (s.bold ? 'checked' : '') + '> Negrita</label><label><input type="checkbox" data-path="customSections.' + i + '.italic" ' + (s.italic ? 'checked' : '') + '> Cursiva</label><label><input type="checkbox" data-path="customSections.' + i + '.underline" ' + (s.underline ? 'checked' : '') + '> Subrayado</label></div></div></article>';
     }).join('');
 
     return '<div class="add-top"><button class="add-button" id="addSectionTop" type="button">＋ Agregar sección</button></div>' +
       fixed.join('') + card('Secciones personalizadas', custom + '<button class="add-button" id="addSection" type="button">＋ Agregar sección</button>', 'Cada bloque se edita en su propia ventana flotante.');
   };
+
+  function safeText(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);
+    });
+  }
+  function videoId(url) {
+    try { const u = new URL(url); if (u.hostname === 'youtu.be') return u.pathname.slice(1); if (u.hostname.endsWith('youtube.com')) return u.searchParams.get('v') || ((u.pathname.match(/\/embed\/([^/]+)/) || [])[1] || ''); } catch (_) {}
+    return '';
+  }
+  function previewMarkup(section) {
+    const font = section.font === 'type' ? '"Special Elite",monospace' : section.font === 'serif' ? 'Georgia,serif' : '"Work Sans",sans-serif';
+    const size = Math.max(10, Math.min(72, Number(section.fontSize) || 18));
+    const color = /^#[0-9a-f]{6}$/i.test(section.color || '') ? section.color : '#f2f2f2';
+    const background = /^#[0-9a-f]{6}$/i.test(section.background || '') ? section.background : '#262626';
+    const align = ['left','center','right'].includes(section.align) ? section.align : 'left';
+    const blocks = [];
+    if (section.title) blocks.push(['title','<h2 style="font-family:'+font+';font-size:'+Math.max(16,Math.min(72,size*1.5))+'px">'+safeText(section.title)+'</h2>']);
+    if (section.text) blocks.push(['text','<p style="font-size:'+size+'px;font-weight:'+(section.bold?'700':'400')+';font-style:'+(section.italic?'italic':'normal')+';text-decoration:'+(section.underline?'underline':'none')+'">'+safeText(section.text)+'</p>']);
+    if (section.image) blocks.push(['image','<img src="'+safeText(section.image)+'" alt="">']);
+    if (videoId(section.videoUrl)) blocks.push(['video','<div class="preview-video-frame">▶<small>Vista previa del video</small></div>']);
+    (section.blocks || []).forEach(function (block,index) {
+      const key='block-'+index;
+      if(block.type==='image'&&block.image) blocks.push([key,'<img src="'+safeText(block.image)+'" alt="">']);
+      else if(block.type==='video'&&videoId(block.url)) blocks.push([key,'<div class="preview-video-frame">▶<small>Video adicional</small></div>']);
+      else if(block.type==='text'&&block.text) blocks.push([key,'<p>'+safeText(block.text)+'</p>']);
+    });
+    const body=blocks.map(function(entry){
+      const key=entry[0],g=geometry(section,key);
+      const cls=key==='title'?'preview-title':key==='text'?'preview-text':key==='image'?'preview-image':key==='video'?'preview-video':'preview-text';
+      return '<div class="preview-block '+cls+'" data-preview-block="'+key+'" style="left:'+g.x+'%;top:'+Math.max(0,g.y/1.5)+'px;width:'+g.w+'%;height:'+Math.max(70,g.h/1.5)+'px">'+entry[1]+'</div>';
+    }).join('');
+    return '<div class="public-preview-inner" style="background:'+background+';color:'+color+';text-align:'+align+';font-family:'+font+'">'+body+'</div>';
+  }
+  function syncPreview(index) {
+    const section=C.customSections[index],target=panel.querySelector('[data-preview-content="'+index+'"]');
+    if(section&&target) target.innerHTML=previewMarkup(section);
+  }
+  panel.addEventListener('input',function(event){
+    const match=(event.target.dataset.path||'').match(/^customSections\.(\d+)\./);
+    if(match) syncPreview(Number(match[1]));
+  });
+  panel.addEventListener('change',function(event){
+    const match=(event.target.dataset.path||'').match(/^customSections\.(\d+)\./);
+    if(match) syncPreview(Number(match[1]));
+  });
+  panel.addEventListener('click',function(event){
+    const mode=event.target.closest('[data-preview-mode]'); if(!mode)return;
+    const shell=mode.closest('.live-preview-shell'); if(!shell)return;
+    shell.querySelectorAll('[data-preview-mode]').forEach(function(button){button.classList.toggle('on',button===mode)});
+    shell.querySelector('.live-preview-stage').classList.toggle('is-mobile',mode.dataset.previewMode==='mobile');
+  });
 
   let active = null;
   panel.addEventListener('pointerdown', function (event) {
@@ -113,9 +174,11 @@
 
   function finish() {
     if (!active) return;
+    const sectionIndex = Number(active.win.dataset.section);
     active.win.classList.remove('is-active');
     active = null;
     mark(true);
+    syncPreview(sectionIndex);
   }
   panel.addEventListener('pointerup', finish);
   panel.addEventListener('pointercancel', finish);
