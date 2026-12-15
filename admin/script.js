@@ -60,7 +60,7 @@ $('panel').onclick=e=>{
  const gr=e.target.closest('[data-gallery-remove]');if(gr){C.gallery.splice(+gr.dataset.galleryRemove,1);mark();render()}
  const cl=e.target.closest('[data-clear]');if(cl){set(cl.dataset.clear,'');mark();render()}
  const bd=e.target.closest('[data-blob-delete]');if(bd){if(confirm('¿Eliminar definitivamente este archivo de Blob?'))api('delete',{url:bd.dataset.blobDelete}).then(()=>{toast('Archivo eliminado');loadBlobs()}).catch(x=>toast(x.message))}
- if(e.target.closest('#addSection, #addSectionTop, #addSectionContact')){C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});mark();render()}
+ const addSectionControl=e.target.closest('#addSection, #addSectionTop, #addSectionContact');if(addSectionControl){C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});if(addSectionControl.id==='addSectionContact')cur=0;mark();render()}
 };
 async function loadBlobs(){try{const r=await api('list-blobs');blobFiles=r.blobs||[];if(cur===1)render()}catch(e){toast('No se pudo cargar la biblioteca: '+e.message)}}
 function lock(){$('app').hidden=true;$('login').hidden=false;token='';try{sessionStorage.removeItem('t')}catch(e){}}
