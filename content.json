@@ -81,5 +81,50 @@
     "gallery-6.jpg",
     "gallery-7.jpg",
     "gallery-9.jpg"
-  ]
+  ],
+  "customSections": [],
+  "sectionEditors": {
+    "home": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "UNMASK THE GAME."
+    },
+    "welcome": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "Welcome to The Homeless Alchemist"
+    },
+    "video": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "The Hero's Journey"
+    },
+    "events": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "Information"
+    },
+    "collection": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "Discover our collection of The Homeless Alchemist"
+    },
+    "contact": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "Contact us"
+    },
+    "gallery": {
+      "blocks": [],
+      "layout": {},
+      "closed": {},
+      "title": "Galería"
+    }
+  }
 }
