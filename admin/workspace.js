@@ -170,6 +170,7 @@
     active.win.style.top = g.y + 'px';
     active.win.style.width = g.w + '%';
     active.win.style.height = g.h + 'px';
+    syncPreview(Number(active.win.dataset.section));
   });
 
   function finish() {
