@@ -1,109 +1,72 @@
-const DEF={};
-const ev=[0,1,2,3].flatMap(i=>[['','Evento '+(i+1),'h'],['events.'+i+'.title','Título'],['events.'+i+'.sub','Subtítulo'],['events.'+i+'.img','Foto','img']]);
-const idn=[0,1].flatMap(i=>[['','Identity Pursuit '+(i+1),'h'],['identity.'+i+'.title','Título'],['identity.'+i+'.sub','Subtítulo'],['identity.'+i+'.img','Foto','img']]);
-const S=[
- {t:'Inicio',c:'red',f:[['promo','Banner superior'],['hero.title','Título principal'],['hero.l1','Frase 1'],['hero.l2','Frase 2']]},
- {t:'Bienvenida',c:'blue',f:[['welcome.title','Título'],['welcome.h1','Subtítulo 1'],['welcome.t1','Texto 1','area'],['welcome.h2','Subtítulo 2'],['welcome.t2','Texto 2','area']]},
- {t:'Video',c:'gold',f:[['videoId','Código del video de YouTube (lo que va después de v=)']]},
- {t:'Eventos',c:'white',f:ev},
- {t:'Colección',c:'red',f:[...idn,['','Suscripción','h'],['subscribe.title','Título'],['subscribe.text','Texto','area']]},
- {t:'Menú',c:'gold',f:[['menu.home','Texto: Inicio'],['menu.collection','Texto: Colección'],['menu.events','Texto: Eventos'],['menu.play','Texto: Cómo jugar'],['menu.contact','Texto: Contacto'],['menu.order','Orden (separa con comas: home,collection,events,play,contact)']]},
- {t:'Secciones',c:'white',f:[['sectionTitles.video','Título: Video'],['sectionTitles.events','Título: Eventos'],['sectionTitles.collection','Título: Colección'],['sectionTitles.identity','Título: Identity Pursuit'],['sectionTitles.play','Título: Cómo jugar'],['sectionTitles.contact','Título: Contacto']]},
- {t:'Galería',c:'red',f:[0,1,2,3,4,5,6,7].flatMap(i=>[['','Imagen '+(i+1),'h'],['gallery.'+i,'Foto','img']])},
- {t:'Contacto',c:'blue',f:[['contact.email','Correo de contacto'],['contact.displayEmail','Correo visible en la página'],['contact.phone','Teléfono']]}
-];
-let C={},cur=0,token='',dirty=false;
-const $=i=>document.getElementById(i);
-const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const get=p=>p.split('.').reduce((a,k)=>a==null?a:a[k],C);
-function set(p,v){const k=p.split('.');let o=C;k.slice(0,-1).forEach(x=>o=o[x]=o[x]||{});o[k[k.length-1]]=v}
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
-function mark(d){dirty=d;$('save').classList.toggle('dirty',d)}
+const S=[{t:'Secciones',c:'gold'},{t:'Galería',c:'red'},{t:'Contacto',c:'blue'}];
+let C={},cur=0,token='',dirty=false,blobFiles=[];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],C);
+function set(p,v){const a=p.split('.');let o=C;for(const k of a.slice(0,-1)){if(!o[k]||typeof o[k]!=='object')o[k]={};o=o[k]}o[a.at(-1)]=v}
+function mark(v=true){dirty=v;$('save').classList.toggle('dirty',v)}
+function toast(v){$('toast').textContent=v;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
+function field(path,label,value,type='text',placeholder=''){return '<label>'+label+(type==='textarea'?'<textarea data-path="'+path+'" placeholder="'+placeholder+'">'+esc(value)+'</textarea>':'<input data-path="'+path+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+placeholder+'">')+'</label>'}
+function media(path,url,label='Agregar imagen'){return '<div class="media-row"><div class="preview" style="background-image:url(&quot;'+esc(url||'')+'&quot;)"></div><label class="upload-button">▧ '+label+'<input type="file" accept="image/*" data-upload="'+path+'" hidden></label>'+(url?'<button class="small danger" data-clear="'+path+'" type="button">Quitar</button>':'')+'</div>'}
+function card(title,body,sub=''){return '<article class="section-card"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+title+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</div><button class="collapse" type="button" aria-label="Contraer">⌃</button></div><div class="card-body">'+body+'</div></article>'}
 function render(){
-  const tabs=[...S,{t:'Secciones nuevas',c:'blue'}];
-  $('tabs').innerHTML=tabs.map((s,i)=>`<button class="${i==cur?'on':''}" style="--c:var(--${s.c})" data-tab="${i}">${s.t}</button>`).join('');
-  const P=$('panel');P.style.setProperty('--c',cur===S.length?'#9fcaff':'var(--'+S[cur].c+')');
-  if(cur===S.length){renderCustom();return}
-  P.innerHTML=S[cur].f.map(([p,l,ty])=>ty=='h'?`<h3>${l}</h3>`:ty=='img'
-    ?`<div class="im"><div class="pv" style="background-image:url('${esc(get(p)).startsWith('http')?esc(get(p)):'/'+esc(get(p))}')"></div><label class="up">Cambiar foto<input type="file" accept="image/*" data-up="${p}" hidden></label></div>`
-    :`<label>${l}${ty=='area'?`<textarea data-p="${p}">${esc(get(p))}</textarea>`:`<input data-p="${p}" value="${esc(get(p))}">`}</label>`).join('');
+ $('tabs').innerHTML=S.map((s,i)=>'<button data-tab="'+i+'" class="'+(cur===i?'on':'')+'" style="--dot:var(--'+s.c+')">'+s.t+'</button>').join('');
+ $('panel').innerHTML=cur===0?renderSections():cur===1?renderGallery():renderContact();
+ $('panel').querySelectorAll('.collapse').forEach(b=>b.onclick=()=>{const body=b.closest('.section-card').querySelector('.card-body');body.hidden=!body.hidden;b.textContent=body.hidden?'⌄':'⌃'});
 }
-function renderCustom(){
-  C.customSections=Array.isArray(C.customSections)?C.customSections:[];
-  const cards=C.customSections.map((s,i)=>`
-    <article class="custom-card">
-      <div class="custom-card-head"><strong>Sección ${i+1}</strong><button class="btn ghost danger" data-remove="${i}" type="button">Eliminar</button></div>
-      <label>Título<input data-custom="${i}.title" value="${esc(s.title)}" placeholder="Título de la sección"></label>
-      <label>Texto<textarea data-custom="${i}.text" placeholder="Escribe el contenido de esta sección">${esc(s.text)}</textarea></label>
-      <div class="im"><div class="pv" style="background-image:url('${esc(s.image||'')}')"></div><label class="up">Agregar / cambiar foto<input type="file" accept="image/*" data-up="customSections.${i}.image" hidden></label></div>
-      <label>Video (pega el enlace de YouTube)<input data-custom="${i}.videoUrl" value="${esc(s.videoUrl)}" placeholder="https://www.youtube.com/watch?v=..."></label>
-      <div class="custom-options">
-        <label>Fuente<select data-custom="${i}.font"><option value="sans" ${s.font==='sans'?'selected':''}>Work Sans</option><option value="type" ${s.font==='type'?'selected':''}>Special Elite</option><option value="serif" ${s.font==='serif'?'selected':''}>Georgia</option></select></label>
-        <label>Color del texto<input type="color" data-custom="${i}.color" value="${esc(s.color||'#f2f2f2')}"></label>
-        <label>Color de fondo<input type="color" data-custom="${i}.background" value="${esc(s.background||'#262626')}"></label>
-      </div>
-    </article>`).join('');
-  $('panel').innerHTML=`
-    <div class="custom-intro">
-      <h3>Secciones personalizadas</h3>
-      <p>Las secciones nuevas pueden incluir fotos, videos, títulos, textos, fuentes y colores.</p>
-      <button class="btn add-section" id="addSection" type="button">＋ Agregar sección</button>
-    </div>
-    <div class="custom-list">${cards||'<p class="empty-custom">Todavía no has agregado secciones.</p>'}</div>`;
-  $('addSection').onclick=()=>{
-    C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});
-    mark(true);renderCustom();
-  };
-  $('panel').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
-    const i=Number(b.dataset.remove);if(confirm('¿Eliminar esta sección?')){C.customSections.splice(i,1);mark(true);renderCustom()}
-  });
+function renderSections(){
+ C.customSections=Array.isArray(C.customSections)?C.customSections:[];
+ const sections=[];
+ sections.push(card('Video',field('sectionTitles.video','Título',get('sectionTitles.video')||"The Hero's Journey")+field('videoId','ID de YouTube',C.videoId||'')+field('videoUrl','Enlace de YouTube (opcional)',C.videoUrl||''),'Contenido principal'));
+ sections.push(card('Inicio',field('hero.title','Título principal',get('hero.title'))+field('hero.l1','Frase principal',get('hero.l1'))+field('hero.l2','Frase secundaria',get('hero.l2'))+field('promo','Banner superior',C.promo||'')));
+ sections.push(card('Bienvenida',field('welcome.title','Título',get('welcome.title'))+field('welcome.h1','Subtítulo',get('welcome.h1'))+field('welcome.t1','Contenido','', 'textarea')+field('welcome.h2','Segundo subtítulo',get('welcome.h2'))+field('welcome.t2','Segundo contenido',get('welcome.t2'),'textarea')));
+ sections.push(card('Eventos',arrayCards('events','Evento')));
+ sections.push(card('Colección',arrayCards('identity','Elemento de colección')));
+ sections.push(card('Secciones personalizadas',C.customSections.map((s,i)=>'<div class="custom-editor"><div class="card-heading"><strong>Sección '+(i+1)+'</strong><button class="small danger" data-remove="'+i+'" type="button">Eliminar</button></div>'+field('customSections.'+i+'.title','Título',s.title)+field('customSections.'+i+'.text','Texto',s.text,'textarea')+media('customSections.'+i+'.image',s.image,'Agregar foto')+field('customSections.'+i+'.videoUrl','Video de YouTube',s.videoUrl)+ '<div class="settings-grid">'+field('customSections.'+i+'.font','Tipografía',s.font||'sans')+field('customSections.'+i+'.color','Color del texto',s.color||'#f2f2f2','color')+field('customSections.'+i+'.background','Color de fondo',s.background||'#262626','color')+'</div></div>').join('')+'<button class="add-button" id="addSection" type="button">＋ Agregar sección</button>','Añade bloques nuevos con foto, video, texto y estilo'));
+ return '<div class="add-top"><button class="add-button" id="addSectionTop" type="button">＋ Agregar sección</button></div>'+sections.join('');
 }
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){cur=Number(b.dataset.tab);render()}};
-$('panel').oninput=e=>{
-  if(e.target.dataset.p){set(e.target.dataset.p,e.target.value);mark(true)}
-  if(e.target.dataset.custom){const [i,k]=e.target.dataset.custom.split('.');C.customSections[Number(i)][k]=e.target.value;mark(true)}
+function arrayCards(key,label){
+ const arr=Array.isArray(C[key])?C[key]:[];
+ return arr.map((item,i)=>'<div class="custom-editor"><div class="card-heading"><strong>'+label+' '+(i+1)+'</strong><button class="small danger" data-array-remove="'+key+'.'+i+'" type="button">Eliminar</button></div>'+field(key+'.'+i+'.title','Título',item.title)+field(key+'.'+i+'.sub','Descripción',item.sub)+media(key+'.'+i+'.img',item.img,'Agregar foto')+'</div>').join('')+'<button class="add-button" data-array-add="'+key+'" type="button">＋ Agregar '+label.toLowerCase()+'</button>';
+}
+function renderGallery(){
+ const items=Array.isArray(C.gallery)?C.gallery:[];
+ return '<div class="gallery-intro"><strong>Biblioteca multimedia</strong><p>Sube nuevas imágenes desde tu dispositivo. Los archivos se guardan en Vercel Blob.</p><label class="add-button">＋ Subir imágenes<input id="galleryUpload" type="file" accept="image/*" multiple hidden></label></div><div class="gallery-grid">'+items.map((url,i)=>'<div class="gallery-item"><div class="gallery-photo" style="background-image:url(&quot;'+esc(url)+'&quot;)"></div><div class="gallery-meta"><span>Imagen '+(i+1)+'</span><button class="small danger" data-gallery-remove="'+i+'" type="button">Eliminar</button></div></div>').join('')+'</div>'+(blobFiles.length?'<h3>Archivos almacenados</h3><div class="gallery-grid">'+blobFiles.map(f=>'<div class="gallery-item"><div class="gallery-photo" style="background-image:url(&quot;'+esc(f.url)+'&quot;)"></div><div class="gallery-meta"><span>'+esc(f.pathname.split('/').pop())+'</span><button class="small danger" data-blob-delete="'+esc(f.url)+'" type="button">Eliminar archivo</button></div></div>').join('')+'</div>':'');
+}
+function renderContact(){return card('Datos de contacto',field('contact.email','Correo de contacto',get('contact.email'))+field('contact.displayEmail','Correo visible',get('contact.displayEmail'))+field('contact.phone','Teléfono',get('contact.phone')))}
+function renderCustomKeep(){render()}
+async function api(action,payload={}){const r=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
+async function upload(file,path){
+ if(!file)return;
+ if(!file.type.startsWith('image/')){toast('Por ahora selecciona un archivo de imagen. Para videos usa el enlace de YouTube.');return}
+ toast('Preparando imagen…');
+ try{
+  const bmp=await createImageBitmap(file),scale=Math.min(1,1800/bmp.width),canvas=document.createElement('canvas');
+  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+  const data=canvas.toDataURL('image/jpeg',.86).split(',')[1];
+  const result=await api('upload',{name:file.name.replace(/\.[^.]+$/,''),data});
+  if(path==='gallery')C.gallery=[...(C.gallery||[]),result.url];else set(path,result.url);
+  mark();render();toast('Imagen subida a Vercel Blob. Pulsa Guardar para publicarla.');
+ }catch(e){toast(e.message)}
+}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){cur=Number(b.dataset.tab);render();if(cur===1)loadBlobs()}};
+$('panel').oninput=e=>{const p=e.target.dataset.path;if(p){set(p,e.target.value);mark()}};
+$('panel').onchange=e=>{if(e.target.dataset.upload)upload(e.target.files[0],e.target.dataset.upload);if(e.target.id==='galleryUpload')Array.from(e.target.files).reduce((p,f)=>p.then(()=>upload(f,'gallery')),Promise.resolve())};
+$('panel').onclick=e=>{
+ const rm=e.target.closest('[data-remove]');if(rm){C.customSections.splice(+rm.dataset.remove,1);mark();render()}
+ const ar=e.target.closest('[data-array-remove]');if(ar){const [k,i]=ar.dataset.arrayRemove.split('.');C[k].splice(+i,1);mark();render()}
+ const add=e.target.closest('[data-array-add]');if(add){const k=add.dataset.arrayAdd;C[k]=C[k]||[];C[k].push({title:'',sub:'',img:''});mark();render()}
+ const gr=e.target.closest('[data-gallery-remove]');if(gr){C.gallery.splice(+gr.dataset.galleryRemove,1);mark();render()}
+ const cl=e.target.closest('[data-clear]');if(cl){set(cl.dataset.clear,'');mark();render()}
+ const bd=e.target.closest('[data-blob-delete]');if(bd){if(confirm('¿Eliminar definitivamente este archivo de Blob?'))api('delete',{url:bd.dataset.blobDelete}).then(()=>{toast('Archivo eliminado');loadBlobs()}).catch(x=>toast(x.message))}
+ if(e.target.id==='addSection'||e.target.id==='addSectionTop'){C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});mark();render()}
 };
-$('panel').onchange=async e=>{
-  if(e.target.dataset.custom){const [i,k]=e.target.dataset.custom.split('.');C.customSections[Number(i)][k]=e.target.value;mark(true)}
-  const f=e.target.files&&e.target.files[0],p=e.target.dataset.up;if(!f)return;
-  toast('Subiendo foto…');
-  try{
-    const im=await createImageBitmap(f),k=Math.min(1,1400/im.width),c=document.createElement('canvas');
-    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    const url=c.toDataURL('image/jpeg',.82);
-    const r=await api('upload',{name:f.name.replace(/\.[^.]+$/,''),data:url.split(',')[1]});
-    set(p,r.url);mark(true);render();toast('Foto lista. Pulsa Guardar.');
-  }catch(x){toast(x.message||'No se pudo subir')}
-};
-async function api(a,body){
-  const r=await fetch('/api/admin?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,token})});
-  const j=await r.json();
-  if(!r.ok){if(r.status==401&&a!='login'){lock()}throw new Error(j.error||'Error')}
-  return j;
-}
+async function loadBlobs(){try{const r=await api('list-blobs');blobFiles=r.blobs||[];if(cur===1)render()}catch(e){toast('No se pudo cargar la biblioteca: '+e.message)}}
 function lock(){$('app').hidden=true;$('login').hidden=false;token='';try{sessionStorage.removeItem('t')}catch(e){}}
-async function enter(){
-  $('login').hidden=true;$('app').hidden=false;
-  try{const r=await fetch('/content.json',{cache:'no-cache'});C=await r.json()}catch(e){C=JSON.parse(JSON.stringify(DEF))}
-  if(!C||!C.hero)C=JSON.parse(JSON.stringify(DEF));
-  if(!Array.isArray(C.customSections))C.customSections=[];
-  mark(false);render();
-}
-async function login(){
-  const pw=$('pw').value;if(!pw)return;
-  try{
-    const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:pw})});
-    let j;try{j=await r.json()}catch(e){throw new TypeError('sin servidor')}
-    if(!r.ok)return toast(j.error||'Contraseña incorrecta');
-    token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}
-    $('pw').value='';enter();
-  }catch(e){toast(e.message||'No se pudo conectar con el servidor. Intenta nuevamente.')}
-}
-$('go').onclick=login;$('pw').onkeydown=e=>{if(e.key=='Enter')login()};
+async function enter(){$('login').hidden=true;$('app').hidden=false;try{const r=await fetch('/content.json',{cache:'no-store'});C=await r.json()}catch(e){C={}}if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];mark(false);render()}
+async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';enter()}catch(e){toast(e.message)}}
+$('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
-$('save').onclick=async()=>{
-  toast('Guardando…');
-  try{await api('save',{content:C});mark(false);toast('Guardado. Tu página se actualiza en 1 o 2 minutos.')}catch(e){toast(e.message)}
-};
+$('save').onclick=async()=>{toast('Guardando cambios…');try{await api('save',{content:C});mark(false);toast('Cambios guardados. Se publicarán al terminar el despliegue Preview.')}catch(e){toast(e.message)}};
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
