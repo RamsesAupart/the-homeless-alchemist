@@ -165,7 +165,7 @@ main{max-width:none;width:100%;padding:0 1.1rem 4rem}
 .editor-topline{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem .2rem 1rem;border-bottom:1px solid rgba(113,147,202,.22);margin-bottom:1rem}
 .editor-topline .add-button{background:linear-gradient(180deg,#f3ca68,#dca936);color:#1b1c25;border:1px solid #f5d67e;padding:.68rem 1.3rem}
 .public-link{color:#d8e3f5;text-decoration:none;font-size:.86rem}
-#panel{display:grid;gap:1.15rem;max-width:1800px;margin:0 auto}
+#panel{display:grid;gap:1.15rem;max-width:1800px;margin:0 auto}#panel>.add-top{display:none}
 .section-card,.section-editor-card{border:1px solid rgba(112,145,199,.4);border-radius:16px;background:linear-gradient(145deg,rgba(15,34,68,.96),rgba(7,20,43,.96));box-shadow:0 14px 34px rgba(0,0,0,.22);overflow:hidden}
 .card-heading,.section-editor-card>.card-heading{background:linear-gradient(100deg,rgba(30,55,97,.85),rgba(12,29,58,.82));border-bottom:1px solid rgba(112,145,199,.28);padding:.85rem 1.1rem}
 .card-heading strong{color:#f4f6fb}
@@ -209,7 +209,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
   </div></header>
-  <main><div class="editor-topline"><button class="add-button" id="addSectionTop" type="button">＋ Agregar sección</button><a href="/" target="_blank" rel="noopener" class="public-link">Ver sitio público ↗</a></div><div id="panel"></div></main>
+  <main><div class="editor-topline"><button class="add-button" id="addSectionHeader" type="button">＋ Agregar sección</button><a href="/" target="_blank" rel="noopener" class="public-link">Ver sitio público ↗</a></div><div id="panel"></div></main>
 </div>
 <div id="toast" hidden></div>
 
