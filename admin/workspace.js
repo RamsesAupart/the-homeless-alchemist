@@ -57,18 +57,20 @@
       '</div>';
   }
 
-  function windowMarkup(section, index, key, title, body) {
+  function windowMarkup(section, index, key, title, body, kind) {
     const g = geometry(section, key);
-    return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px;z-index:' + (g.z || 1) + '">' +
+    return '<div class="float-window" data-float-window data-section-kind="' + (kind || 'custom') + '" data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px;z-index:' + (g.z || 1) + '">' +
       '<div class="float-head" data-drag-handle tabindex="0" role="button" aria-label="Mover ventana: ' + title + '. Usa las flechas para moverla y Mayúsculas más flecha para movimientos mayores."><strong>' + title + '</strong><span class="float-hint">Mover · Flechas del teclado</span></div>' +
       '<div class="float-content">' + body + '</div><button class="resize-handle" type="button" aria-label="Cambiar tamaño"></button></div>';
   }
 
+  function canvasSection(index, kind) { return kind === 'contact' ? C.contactCanvas : C.customSections[index]; }
   const originalRender = render;
   render = function () {
     originalRender();
     requestAnimationFrame(function () {
       C.customSections.forEach(function (_, index) { syncPreview(index); });
+      if (C.contactCanvas) syncPreview(0, 'contact');
     });
   };
 
@@ -126,6 +128,26 @@
       fixed.join('') + card('Secciones personalizadas', custom + '<button class="add-button" id="addSection" type="button">＋ Agregar sección</button>', 'Cada bloque se edita en su propia ventana flotante.');
   };
 
+  renderContact = function () {
+    C.contactCanvas = C.contactCanvas && typeof C.contactCanvas === 'object' ? C.contactCanvas : {};
+    C.contactCanvas.blocks = Array.isArray(C.contactCanvas.blocks) ? C.contactCanvas.blocks : [];
+    const s = C.contactCanvas;
+    const windows = [
+      windowMarkup(s, 0, 'email', 'Correo de contacto', field('contact.email', 'Correo de contacto', get('contact.email') || ''), 'contact'),
+      windowMarkup(s, 0, 'displayEmail', 'Correo visible', field('contact.displayEmail', 'Correo visible', get('contact.displayEmail') || ''), 'contact'),
+      windowMarkup(s, 0, 'phone', 'Teléfono', field('contact.phone', 'Teléfono', get('contact.phone') || ''), 'contact')
+    ].join('') + s.blocks.map(function (block, j) {
+      const path = 'contactCanvas.blocks.' + j;
+      const body = block.type === 'image' ? media(path + '.image', block.image, 'Subir imagen') : block.type === 'video' ? field(path + '.url', 'Enlace de YouTube', block.url || '') : field(path + '.text', 'Contenido', block.text || '', 'textarea') + typographyControls(path + '.style', block.style || {});
+      return windowMarkup(s, 0, 'block-' + j, block.type === 'image' ? 'Imagen adicional' : block.type === 'video' ? 'Video adicional' : 'Texto adicional', body, 'contact');
+    }).join('');
+    return card('Datos de contacto', '<p style="color:var(--mut);margin:0">Conserva tus datos actuales y organiza su presentación desde este lienzo.</p><div class="editor-workspace" data-workspace="0" data-workspace-kind="contact">' + windows + '</div>' +
+      '<div class="workspace-toolbar" data-window-toolbar="0" data-toolbar-kind="contact"><span data-selection-label>Selecciona una ventana</span><button class="small" type="button" data-window-action="front">Traer al frente</button><button class="small" type="button" data-window-action="back">Enviar atrás</button><button class="small" type="button" data-window-action="lock">Bloquear</button><button class="small" type="button" data-window-action="left">Alinear izq.</button><button class="small" type="button" data-window-action="center">Centrar horiz.</button><button class="small" type="button" data-window-action="center-vertical">Centrar vert.</button><button class="small" type="button" data-window-action="right">Alinear der.</button><button class="small" type="button" data-window-action="duplicate">Duplicar</button><button class="small danger" type="button" data-window-action="delete">Eliminar</button></div>' +
+      '<div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="0" data-kind="contact">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="0" data-kind="contact">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="0" data-kind="contact">＋ Video</button></div>' +
+      '<div class="live-preview-shell"><div class="live-preview-toolbar"><strong>Vista previa en vivo</strong><span>Se actualiza mientras editas</span><div class="preview-modes"><button type="button" class="small on" data-preview-mode="desktop">Escritorio</button><button type="button" class="small" data-preview-mode="mobile">Móvil</button></div></div><div class="live-preview-stage" data-live-preview="0"><div class="public-preview" data-preview-content="0" data-preview-kind="contact"></div></div></div>' +
+      '<div class="add-top"><button class="add-button" id="addSectionContact" type="button">＋ Agregar sección</button></div>', 'Los campos de correo y teléfono siguen conectados a sus datos originales.');
+  };
+
   function safeText(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);
@@ -179,13 +201,22 @@
     }).join('');
     return '<div class="public-preview-inner" style="background:'+background+';color:'+color+';text-align:'+align+';font-family:'+font+'">'+body+'</div>';
   }
-  function syncPreview(index) {
-    const section=C.customSections[index],target=panel.querySelector('[data-preview-content="'+index+'"]');
-    if(section&&target) target.innerHTML=previewMarkup(section);
+  function syncPreview(index, kind) {
+    kind = kind || 'custom';
+    const section = canvasSection(index, kind);
+    const target = panel.querySelector('[data-preview-content="' + index + '"]' + (kind === 'contact' ? '[data-preview-kind="contact"]' : ':not([data-preview-kind])'));
+    if (!section || !target) return;
+    if (kind === 'contact') {
+      const blocks = [];
+      [['email','Correo de contacto',get('contact.email')],['displayEmail','Correo visible',get('contact.displayEmail')],['phone','Teléfono',get('contact.phone')]].forEach(function (item) { if (item[2]) blocks.push('<div class="preview-block preview-text" data-preview-block="' + item[0] + '"><strong>' + item[1] + '</strong><p>' + safeText(item[2]) + '</p></div>'); });
+      (section.blocks || []).forEach(function (block, i) { if (block.type === 'image' && block.image) blocks.push('<div class="preview-block preview-image" data-preview-block="block-' + i + '"><img src="' + safeText(block.image) + '" alt=""></div>'); else if (block.type === 'video' && videoId(block.url)) blocks.push('<div class="preview-block preview-video" data-preview-block="block-' + i + '"><div class="preview-video-frame">▶<small>Video adicional</small></div></div>'); else if (block.type === 'text' && block.text) blocks.push('<div class="preview-block preview-text" data-preview-block="block-' + i + '"><p style="' + typographyStyle(block.style,18,'#f2f2f2') + '">' + safeText(block.text) + '</p></div>'); });
+      target.innerHTML = '<div class="public-preview-inner">' + blocks.join('') + '</div>';
+    } else target.innerHTML = previewMarkup(section);
   }
   panel.addEventListener('input',function(event){
     const match=(event.target.dataset.path||'').match(/^customSections\.(\d+)\./);
     if(match) syncPreview(Number(match[1]));
+    if((event.target.dataset.path||'').indexOf('contact.')===0 || (event.target.dataset.path||'').indexOf('contactCanvas.')===0) syncPreview(0,'contact');
   });
   panel.addEventListener('change',function(event){
     const match=(event.target.dataset.path||'').match(/^customSections\.(\d+)\./);
@@ -201,15 +232,15 @@
   let active = null;
   const selectedWindows = Object.create(null);
   function selectWindow(win) {
-    const index = Number(win.dataset.section);
-    selectedWindows[index] = win.dataset.key;
+    const index = Number(win.dataset.section), kind = win.dataset.sectionKind || 'custom';
+    selectedWindows[kind + ':' + index] = win.dataset.key;
     const workspace = win.closest('[data-workspace]');
     workspace.querySelectorAll('[data-float-window]').forEach(function (item) {
       item.classList.toggle('is-active', item === win);
     });
-    const toolbar = panel.querySelector('[data-window-toolbar="' + index + '"]');
+    const toolbar = panel.querySelector('[data-window-toolbar="' + index + '"]' + (kind === 'contact' ? '[data-toolbar-kind="contact"]' : ':not([data-toolbar-kind])'));
     if (toolbar) {
-      const g = geometry(C.customSections[index], win.dataset.key);
+      const g = geometry(canvasSection(index, kind), win.dataset.key);
       const locked = !!g.locked;
       const label = toolbar.querySelector('[data-selection-label]');
       if (label) label.textContent = win.querySelector('.float-head strong').textContent + (locked ? ' · Bloqueada' : ' · Seleccionada');
@@ -222,8 +253,8 @@
     if (!handle || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) return;
     const win = handle.closest('[data-float-window]');
     if (!win) return;
-    const index = Number(win.dataset.section);
-    const section = C.customSections[index];
+    const index = Number(win.dataset.section), kind = win.dataset.sectionKind || 'custom';
+    const section = canvasSection(index, kind);
     if (!section) return;
     const g = geometry(section, win.dataset.key);
     if (g.locked) return;
@@ -247,9 +278,9 @@
     if (!win) return;
     const handle = event.target.closest('[data-drag-handle], .resize-handle');
     const canvas = win.closest('[data-workspace]');
-    const sectionIndex = Number(win.dataset.section);
+    const sectionIndex = Number(win.dataset.section), kind = win.dataset.sectionKind || 'custom';
     const key = win.dataset.key;
-    const section = C.customSections[sectionIndex];
+    const section = canvasSection(sectionIndex, kind);
     if (!section || !canvas) return;
     selectWindow(win);
     if (!handle) return;
@@ -285,15 +316,15 @@
     active.win.style.top = g.y + 'px';
     active.win.style.width = g.w + '%';
     active.win.style.height = g.h + 'px';
-    syncPreview(Number(active.win.dataset.section));
+    syncPreview(Number(active.win.dataset.section), active.win.dataset.sectionKind || 'custom');
   });
 
   function finish() {
     if (!active) return;
-    const sectionIndex = Number(active.win.dataset.section);
+    const sectionIndex = Number(active.win.dataset.section), kind = active.win.dataset.sectionKind || 'custom';
     active = null;
     mark(true);
-    syncPreview(sectionIndex);
+    syncPreview(sectionIndex, kind);
   }
   panel.addEventListener('pointerup', finish);
   panel.addEventListener('pointercancel', finish);
@@ -302,12 +333,12 @@
     const action = event.target.closest('[data-window-action]');
     if (action) {
       const toolbar = action.closest('[data-window-toolbar]');
-      const index = Number(toolbar.dataset.windowToolbar);
-      const section = C.customSections[index];
-      const key = selectedWindows[index];
+      const index = Number(toolbar.dataset.windowToolbar), kind = toolbar.dataset.toolbarKind || 'custom';
+      const section = canvasSection(index, kind);
+      const key = selectedWindows[kind + ':' + index];
       if (!section || !key) return;
       const g = geometry(section, key);
-      const windows = Array.from(panel.querySelectorAll('[data-float-window][data-section="' + index + '"]'));
+      const windows = Array.from(panel.querySelectorAll('[data-float-window][data-section="' + index + '"][data-section-kind="' + kind + '"]'));
       const maxZ = windows.reduce(function (max, item) { return Math.max(max, Number(item.style.zIndex) || 1); }, 1);
       const minZ = windows.reduce(function (min, item) { return Math.min(min, Number(item.style.zIndex) || 1); }, 1);
       if (action.dataset.windowAction === 'front') g.z = maxZ + 1;
@@ -319,7 +350,8 @@
       else if (action.dataset.windowAction === 'right') g.x = Math.max(0, 98 - g.w);
       else if (action.dataset.windowAction === 'duplicate') {
         let copy;
-        if (key === 'title') copy = { type: 'text', text: section.title || '' };
+        if (kind === 'contact' && (key === 'email' || key === 'displayEmail' || key === 'phone')) copy = { type: 'text', text: get('contact.' + key) || '' };
+        else if (key === 'title') copy = { type: 'text', text: section.title || '' };
         else if (key === 'text') copy = { type: 'text', text: section.text || '' };
         else if (key === 'image') copy = { type: 'image', image: section.image || '' };
         else if (key === 'video') copy = { type: 'video', url: section.videoUrl || '' };
@@ -350,6 +382,7 @@
         }
         else if (key === 'title') section.title = '';
         else if (key === 'text') section.text = '';
+        else if (key === 'email' || key === 'displayEmail' || key === 'phone') set('contact.' + key, '');
         else if (key === 'image') section.image = '';
         else if (key === 'video') section.videoUrl = '';
         delete section.editorLayout[key];
@@ -357,7 +390,7 @@
       }
       section.editorLayout = section.editorLayout || {};
       section.editorLayout[key] = g;
-      const selected = panel.querySelector('[data-float-window][data-section="' + index + '"][data-key="' + key + '"]');
+      const selected = panel.querySelector('[data-float-window][data-section="' + index + '"][data-section-kind="' + kind + '"][data-key="' + key + '"]');
       if (selected) {
         selected.style.left = g.x + '%'; selected.style.top = g.y + 'px'; selected.style.width = g.w + '%'; selected.style.height = g.h + 'px'; selected.style.zIndex = String(g.z || 1);
         selected.classList.toggle('is-active', true);
@@ -375,8 +408,8 @@
     }
     const add = event.target.closest('[data-add-block]');
     if (!add) return;
-    const i = Number(add.dataset.index);
-    const section = C.customSections[i];
+    const i = Number(add.dataset.index), kind = add.dataset.kind || 'custom';
+    const section = canvasSection(i, kind);
     if (!section) return;
     section.blocks = Array.isArray(section.blocks) ? section.blocks : [];
     section.blocks.push(add.dataset.addBlock === 'image' ? { type: 'image', image: '' } :
