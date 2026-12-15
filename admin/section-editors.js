@@ -19,7 +19,8 @@
     state.blocks = Array.isArray(state.blocks) ? state.blocks : [];
     state.layout = state.layout && typeof state.layout === 'object' ? state.layout : {};
     state.closed = state.closed && typeof state.closed === 'object' ? state.closed : {};
-    if (state.title == null) state.title = read(keys.find(x=>x.id===id).title) || keys.find(x=>x.id===id).name;
+    const definition=keys.find(x=>x.id===id);
+    if (state.title == null) state.title = definition ? (read(definition.title) || definition.name) : 'Nueva sección';
     return state;
   };
   const defaults = {content:{x:2,y:14,w:46,h:260,z:1},title:{x:51,y:14,w:46,h:120,z:2}};
@@ -61,6 +62,11 @@
       const value=read(path);
       if(value){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*34)+'px;width:'+g.w+'%;height:50px"><p>'+esc(value)+'</p></div>');}
     });
+    if(Number.isInteger(definition.customIndex)){
+      const item=C.customSections&&C.customSections[definition.customIndex];
+      if(item&&item.image){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*18)+'px;width:'+g.w+'%;height:150px"><img src="'+esc(item.image)+'" alt=""></div>');}
+      if(item&&item.videoUrl){const video=youtubeId(item.videoUrl);if(video){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*24)+'px;width:'+g.w+'%;height:180px"><div class="editor-video-player"><iframe data-youtube-preview data-src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1&rel=0" title="Vista previa de '+esc(item.title||'video')+'" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div></div>');}}
+    }
     state.blocks.forEach((b,i)=>{
       const g=geom(state,'block-'+i);
       let content=b.type==='image'&&b.image?'<img src="'+esc(b.image)+'" alt="">':'<p>'+esc(b.text||'')+'</p>';
@@ -79,6 +85,7 @@
     const contentBody=titleField(id,state)+definition.fields.map(f=>pathField(f[0],f[1],f[2])).join('')+
       (id==='events'?'<strong>Eventos existentes</strong>'+(Array.isArray(C.events)?C.events.map((item,i)=>'<div class="custom-editor"><strong>Evento '+(i+1)+'</strong>'+pathField('events.'+i+'.title','Título','text')+pathField('events.'+i+'.sub','Descripción','text')+'<label class="upload-button">▧ Cambiar imagen<input type="file" accept="image/*" data-upload="events.'+i+'.img" hidden></label></div>').join(''):''):'')+
       (id==='collection'?'<strong>Elementos de colección</strong>'+(Array.isArray(C.identity)?C.identity.map((item,i)=>'<div class="custom-editor"><strong>Elemento '+(i+1)+'</strong>'+pathField('identity.'+i+'.title','Título','text')+pathField('identity.'+i+'.sub','Descripción','text')+'<label class="upload-button">▧ Cambiar imagen<input type="file" accept="image/*" data-upload="identity.'+i+'.img" hidden></label></div>').join(''):''):'')+
+      (Number.isInteger(definition.customIndex)?'<label class="upload-button">▧ Imagen de la sección<input type="file" accept="image/*" data-upload="customSections.'+definition.customIndex+'.image" hidden></label>'+pathField('customSections.'+definition.customIndex+'.videoUrl','Enlace de YouTube de esta sección','text'):'')+
       (id==='gallery'?'<strong>Biblioteca actual</strong><div class="gallery-grid">'+(Array.isArray(C.gallery)?C.gallery.map((url,i)=>'<div class="gallery-item"><div class="gallery-photo" style="background-image:url(&quot;'+esc(url)+'&quot;)"></div><div class="gallery-meta"><span>Imagen '+(i+1)+'</span><button class="small danger" type="button" data-advanced-gallery-remove="'+i+'">Quitar</button></div></div>').join(''):'')+'</div><label class="upload-button">＋ Subir imágenes<input type="file" accept="image/*" multiple data-upload="gallery" hidden></label>':'');
     let windows=windowHtml(id,state,'content','Contenido y título',contentBody);
     windows+=state.blocks.map((block,i)=>windowHtml(id,state,'block-'+i,block.type==='image'?'Imagen '+(i+1):block.type==='video'?'Video '+(i+1):'Texto '+(i+1),blockBody(id,block,i))).join('');
@@ -87,6 +94,13 @@
   }
   const previous = renderSections;
   renderSections = function(){
+    C.customSections=Array.isArray(C.customSections)?C.customSections:[];
+    keys.splice(7);
+    C.customSections.forEach((section,index)=>{
+      if(!section.id){section.id='section-'+Date.now()+'-'+index;mark(true);}
+      const id='custom-'+section.id;
+      keys.push({id,name:'Sección personalizada '+(index+1),title:'customSections.'+index+'.title',fields:[['customSections.'+index+'.text','Contenido','textarea']],customIndex:index});
+    });
     const base=previous();
     const container=document.createElement('div');
     container.innerHTML=base;
@@ -112,6 +126,7 @@
     if(title){
       const state=ensure(title);state.title=event.target.value;
       const def=keys.find(x=>x.id===title);
+      if(!def)return;
       const path=def.title,parts=path.split('.');let target=C;for(const p of parts.slice(0,-1)){target[p]=target[p]||{};target=target[p]}target[parts[parts.length-1]]=event.target.value;
       mark(true);
     }
