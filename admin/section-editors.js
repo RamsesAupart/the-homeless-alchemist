@@ -35,7 +35,7 @@
   const blockBody = (id,block,index) => {
     const base='sectionEditors.'+id+'.blocks.'+index;
     if(block.type==='image') return '<label class="upload-button">▧ Subir imagen<input type="file" accept="image/*" data-upload="'+base+'.image" hidden></label>'+(block.image?'<div class="preview" style="background-image:url(&quot;'+esc(block.image)+'&quot;)"></div>':'');
-    if(block.type==='video') return '<label>Enlace de video<input data-path="'+base+'.url" value="'+esc(block.url||'')+'" placeholder="Enlace de YouTube"></label>';
+    if(block.type==='video') return '<label>Enlace de video<input data-path="'+base+'.url" value="'+esc(block.url||'')+'" placeholder="Enlace de YouTube"></label><label class="upload-button">▧ Subir MP4 / WebM (máx. 3 MB)<input type="file" accept="video/mp4,video/webm" data-upload="'+base+'.url" hidden></label>';
     return '<label>Texto<textarea data-path="'+base+'.text">'+esc(block.text||'')+'</textarea></label>'+typography(base+'.style',block.style||{});
   };
   function typography(path,style){
