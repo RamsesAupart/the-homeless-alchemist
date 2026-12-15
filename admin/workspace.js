@@ -7,7 +7,10 @@
     title: { x: 2, y: 16, w: 46, h: 118, z: 1 },
     text: { x: 51, y: 16, w: 47, h: 210, z: 2 },
     image: { x: 2, y: 148, w: 46, h: 250, z: 3 },
-    video: { x: 51, y: 242, w: 47, h: 160, z: 4 }
+    video: { x: 51, y: 242, w: 47, h: 160, z: 4 },
+    email: { x: 2, y: 16, w: 46, h: 130, z: 1 },
+    displayEmail: { x: 51, y: 16, w: 47, h: 130, z: 2 },
+    phone: { x: 2, y: 160, w: 46, h: 130, z: 3 }
   };
 
   function geometry(section, key) {
@@ -208,7 +211,7 @@
     if (!section || !target) return;
     if (kind === 'contact') {
       const blocks = [];
-      [['email','Correo de contacto',get('contact.email')],['displayEmail','Correo visible',get('contact.displayEmail')],['phone','Teléfono',get('contact.phone')]].forEach(function (item) { if (item[2]) blocks.push('<div class="preview-block preview-text" data-preview-block="' + item[0] + '"><strong>' + item[1] + '</strong><p>' + safeText(item[2]) + '</p></div>'); });
+      [['email','Correo de contacto',get('contact.email')],['displayEmail','Correo visible',get('contact.displayEmail')],['phone','Teléfono',get('contact.phone')]].forEach(function (item) { if (item[2]) { const g=geometry(section,item[0]); blocks.push('<div class="preview-block preview-text" data-preview-block="' + item[0] + '" style="left:'+g.x+'%;top:'+Math.max(0,g.y/1.5)+'px;width:'+g.w+'%;height:'+Math.max(70,g.h/1.5)+'px"><strong>' + item[1] + '</strong><p>' + safeText(item[2]) + '</p></div>'); } });
       (section.blocks || []).forEach(function (block, i) { if (block.type === 'image' && block.image) blocks.push('<div class="preview-block preview-image" data-preview-block="block-' + i + '"><img src="' + safeText(block.image) + '" alt=""></div>'); else if (block.type === 'video' && videoId(block.url)) blocks.push('<div class="preview-block preview-video" data-preview-block="block-' + i + '"><div class="preview-video-frame">▶<small>Video adicional</small></div></div>'); else if (block.type === 'text' && block.text) blocks.push('<div class="preview-block preview-text" data-preview-block="block-' + i + '"><p style="' + typographyStyle(block.style,18,'#f2f2f2') + '">' + safeText(block.text) + '</p></div>'); });
       target.innerHTML = '<div class="public-preview-inner">' + blocks.join('') + '</div>';
     } else target.innerHTML = previewMarkup(section);
