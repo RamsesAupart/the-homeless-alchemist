@@ -38,20 +38,29 @@ function renderCustomKeep(){render()}
 async function api(action,payload={}){const r=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
 async function upload(file,path){
  if(!file)return;
- if(!file.type.startsWith('image/')){toast('Por ahora selecciona un archivo de imagen. Para videos usa el enlace de YouTube.');return}
- toast('Preparando imagen…');
+ const isImage=file.type.startsWith('image/'),isVideo=['video/mp4','video/webm'].includes(file.type);
+ if(!isImage&&!isVideo){toast('Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4 o WebM.');return}
+ if(file.size>3*1024*1024){toast('El archivo supera el límite de 3 MB.');return}
+ toast(isVideo?'Preparando video…':'Preparando imagen…');
  try{
-  const bmp=await createImageBitmap(file),scale=Math.min(1,1800/bmp.width),canvas=document.createElement('canvas');
-  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
-  const data=canvas.toDataURL('image/jpeg',.86).split(',')[1];
-  const result=await api('upload',{name:file.name.replace(/\.[^.]+$/,''),data});
+  let data,mimeType=file.type;
+  if(isImage){
+   const bmp=await createImageBitmap(file),scale=Math.min(1,1800/bmp.width),canvas=document.createElement('canvas');
+   canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+   data=canvas.toDataURL('image/jpeg',.86).split(',')[1];mimeType='image/jpeg';
+  }else{
+   const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+   for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+   data=btoa(binary);
+  }
+  const result=await api('upload',{name:file.name.replace(/\.[^.]+$/,''),data,mimeType});
   if(path==='gallery')C.gallery=[...(C.gallery||[]),result.url];else set(path,result.url);
-  mark();render();toast('Imagen subida a Vercel Blob. Pulsa Guardar para publicarla.');
+  mark();render();toast((isVideo?'Video':'Imagen')+' subido a Vercel Blob. Pulsa Guardar para conservarlo.');
  }catch(e){toast(e.message)}
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){cur=Number(b.dataset.tab);render();if(cur===1)loadBlobs()}};
 $('panel').oninput=e=>{const p=e.target.dataset.path;if(p){set(p,e.target.type==='checkbox'?e.target.checked:e.target.value);mark()}};
-$('panel').onchange=e=>{if(e.target.dataset.upload)upload(e.target.files[0],e.target.dataset.upload);if(e.target.id==='galleryUpload')Array.from(e.target.files).reduce((p,f)=>p.then(()=>upload(f,'gallery')),Promise.resolve())};
+$('panel').onchange=e=>{if(e.target.dataset.upload){const files=Array.from(e.target.files||[]);files.reduce((promise,file)=>promise.then(()=>upload(file,e.target.dataset.upload)),Promise.resolve())}if(e.target.id==='galleryUpload')Array.from(e.target.files).reduce((p,f)=>p.then(()=>upload(f,'gallery')),Promise.resolve())};
 $('panel').onclick=e=>{
  const mv=e.target.closest('[data-move-section]');if(mv){const i=Number(mv.dataset.moveSection),j=i+Number(mv.dataset.direction);if(j>=0&&j<C.customSections.length){const [item]=C.customSections.splice(i,1);C.customSections.splice(j,0,item);mark();render()}return}
  const rm=e.target.closest('[data-remove]');if(rm){C.customSections.splice(+rm.dataset.remove,1);mark();render()}
