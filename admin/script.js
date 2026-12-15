@@ -1,10 +1,26 @@
 const S=[{t:'Secciones',c:'gold'},{t:'Galería',c:'gold'},{t:'Contacto',c:'gold'}];
 let C={},cur=0,token='',dirty=false,blobFiles=[];
+const undoStack=[],redoStack=[];let lastSnapshot=null,historyApplying=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],C);
 function set(p,v){const a=p.split('.');let o=C;for(const k of a.slice(0,-1)){if(!o[k]||typeof o[k]!=='object')o[k]={};o=o[k]}o[a.at(-1)]=v}
-function mark(v=true){dirty=v;$('save').classList.toggle('dirty',v)}
+function syncHistoryButtons(){const undo=$('undo'),redo=$('redo');if(undo)undo.disabled=!undoStack.length;if(redo)redo.disabled=!redoStack.length}
+function mark(v=true){
+ if(v&&!historyApplying&&C&&lastSnapshot!==null){
+  const current=JSON.stringify(C);
+  if(current!==lastSnapshot){undoStack.push(lastSnapshot);if(undoStack.length>80)undoStack.shift();redoStack.length=0;lastSnapshot=current;}
+ }else if(!v){undoStack.length=0;redoStack.length=0;lastSnapshot=JSON.stringify(C||{});}
+ dirty=v;$('save').classList.toggle('dirty',v);syncHistoryButtons();
+}
+function applyHistory(from,to){
+ if(!from.length)return;
+ to.push(JSON.stringify(C||{}));C=JSON.parse(from.pop());historyApplying=true;
+ lastSnapshot=JSON.stringify(C);dirty=true;$('save').classList.toggle('dirty',true);
+ render();historyApplying=false;syncHistoryButtons();
+ toast(to===redoStack?'Cambio restaurado.':'Cambio deshecho.');
+}
+
 function toast(v){$('toast').textContent=v;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
 function field(path,label,value,type='text',placeholder=''){return '<label>'+label+(type==='textarea'?'<textarea data-path="'+path+'" placeholder="'+placeholder+'">'+esc(value)+'</textarea>':'<input data-path="'+path+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+placeholder+'">')+'</label>'}
 function media(path,url,label='Agregar imagen'){return '<div class="media-row"><div class="preview" style="background-image:url(&quot;'+esc(url||'')+'&quot;)"></div><label class="upload-button">▧ '+label+'<input type="file" accept="image/*" data-upload="'+path+'" hidden></label>'+(url?'<button class="small danger" data-clear="'+path+'" type="button">Quitar</button>':'')+'</div>'}
@@ -80,4 +96,15 @@ $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
 $('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes por guardar.');return}if(!confirm('Vas a guardar los cambios del sitio de PRUEBA en la rama cleanup/admin-api. Esto no modifica producción. ¿Deseas continuar?'))return;const button=$('save');button.disabled=true;button.textContent='Guardando…';try{const saved=await api('save',{content:C});mark(false);const commit=saved.commit?String(saved.commit).slice(0,7):'confirmado';const target=saved.branch||'cleanup/admin-api';toast('Contenido del sitio guardado en content.json · rama '+target+' · commit '+commit+'. Solo Preview.')}catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Guardar cambios'}};
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('undo').onclick=()=>applyHistory(undoStack,redoStack);
+$('redo').onclick=()=>applyHistory(redoStack,undoStack);
+addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+ const tag=e.target&&e.target.tagName;
+ if(['INPUT','TEXTAREA','SELECT'].includes(tag)||e.target?.isContentEditable)return;
+ if(e.key.toLowerCase()==='z'){
+  e.preventDefault();if(e.shiftKey)applyHistory(redoStack,undoStack);else applyHistory(undoStack,redoStack);
+ }
+});
+syncHistoryButtons();
 try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
