@@ -18,8 +18,9 @@
 
   function windowMarkup(section, index, key, title, body) {
     const g = geometry(section, key);
+    if (g.editorHidden) return '';
     return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px">' +
-      '<div class="float-head" data-drag-handle><strong>' + title + '</strong><span class="float-hint">Mover</span></div>' +
+      '<div class="float-head"><button class="float-grip" type="button" data-drag-handle aria-label="Mover ventana"><i></i><i></i><i></i></button><strong>' + title + '</strong><button class="float-close" type="button" data-close-window aria-label="Cerrar ventana" title="Retirar del lienzo">×</button></div>' +
       '<div class="float-content">' + body + '</div><button class="resize-handle" type="button" aria-label="Cambiar tamaño"></button></div>';
   }
 
@@ -58,6 +59,9 @@
         return windowMarkup(s, i, 'block-' + j, (block.type === 'image' ? 'Imagen adicional' : block.type === 'video' ? 'Video adicional' : 'Texto adicional'), remove + body);
       }).join('');
       const windows = baseWindows + blockWindows;
+      const hiddenItems = ['title','text','image','video'].filter(key => geometry(s,key).editorHidden).map(key => ({key,label:({title:'Título',text:'Texto',image:'Imagen',video:'Video'})[key]}));
+      s.blocks.forEach((block,j) => { const key='block-'+j; if(geometry(s,key).editorHidden) hiddenItems.push({key,label:block.type==='image'?'Imagen adicional':block.type==='video'?'Video adicional':'Texto adicional'}); });
+      const restoreBar = hiddenItems.length ? '<div class="hidden-windows"><span>Elementos retirados del lienzo:</span>' + hiddenItems.map(item => '<button type="button" class="small" data-restore-window="'+i+'.'+item.key+'">＋ '+item.label+'</button>').join('') + '</div>' : '';
       return '<article class="section-card floating-section"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>Sección ' + (i + 1) + '</strong><small>Organiza los elementos arrastrando sus ventanas y ajustando las esquinas.</small></div>' +
         '<button class="small" data-move-section="' + i + '" data-direction="-1" type="button" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
         '<button class="small" data-move-section="' + i + '" data-direction="1" type="button" ' + (i === C.customSections.length - 1 ? 'disabled' : '') + '>↓</button>' +
@@ -132,7 +136,14 @@
   });
 
   let active = null;
+  let topLayer = 10;
   panel.addEventListener('pointerdown', function (event) {
+    const clickedWindow = event.target.closest('[data-float-window]');
+    if (clickedWindow) {
+      panel.querySelectorAll('[data-float-window]').forEach(function (item) { item.classList.remove('is-selected'); });
+      clickedWindow.classList.add('is-selected');
+      clickedWindow.style.zIndex = String(++topLayer);
+    }
     const handle = event.target.closest('[data-drag-handle], .resize-handle');
     if (!handle) return;
     const win = handle.closest('[data-float-window]');
@@ -185,6 +196,32 @@
   panel.addEventListener('pointercancel', finish);
 
   panel.addEventListener('click', function (event) {
+    const restoreWindow = event.target.closest('[data-restore-window]');
+    if (restoreWindow) {
+      const parts = restoreWindow.dataset.restoreWindow.split('.');
+      const section = C.customSections[Number(parts[0])];
+      if (section) {
+        section.editorLayout = section.editorLayout || {};
+        section.editorLayout[parts[1]] = Object.assign({}, geometry(section, parts[1]), { editorHidden: false });
+        mark(true);
+        render();
+      }
+      return;
+    }
+    const closeWindow = event.target.closest('[data-close-window]');
+    if (closeWindow) {
+      const win = closeWindow.closest('[data-float-window]');
+      const sectionIndex = Number(win.dataset.section);
+      const key = win.dataset.key;
+      const section = C.customSections[sectionIndex];
+      if (section) {
+        section.editorLayout = section.editorLayout || {};
+        section.editorLayout[key] = Object.assign({}, geometry(section, key), { editorHidden: true });
+        mark(true);
+        render();
+      }
+      return;
+    }
     const remove = event.target.closest('[data-remove-block]');
     if (remove) {
       const parts = remove.dataset.removeBlock.split('.').map(Number);
