@@ -85,8 +85,9 @@
     const g = geometry(section, key);
     active = { win, canvas, section, key, rect, startX: event.clientX, startY: event.clientY, startW: win.offsetWidth, startH: win.offsetHeight, startG: g, resize: handle.classList.contains('resize-handle') };
     win.classList.add('is-active');
-    handle.setPointerCapture(event.pointerId);
+    try { handle.setPointerCapture(event.pointerId); } catch (_) {}
     event.preventDefault();
+    event.stopPropagation();
   });
 
   panel.addEventListener('pointermove', function (event) {
@@ -95,10 +96,11 @@
     const dy = event.clientY - active.startY;
     const g = Object.assign({}, active.startG);
     if (active.resize) {
-      g.w = Math.max(24, Math.min(96, g.startW ? active.startG.w + dx / active.rect.width * 100 : 40));
-      g.h = Math.max(110, Math.min(560, active.startH + dy));
+      const maxWidth = Math.max(24, 98 - active.startG.x);
+      g.w = Math.max(24, Math.min(maxWidth, active.startG.w + dx / active.rect.width * 100));
+      g.h = Math.max(110, Math.min(900, active.startH + dy));
     } else {
-      g.x = Math.max(0, Math.min(96 - g.w, active.startG.x + dx / active.rect.width * 100));
+      g.x = Math.max(0, Math.min(98 - g.w, active.startG.x + dx / active.rect.width * 100));
       g.y = Math.max(0, active.startG.y + dy);
     }
     active.section.editorLayout = active.section.editorLayout || {};
