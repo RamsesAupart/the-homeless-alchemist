@@ -106,7 +106,7 @@
     container.innerHTML=base;
     container.querySelectorAll('.section-card').forEach(card=>{
       const heading=card.querySelector('.card-heading strong');
-      if(heading && ['Video','Inicio','Bienvenida','Eventos','Colección'].includes(heading.textContent.trim())) card.hidden=true;
+      if(heading && ['Video','Inicio','Bienvenida','Eventos','Colección','Secciones personalizadas'].includes(heading.textContent.trim())) card.hidden=true;
     });
     return container.innerHTML+keys.map(editorCard).join('');
   };
