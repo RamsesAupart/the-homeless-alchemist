@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Panel · The Homeless Alchemist</title>
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Work+Sans:wght@400;500&family=Rubik:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Serif+Display&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Special+Elite&family=Work+Sans:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root{--bg:#080824;--card:#21165d;--card2:#171044;--ink:#f7f5ff;--mut:#c6c1e7;--line:#51419a;--gold:#edc85b;--red:#f22949;--blue:#3158f5;color-scheme:dark}
@@ -78,6 +78,16 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 .float-window.is-active .float-head{background:linear-gradient(110deg,#3d4eaa,#293778)}
 .float-window:focus-within{border-color:#a9b9ff}
 @media(max-width:560px){.workspace-toolbar{gap:.35rem;padding:.55rem}.workspace-toolbar .small{font-size:.72rem;padding:.42rem .55rem}.workspace-toolbar [data-selection-label]{font-size:.74rem}}
+
+/* Inspector tipográfico del lienzo */
+.type-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.65rem;border:1px solid #5267c7;border-radius:11px;background:linear-gradient(145deg,#111d4a99,#090f2e99)}
+.type-tools>strong{grid-column:1/-1;color:#e4e9ff;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase}
+.type-tools label{min-width:0;font-size:.72rem;color:#d0d8ff;gap:.3rem}
+.type-tools label:first-of-type{grid-column:1/-1}
+.type-tools input,.type-tools select{min-width:0;width:100%;padding:.42rem .48rem;font-size:.76rem;border-radius:7px;background:#0a1234;border-color:#43599b}
+.type-tools input[type=color]{height:34px;padding:3px}
+.type-tools input:focus,.type-tools select:focus{outline:1px solid #9fb3ff;border-color:#9fb3ff}
+@media(max-width:560px){.type-tools{gap:.4rem;padding:.5rem}.type-tools input,.type-tools select{font-size:.72rem;padding:.38rem}}
 </style>
 </head>
 <body>
