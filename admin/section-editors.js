@@ -154,6 +154,7 @@
     selected[id]=key;
     const card=win.closest('[data-independent-editor]');
     card.querySelectorAll('[data-advanced-window]').forEach(w=>w.classList.toggle('is-active',w===win));
+    card.querySelectorAll('[data-layer-select]').forEach(row=>row.classList.toggle('is-selected',row.dataset.layerSelect===key));
     const label=card.querySelector('[data-advanced-selection]');if(label)label.textContent=win.querySelector('.float-head strong').textContent+(g.locked?' · Bloqueada':' · Seleccionada');
     const handle=event.target.closest('[data-advanced-drag],[data-advanced-resize]');
     if(!handle||g.locked)return;
@@ -174,7 +175,7 @@
     const layerToggle=event.target.closest('[data-layer-toggle]');
     if(layerToggle){const card=layerToggle.closest('[data-independent-editor]'),id=card.dataset.independentEditor,state=ensure(id),key=layerToggle.dataset.layerToggle;state.closed[key]=!state.closed[key];mark(true);render();return;}
     const layerSelect=event.target.closest('[data-layer-select]');
-    if(layerSelect){const card=layerSelect.closest('[data-independent-editor]'),id=card.dataset.independentEditor,key=layerSelect.dataset.layerSelect;selected[id]=key;card.querySelectorAll('[data-advanced-window]').forEach(win=>win.classList.toggle('is-active',win.dataset.editorKey===key));const win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]'),label=card.querySelector('[data-advanced-selection]');if(label&&win)label.textContent=win.querySelector('.float-head strong').textContent+' · Seleccionada';return;}
+    if(layerSelect){const card=layerSelect.closest('[data-independent-editor]'),id=card.dataset.independentEditor,key=layerSelect.dataset.layerSelect;selected[id]=key;card.querySelectorAll('[data-advanced-window]').forEach(win=>win.classList.toggle('is-active',win.dataset.editorKey===key));card.querySelectorAll('[data-layer-select]').forEach(row=>row.classList.toggle('is-selected',row.dataset.layerSelect===key));const win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]'),label=card.querySelector('[data-advanced-selection]');if(label&&win)label.textContent=win.querySelector('.float-head strong').textContent+' · Seleccionada';return;}
     const close=event.target.closest('[data-advanced-close]');
     if(close){const win=close.closest('[data-advanced-window]'),state=ensure(win.dataset.editorId);state.closed[win.dataset.editorKey]=true;mark(true);render();return;}
     const galleryRemove=event.target.closest('[data-advanced-gallery-remove]');
