@@ -4,10 +4,10 @@
   if (!panel) return;
 
   const defaults = {
-    title: { x: 2, y: 16, w: 46, h: 118 },
-    text: { x: 51, y: 16, w: 47, h: 210 },
-    image: { x: 2, y: 148, w: 46, h: 250 },
-    video: { x: 51, y: 242, w: 47, h: 160 }
+    title: { x: 2, y: 16, w: 46, h: 118, z: 1 },
+    text: { x: 51, y: 16, w: 47, h: 210, z: 2 },
+    image: { x: 2, y: 148, w: 46, h: 250, z: 3 },
+    video: { x: 51, y: 242, w: 47, h: 160, z: 4 }
   };
 
   function geometry(section, key) {
@@ -18,7 +18,7 @@
 
   function windowMarkup(section, index, key, title, body) {
     const g = geometry(section, key);
-    return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px">' +
+    return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px;z-index:' + (g.z || 1) + '">' +
       '<div class="float-head" data-drag-handle><strong>' + title + '</strong><span class="float-hint">Mover</span></div>' +
       '<div class="float-content">' + body + '</div><button class="resize-handle" type="button" aria-label="Cambiar tamaño"></button></div>';
   }
@@ -70,7 +70,7 @@
         field('customSections.' + i + '.color', 'Color del texto', s.color || '#f2f2f2', 'color') +
         field('customSections.' + i + '.background', 'Color de fondo', s.background || '#262626', 'color') +
         '</div><div class="editor-workspace" data-workspace="' + i + '">' + windows + '</div>' +
-        '<div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="' + i + '">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="' + i + '">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="' + i + '">＋ Video</button></div>' +
+        '<div class="workspace-toolbar" data-window-toolbar="' + i + '"><span data-selection-label>Selecciona una ventana</span><button class="small" type="button" data-window-action="front">Traer al frente</button><button class="small" type="button" data-window-action="back">Enviar atrás</button><button class="small" type="button" data-window-action="lock">Bloquear</button><button class="small" type="button" data-window-action="left">Alinear izq.</button><button class="small" type="button" data-window-action="center">Centrar</button><button class="small" type="button" data-window-action="right">Alinear der.</button><button class="small" type="button" data-window-action="duplicate">Duplicar</button><button class="small danger" type="button" data-window-action="delete">Eliminar</button></div><div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="' + i + '">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="' + i + '">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="' + i + '">＋ Video</button></div>' +
         '<div class="live-preview-shell"><div class="live-preview-toolbar"><strong>Vista previa en vivo</strong><span>Se actualiza mientras editas</span><div class="preview-modes"><button type="button" class="small on" data-preview-mode="desktop">Escritorio</button><button type="button" class="small" data-preview-mode="mobile">Móvil</button></div></div><div class="live-preview-stage" data-live-preview="' + i + '"><div class="public-preview" data-preview-content="' + i + '"></div></div></div>' +
         '<div class="settings-grid"><label><input type="checkbox" data-path="customSections.' + i + '.bold" ' + (s.bold ? 'checked' : '') + '> Negrita</label><label><input type="checkbox" data-path="customSections.' + i + '.italic" ' + (s.italic ? 'checked' : '') + '> Cursiva</label><label><input type="checkbox" data-path="customSections.' + i + '.underline" ' + (s.underline ? 'checked' : '') + '> Subrayado</label></div></div></article>';
     }).join('');
@@ -132,6 +132,24 @@
   });
 
   let active = null;
+  const selectedWindows = Object.create(null);
+  function selectWindow(win) {
+    const index = Number(win.dataset.section);
+    selectedWindows[index] = win.dataset.key;
+    const workspace = win.closest('[data-workspace]');
+    workspace.querySelectorAll('[data-float-window]').forEach(function (item) {
+      item.classList.toggle('is-active', item === win);
+    });
+    const toolbar = panel.querySelector('[data-window-toolbar="' + index + '"]');
+    if (toolbar) {
+      const g = geometry(C.customSections[index], win.dataset.key);
+      const locked = !!g.locked;
+      const label = toolbar.querySelector('[data-selection-label]');
+      if (label) label.textContent = win.querySelector('.float-head strong').textContent + (locked ? ' · Bloqueada' : ' · Seleccionada');
+      const lock = toolbar.querySelector('[data-window-action="lock"]');
+      if (lock) lock.textContent = locked ? 'Desbloquear' : 'Bloquear';
+    }
+  }
   panel.addEventListener('pointerdown', function (event) {
     const handle = event.target.closest('[data-drag-handle], .resize-handle');
     if (!handle) return;
@@ -142,10 +160,12 @@
     const key = win.dataset.key;
     const section = C.customSections[sectionIndex];
     if (!section || !canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    selectWindow(win);
     const g = geometry(section, key);
+    if (g.locked) { event.preventDefault(); event.stopPropagation(); return; }
+    const rect = canvas.getBoundingClientRect();
     active = { win, canvas, section, key, rect, startX: event.clientX, startY: event.clientY, startW: win.offsetWidth, startH: win.offsetHeight, startG: g, resize: handle.classList.contains('resize-handle') };
-    win.classList.add('is-active');
+    win.style.zIndex = String(Math.max(10, Number(g.z) || 1));
     try { handle.setPointerCapture(event.pointerId); } catch (_) {}
     event.preventDefault();
     event.stopPropagation();
@@ -176,7 +196,6 @@
   function finish() {
     if (!active) return;
     const sectionIndex = Number(active.win.dataset.section);
-    active.win.classList.remove('is-active');
     active = null;
     mark(true);
     syncPreview(sectionIndex);
@@ -185,6 +204,57 @@
   panel.addEventListener('pointercancel', finish);
 
   panel.addEventListener('click', function (event) {
+    const action = event.target.closest('[data-window-action]');
+    if (action) {
+      const toolbar = action.closest('[data-window-toolbar]');
+      const index = Number(toolbar.dataset.windowToolbar);
+      const section = C.customSections[index];
+      const key = selectedWindows[index];
+      if (!section || !key) return;
+      const g = geometry(section, key);
+      const windows = Array.from(panel.querySelectorAll('[data-float-window][data-section="' + index + '"]'));
+      const maxZ = windows.reduce(function (max, item) { return Math.max(max, Number(item.style.zIndex) || 1); }, 1);
+      if (action.dataset.windowAction === 'front') g.z = maxZ + 1;
+      else if (action.dataset.windowAction === 'back') g.z = 1;
+      else if (action.dataset.windowAction === 'lock') g.locked = !g.locked;
+      else if (action.dataset.windowAction === 'left') g.x = 2;
+      else if (action.dataset.windowAction === 'center') g.x = Math.max(0, (100 - g.w) / 2);
+      else if (action.dataset.windowAction === 'right') g.x = Math.max(0, 98 - g.w);
+      else if (action.dataset.windowAction === 'duplicate') {
+        let copy;
+        if (key === 'title') copy = { type: 'text', text: section.title || '' };
+        else if (key === 'text') copy = { type: 'text', text: section.text || '' };
+        else if (key === 'image') copy = { type: 'image', image: section.image || '' };
+        else if (key === 'video') copy = { type: 'video', url: section.videoUrl || '' };
+        else { const source = section.blocks[Number(key.slice(6))]; copy = source ? JSON.parse(JSON.stringify(source)) : null; }
+        if (copy) {
+          section.blocks = Array.isArray(section.blocks) ? section.blocks : [];
+          const next = section.blocks.length;
+          section.blocks.push(copy);
+          section.editorLayout = section.editorLayout || {};
+          section.editorLayout['block-' + next] = Object.assign({}, g, { x: Math.min(74, g.x + 3), y: g.y + 24, z: maxZ + 1, locked: false });
+          mark(true); render(); return;
+        }
+      } else if (action.dataset.windowAction === 'delete') {
+        if (key.indexOf('block-') === 0) section.blocks.splice(Number(key.slice(6)), 1);
+        else if (key === 'title') section.title = '';
+        else if (key === 'text') section.text = '';
+        else if (key === 'image') section.image = '';
+        else if (key === 'video') section.videoUrl = '';
+        delete section.editorLayout[key];
+        mark(true); render(); return;
+      }
+      section.editorLayout = section.editorLayout || {};
+      section.editorLayout[key] = g;
+      const selected = panel.querySelector('[data-float-window][data-section="' + index + '"][data-key="' + key + '"]');
+      if (selected) {
+        selected.style.left = g.x + '%'; selected.style.zIndex = String(g.z || 1);
+        selected.classList.toggle('is-active', true);
+      }
+      selectWindow(selected || action);
+      mark(true);
+      return;
+    }
     const remove = event.target.closest('[data-remove-block]');
     if (remove) {
       const parts = remove.dataset.removeBlock.split('.').map(Number);
