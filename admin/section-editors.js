@@ -33,6 +33,16 @@
     const g=geom(state,key);
     return '<div class="float-window advanced-float" data-advanced-window data-editor-id="'+id+'" data-editor-key="'+key+'" style="left:'+g.x+'%;top:'+g.y+'px;width:'+g.w+'%;height:'+g.h+'px;z-index:'+(g.z||1)+';display:'+(state.closed[key]?'none':'flex')+'"><div class="float-head" data-advanced-drag tabindex="0" role="button" aria-label="Mover '+esc(title)+'"><strong>'+esc(title)+'</strong><span class="float-hint">Arrastrar</span><button type="button" class="small" data-advanced-close aria-label="Cerrar ventana" title="Cerrar ventana">×</button></div><div class="float-content">'+body+'</div><button class="resize-handle" data-advanced-resize type="button" aria-label="Redimensionar ventana"></button></div>';
   };
+  function youtubeId(value){
+    try{const u=new URL(value);const host=u.hostname.replace(/^www\\./,'').toLowerCase();let id='';if(host==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';else if(host==='youtube.com'||host==='m.youtube.com'||host==='youtube-nocookie.com'){id=u.searchParams.get('v')||((u.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/)||[])[1]||'');}return /^[A-Za-z0-9_-]{6,20}$/.test(id)?id:'';}catch(_){return '';}}
+  function activateVideoPreviews(root){
+    if(!root)return;
+    root.querySelectorAll('iframe[data-youtube-preview]').forEach(frame=>{
+      if(frame.dataset.ready==='1')return;
+      const start=()=>{if(frame.dataset.ready==='1')return;frame.dataset.ready='1';const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;frame.src=frame.dataset.src+(reduced?'':'&autoplay=1&mute=1');};
+      if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){start();observer.unobserve(frame);}}, {threshold:.5});observer.observe(frame);}else{start();}
+    });
+  }
   const blockBody = (id,block,index) => {
     const base='sectionEditors.'+id+'.blocks.'+index;
     if(block.type==='image') return '<label class="upload-button">▧ Subir imagen<input type="file" accept="image/*" data-upload="'+base+'.image" hidden></label>'+(block.image?'<div class="preview" style="background-image:url(&quot;'+esc(block.image)+'&quot;)"></div>':'');
@@ -53,7 +63,13 @@
     });
     state.blocks.forEach((b,i)=>{
       const g=geom(state,'block-'+i);
-      const content=b.type==='image'&&b.image?'<img src="'+esc(b.image)+'" alt="">':b.type==='video'&&b.url?'<p>▶ Video</p>':'<p>'+esc(b.text||'')+'</p>';
+      let content=b.type==='image'&&b.image?'<img src="'+esc(b.image)+'" alt="">':'<p>'+esc(b.text||'')+'</p>';
+      if(b.type==='video'&&b.url){
+        const yt=youtubeId(b.url),isFile=/\\.(mp4|webm)(?:[?#].*)?$/i.test(b.url);
+        if(yt)content='<div class="editor-video-player"><iframe data-youtube-preview data-src="https://www.youtube-nocookie.com/embed/'+yt+'?playsinline=1&rel=0" title="Vista previa de video" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
+        else if(isFile)content='<div class="editor-video-player"><video src="'+esc(b.url)+'" controls muted playsinline preload="metadata"></video></div>';
+        else content='<div class="preview-video-frame"><span>Enlace no reconocido</span><small>Usa una URL de YouTube o un MP4/WebM</small></div>';
+      }
       nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+g.y/2+'px;width:'+g.w+'%;height:'+Math.max(60,g.h/2)+'px">'+content+'</div>');
     });
     return '<div class="advanced-preview-content">'+nodes.join('')+'</div>';
@@ -86,7 +102,7 @@
     requestAnimationFrame(()=>{
       panel.querySelectorAll('[data-independent-editor]').forEach(card=>{
         const id=card.dataset.independentEditor,def=keys.find(x=>x.id===id),state=ensure(id),stage=card.querySelector('[data-advanced-stage]');
-        if(stage) stage.innerHTML=preview(id,state,def);
+        if(stage){stage.innerHTML=preview(id,state,def);activateVideoPreviews(stage);}
       });
     });
   };
@@ -103,7 +119,7 @@
     const match=path.match(/^sectionEditors\.([^.]+)\./);
     if(match) mark(true);
     const card=event.target.closest('[data-independent-editor]');
-    if(card){const stage=card.querySelector('[data-advanced-stage]'),def=keys.find(x=>x.id===card.dataset.independentEditor);if(stage)stage.innerHTML=preview(def.id,ensure(def.id),def);}
+    if(card){const stage=card.querySelector('[data-advanced-stage]'),def=keys.find(x=>x.id===card.dataset.independentEditor);if(stage){stage.innerHTML=preview(def.id,ensure(def.id),def);activateVideoPreviews(stage);}}
   });
   let drag=null,selected={};
   panel.addEventListener('pointerdown',event=>{
