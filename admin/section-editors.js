@@ -59,7 +59,10 @@
   }
   function editorCard(definition){
     const id=definition.id,state=ensure(id);
-    const contentBody=titleField(id,state)+definition.fields.map(f=>pathField(f[0],f[1],f[2])).join('')+(id==='events'?'<p>Los eventos existentes se conservan. Puedes sumar contenido visual sin reemplazarlos.</p>':'')+(id==='collection'?'<p>Los elementos actuales de la colección se conservan. Puedes añadir contenido visual sin reemplazarlos.</p>':'')+(id==='gallery'?'<p>Las imágenes de la biblioteca actual se conservan. También puedes añadir elementos de imagen o video a esta sección.</p>':'');
+    const contentBody=titleField(id,state)+definition.fields.map(f=>pathField(f[0],f[1],f[2])).join('')+
+      (id==='events'?'<strong>Eventos existentes</strong>'+(Array.isArray(C.events)?C.events.map((item,i)=>'<div class="custom-editor"><strong>Evento '+(i+1)+'</strong>'+pathField('events.'+i+'.title','Título','text')+pathField('events.'+i+'.sub','Descripción','text')+'<label class="upload-button">▧ Cambiar imagen<input type="file" accept="image/*" data-upload="events.'+i+'.img" hidden></label></div>').join(''):''):'')+
+      (id==='collection'?'<strong>Elementos de colección</strong>'+(Array.isArray(C.identity)?C.identity.map((item,i)=>'<div class="custom-editor"><strong>Elemento '+(i+1)+'</strong>'+pathField('identity.'+i+'.title','Título','text')+pathField('identity.'+i+'.sub','Descripción','text')+'<label class="upload-button">▧ Cambiar imagen<input type="file" accept="image/*" data-upload="identity.'+i+'.img" hidden></label></div>').join(''):''):'')+
+      (id==='gallery'?'<strong>Biblioteca actual</strong><div class="gallery-grid">'+(Array.isArray(C.gallery)?C.gallery.map((url,i)=>'<div class="gallery-item"><div class="gallery-photo" style="background-image:url(&quot;'+esc(url)+'&quot;)"></div><div class="gallery-meta"><span>Imagen '+(i+1)+'</span><button class="small danger" type="button" data-advanced-gallery-remove="'+i+'">Quitar</button></div></div>').join(''):'')+'</div><label class="upload-button">＋ Subir imágenes<input type="file" accept="image/*" multiple data-upload="gallery" hidden></label>':'');
     let windows=windowHtml(id,state,'content','Contenido y título',contentBody);
     windows+=state.blocks.map((block,i)=>windowHtml(id,state,'block-'+i,block.type==='image'?'Imagen '+(i+1):block.type==='video'?'Video '+(i+1):'Texto '+(i+1),blockBody(id,block,i))).join('');
     const currentTitle=esc(state.title||definition.name);
@@ -125,6 +128,8 @@
   const finish=()=>{if(drag){mark(true);drag=null}};
   panel.addEventListener('pointerup',finish);panel.addEventListener('pointercancel',finish);
   panel.addEventListener('click',event=>{
+    const galleryRemove=event.target.closest('[data-advanced-gallery-remove]');
+    if(galleryRemove){if(Array.isArray(C.gallery)){C.gallery.splice(Number(galleryRemove.dataset.advancedGalleryRemove),1);mark(true);render();}return;}
     const add=event.target.closest('[data-advanced-add]');
     if(add){const state=ensure(add.dataset.id),type=add.dataset.advancedAdd;state.blocks.push(type==='image'?{type:'image',image:''}:type==='video'?{type:'video',url:''}:{type:'text',text:'Nuevo texto'});mark(true);render();return;}
     const mode=event.target.closest('[data-advanced-mode]');
