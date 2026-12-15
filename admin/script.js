@@ -77,6 +77,6 @@ async function enter(){$('login').hidden=true;$('app').hidden=false;try{const r=
 async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';enter()}catch(e){toast(e.message)}}
 $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
-$('save').onclick=async()=>{toast('Guardando cambios…');try{await api('save',{content:C});mark(false);toast('Cambios guardados. Se publicarán al terminar el despliegue Preview.')}catch(e){toast(e.message)}};
+$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes por guardar.');return}if(!confirm('Vas a guardar los cambios del sitio de PRUEBA en la rama cleanup/admin-api. Esto no modifica producción. ¿Deseas continuar?'))return;const button=$('save');button.disabled=true;button.textContent='Guardando…';try{await api('save',{content:C});mark(false);toast('Cambios guardados únicamente en la vista previa.')}catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Guardar cambios'}};
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
