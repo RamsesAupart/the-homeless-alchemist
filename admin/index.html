@@ -88,6 +88,33 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 .type-tools input[type=color]{height:34px;padding:3px}
 .type-tools input:focus,.type-tools select:focus{outline:1px solid #9fb3ff;border-color:#9fb3ff}
 @media(max-width:560px){.type-tools{gap:.4rem;padding:.5rem}.type-tools input,.type-tools select{font-size:.72rem;padding:.38rem}}
+
+/* Ventanas de edición: cristal azul marino, sin alterar el fondo del panel */
+.float-window{background:rgba(18,27,77,.60);border-color:rgba(151,169,255,.68);backdrop-filter:blur(17px) saturate(135%);-webkit-backdrop-filter:blur(17px) saturate(135%);box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12)}
+.float-head{background:linear-gradient(110deg,rgba(48,66,145,.70),rgba(26,39,102,.52));border-bottom-color:rgba(151,169,255,.34)}
+.float-window.is-active{background:rgba(23,34,91,.68);border-color:rgba(237,200,91,.92)}
+.float-window.is-active .float-head{background:linear-gradient(110deg,rgba(65,83,166,.78),rgba(37,51,121,.66))}
+.float-content{background:rgba(7,13,42,.10)}
+.section-editor-card{margin:1rem 0;border:1px solid rgba(137,157,245,.48);border-radius:20px;background:rgba(13,20,59,.32);box-shadow:0 12px 30px rgba(0,0,0,.16);overflow:hidden}
+.section-editor-card>.card-heading{background:rgba(39,53,125,.38);border-bottom-color:rgba(137,157,245,.24)}
+.section-editor-card .editor-workspace{background-color:rgba(8,13,42,.20)}
+.section-editor-card .float-window{min-width:150px}
+.section-editor-card .float-head{cursor:grab}
+.section-editor-card .float-head:active{cursor:grabbing}
+.section-editor-card .advanced-toolbar{display:flex;flex-wrap:wrap;gap:.45rem;padding:.65rem;border:1px solid rgba(137,157,245,.35);border-radius:13px;background:rgba(18,29,82,.38);backdrop-filter:blur(12px)}
+.section-editor-card .advanced-toolbar .small{background:rgba(29,44,111,.48);border-color:rgba(137,157,245,.45)}
+.section-editor-card .advanced-preview{border:1px solid rgba(137,157,245,.35);border-radius:14px;padding:.7rem;background:rgba(8,13,42,.34)}
+.section-editor-card .advanced-preview-stage{position:relative;min-height:260px;overflow:hidden;border-radius:10px;background:#080824}
+.section-editor-card .advanced-preview-stage.mobile{max-width:290px;margin:auto;min-height:480px}
+.section-editor-card .advanced-preview-content{position:relative;min-height:260px;padding:1rem;color:#f7f5ff}
+.section-editor-card .advanced-preview-block{position:absolute;overflow:hidden;padding:.4rem;overflow-wrap:anywhere}
+.section-editor-card .advanced-preview-block img{display:block;width:100%;height:100%;object-fit:contain}
+.section-editor-card .advanced-preview-block p{white-space:pre-wrap;margin:0}
+.section-editor-card .advanced-window-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.section-editor-card .advanced-window-actions .small{font-size:.72rem;padding:.38rem .55rem}
+.section-editor-card .advanced-section-tools{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+@media(max-width:560px){.section-editor-card .float-window{min-width:130px}.section-editor-card .advanced-toolbar{gap:.3rem}.section-editor-card .advanced-toolbar .small{font-size:.7rem;padding:.4rem .48rem}}
+
 </style>
 </head>
 <body>
@@ -114,6 +141,7 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 
 <script src="script.js" defer></script>
 <script src="workspace.js" defer></script>
+<script src="section-editors.js" defer></script>
 <script>const passwordField=document.getElementById("pw");const passwordToggle=document.getElementById("togglePw");passwordToggle.addEventListener("click",()=>{const showing=passwordField.type==="password";passwordField.type=showing?"text":"password";passwordToggle.setAttribute("aria-pressed",String(showing));passwordToggle.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");passwordToggle.title=showing?"Ocultar contraseña":"Mostrar contraseña";});</script>
 </body>
 </html>
