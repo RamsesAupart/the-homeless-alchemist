@@ -139,9 +139,11 @@
     const mode=event.target.closest('[data-advanced-mode]');
     if(mode){const stage=mode.closest('.advanced-preview').querySelector('.advanced-preview-stage');stage.classList.toggle('mobile',mode.dataset.advancedMode==='mobile');mode.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===mode));return;}
     const action=event.target.closest('[data-advanced-action]');if(!action)return;
-    const card=action.closest('[data-independent-editor]'),id=card.dataset.independentEditor,key=selected[id];if(!key)return;
-    const state=ensure(id),g=geom(state,key),win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]');
+    const card=action.closest('[data-independent-editor]'),id=card.dataset.independentEditor;
+    const state=ensure(id);
     if(action.dataset.advancedAction==='restore'){state.closed={};mark(true);render();return;}
+    const key=selected[id];if(!key)return;
+    const g=geom(state,key),win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]');
     if(action.dataset.advancedAction==='front')g.z=100+(Number(g.z)||1);
     if(action.dataset.advancedAction==='lock')g.locked=!g.locked;
     if(action.dataset.advancedAction==='duplicate'&&key.startsWith('block-')){const i=Number(key.slice(6)),copy=JSON.parse(JSON.stringify(state.blocks[i]));state.blocks.push(copy);state.layout['block-'+(state.blocks.length-1)]=Object.assign({},g,{x:Math.min(75,g.x+4),y:g.y+24,z:(g.z||1)+1,locked:false});mark(true);render();return;}
