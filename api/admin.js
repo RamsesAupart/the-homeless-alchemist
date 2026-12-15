@@ -104,25 +104,29 @@ module.exports = async function handler(req, res) {
 
     if (action === 'upload') {
       const data = String(body.data || '');
+      const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase();
+      const allowedTypes = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
+      if (!allowedTypes.includes(mimeType)) return res.status(415).json({ error: 'Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4 o WebM.' });
       if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length > 4.2e6) {
-        return res.status(400).json({ error: 'La imagen está vacía, no es válida o supera el tamaño permitido.' });
+        return res.status(400).json({ error: 'El archivo está vacío, no es válido o supera el tamaño permitido.' });
       }
       if (!ENV.BLOB_READ_WRITE_TOKEN) {
         return res.status(500).json({ error: 'Falta conectar el almacenamiento multimedia de Vercel Blob.' });
       }
 
-      const originalName = String(body.name || 'imagen').replace(/\.[^.]+$/, '');
-      const name = originalName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'imagen';
+      const originalName = String(body.name || 'archivo').replace(/\.[^.]+$/, '');
+      const name = originalName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'archivo';
       const bytes = Buffer.from(data, 'base64');
       if (!bytes.length || bytes.length > 3 * 1024 * 1024) {
-        return res.status(413).json({ error: 'La imagen supera el límite de 3 MB.' });
+        return res.status(413).json({ error: 'El archivo supera el límite de 3 MB.' });
       }
+      const extension = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'})[mimeType];
 
       const { put } = await import('@vercel/blob');
-      const blob = await put(`admin/${Date.now()}-${name}.jpg`, bytes, {
+      const blob = await put(`admin/${Date.now()}-${name}.${extension}`, bytes, {
         access: 'public',
         addRandomSuffix: true,
-        contentType: 'image/jpeg'
+        contentType: mimeType
       });
 
       return res.status(200).json({ url: blob.url, pathname: blob.pathname });
