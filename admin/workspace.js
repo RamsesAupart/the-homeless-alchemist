@@ -136,7 +136,7 @@
     const lineHeight = Math.max(.8, Math.min(3, Number(style.lineHeight) || 1.35));
     const shadows = { none:'none', soft:'0 2px 8px rgba(0,0,0,.45)', deep:'0 5px 18px rgba(0,0,0,.7)', gold:'0 0 12px rgba(215,182,93,.65)' };
     const shadow = shadows[style.textShadow] || 'none';
-    return 'font-family:' + JSON.stringify(font).replace(/^"|"$/g, '') + ',sans-serif;font-size:' + size + 'px;color:' + color +
+    return 'font-family:' + '"' + font + '"' + ',sans-serif;font-size:' + size + 'px;color:' + color +
       ';font-weight:' + weight + ';font-style:' + italic + ';text-decoration:' + decoration + ';text-align:' + align +
       ';letter-spacing:' + spacing + 'px;line-height:' + lineHeight + ';text-shadow:' + shadow;
   }
