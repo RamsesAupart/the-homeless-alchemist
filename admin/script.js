@@ -1,4 +1,4 @@
-const S=[{t:'Secciones',c:'gold'}];
+const S=[{t:'Secciones',c:'gold'},{t:'Galería',c:'gold'},{t:'Contacto',c:'gold'}];
 let C={},cur=0,token='',dirty=false,blobFiles=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,6 +59,7 @@ async function upload(file,path){
  }catch(e){toast(e.message)}
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){cur=Number(b.dataset.tab);render();if(cur===1)loadBlobs()}};
+$('addSectionHeader').onclick=()=>{C.customSections=Array.isArray(C.customSections)?C.customSections:[];C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});cur=0;mark(true);render()};
 $('panel').oninput=e=>{const p=e.target.dataset.path;if(p){set(p,e.target.type==='checkbox'?e.target.checked:e.target.value);mark()}};
 $('panel').onchange=e=>{if(e.target.dataset.upload){const files=Array.from(e.target.files||[]);files.reduce((promise,file)=>promise.then(()=>upload(file,e.target.dataset.upload)),Promise.resolve())}if(e.target.id==='galleryUpload')Array.from(e.target.files).reduce((p,f)=>p.then(()=>upload(f,'gallery')),Promise.resolve())};
 $('panel').onclick=e=>{
