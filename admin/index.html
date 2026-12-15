@@ -144,6 +144,51 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 .float-content{background:rgba(3,14,37,.18)}
 .float-window:focus-within{border-color:rgba(169,195,244,.85)}
 
+
+/* --- Nueva piel del Panel del Alquimista: referencia Imagen de ChatGPT --- */
+:root{--bg:#071329;--card:#0d1d3a;--card2:#0a1730;--ink:#f5f6fb;--mut:#b8c4da;--line:#344a70;--gold:#edbd4c;--red:#f04452;--blue:#4b91ff;color-scheme:dark}
+body{background:radial-gradient(ellipse at 52% 0,rgba(25,67,132,.32),transparent 58%),#071329;color:var(--ink)}
+header{background:rgba(5,15,34,.96);border-bottom:1px solid rgba(113,147,202,.38);box-shadow:0 8px 26px #0005}
+header .in{max-width:none;width:100%;min-height:82px;padding:.65rem 1.25rem;gap:1.15rem}
+.brand-lockup{display:flex;align-items:center;gap:.65rem;min-width:245px}
+.brand-lockup .clover{width:48px;height:48px;flex:none}
+.brand-lockup .logo{font-family:Georgia,serif;font-size:1.8rem;letter-spacing:-.035em;color:#f2c45b;line-height:1}
+.brand-lockup small{display:block;color:#d9e0ee;font-size:.8rem;line-height:1.35}
+#tabs{display:flex;align-items:center;justify-content:center;gap:.55rem;overflow:visible;padding:0;margin:0}
+#tabs button{min-width:142px;border:1px solid #405579;border-radius:28px;background:rgba(17,34,65,.8);color:#e7ebf4;padding:.72rem 1.15rem;font-size:.95rem;transition:.18s ease}
+#tabs button:before{display:none}
+#tabs button.on{border:1px solid var(--gold);background:linear-gradient(180deg,rgba(237,189,76,.17),rgba(237,189,76,.05));color:#ffd36c;box-shadow:0 0 16px rgba(237,189,76,.18)}
+.btn{border-radius:13px;background:linear-gradient(180deg,#f3ca68,#dca936);color:#1a1a24;border:1px solid #f5d67e;box-shadow:0 4px 14px #0003}
+.btn.ghost{background:transparent;border-color:#4b5e7e;color:#e7edf8;box-shadow:none}
+.btn.save-main{white-space:nowrap;font-weight:750}
+main{max-width:none;width:100%;padding:0 1.1rem 4rem}
+.editor-topline{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem .2rem 1rem;border-bottom:1px solid rgba(113,147,202,.22);margin-bottom:1rem}
+.editor-topline .add-button{background:linear-gradient(180deg,#f3ca68,#dca936);color:#1b1c25;border:1px solid #f5d67e;padding:.68rem 1.3rem}
+.public-link{color:#d8e3f5;text-decoration:none;font-size:.86rem}
+#panel{display:grid;gap:1.15rem;max-width:1800px;margin:0 auto}
+.section-card,.section-editor-card{border:1px solid rgba(112,145,199,.4);border-radius:16px;background:linear-gradient(145deg,rgba(15,34,68,.96),rgba(7,20,43,.96));box-shadow:0 14px 34px rgba(0,0,0,.22);overflow:hidden}
+.card-heading,.section-editor-card>.card-heading{background:linear-gradient(100deg,rgba(30,55,97,.85),rgba(12,29,58,.82));border-bottom:1px solid rgba(112,145,199,.28);padding:.85rem 1.1rem}
+.card-heading strong{color:#f4f6fb}
+.card-heading small{color:#b7c7df}
+.card-body{padding:1rem;gap:1rem}
+.custom-editor,.advanced-preview,.live-preview-shell{background:rgba(5,17,39,.56);border:1px solid rgba(112,145,199,.3);border-radius:13px}
+input,textarea,select{background:#091a35;border-color:#3c557e;color:#f5f6fb;border-radius:9px}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+.add-button{border-color:var(--gold);color:#f7d27a;background:rgba(237,189,76,.08)}
+.editor-workspace{background-color:#081a36;background-image:linear-gradient(rgba(135,166,215,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(135,166,215,.07) 1px,transparent 1px);border-color:#425d86;border-radius:12px}
+.float-window{background:rgba(5,20,52,.78);border-color:rgba(126,169,235,.52);border-radius:12px;backdrop-filter:blur(15px) saturate(125%);-webkit-backdrop-filter:blur(15px) saturate(125%)}
+.float-head{background:linear-gradient(110deg,rgba(24,54,104,.9),rgba(10,31,67,.86));border-bottom-color:rgba(126,169,235,.32)}
+.float-window.is-active,.float-window.is-selected{border-color:var(--gold);box-shadow:0 0 0 2px rgba(237,189,76,.18),0 14px 32px #0007}
+.workspace-toolbar,.advanced-toolbar{background:rgba(10,26,54,.84);border-color:rgba(112,145,199,.4);border-radius:12px}
+.workspace-toolbar .small,.advanced-toolbar .small{background:rgba(23,45,82,.9);border-color:#526d99}
+.advanced-preview-stage,.live-preview-stage{background:#071329;border-color:#3a5279;border-radius:12px}
+.type-tools{background:rgba(9,24,49,.86);border-color:#405a82}
+.type-tools input,.type-tools select{background:#081831;border-color:#405a82}
+#save.dirty:after{background:#f04452}
+#toast{background:#0c2142;border-color:var(--gold)}
+@media(max-width:900px){header .in{flex-wrap:wrap;min-height:0}.brand-lockup{min-width:0}.brand-lockup .logo{font-size:1.45rem}#tabs{order:3;width:100%;justify-content:flex-start;overflow-x:auto;padding:.25rem 0}#tabs button{min-width:125px}.sp{flex:1}main{padding-inline:.7rem}}
+@media(max-width:560px){.brand-lockup .clover{width:38px;height:38px}.brand-lockup small{font-size:.7rem}.btn.save-main{padding:.65rem .8rem}.editor-topline{align-items:flex-start}.editor-topline .add-button{padding:.58rem .85rem;font-size:.82rem}}
+
 </style>
 </head>
 <body>
@@ -160,11 +205,11 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 
 <div id="app" hidden>
   <header><div class="in">
-    <svg class="clover"><use href="#cl"/></svg><div class="logo">UN<i>MASK</i></div><div class="sp"></div>
-    <button class="btn ghost" id="out">Salir</button><button class="btn" id="save" type="button" title="Guardar cambios del sitio de prueba">Guardar cambios</button>
+    <div class="brand-lockup"><svg class="clover"><use href="#cl"/></svg><div><div class="logo">UN<i>MASK</i></div><small>Panel del Alquimista</small></div></div>
+    <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
+    <button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
   </div></header>
-  <main><div id="tabs"></div><div id="panel"></div>
-    <p style="text-align:center;margin-top:1.2rem"><a href="/" target="_blank" style="color:var(--gold)">Ver mi página ›</a></p></main>
+  <main><div class="editor-topline"><button class="add-button" id="addSectionTop" type="button">＋ Agregar sección</button><a href="/" target="_blank" rel="noopener" class="public-link">Ver sitio público ↗</a></div><div id="panel"></div></main>
 </div>
 <div id="toast" hidden></div>
 
