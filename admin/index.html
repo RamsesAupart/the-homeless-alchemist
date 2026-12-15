@@ -76,7 +76,7 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
   <div class="logo">UN<i>MASK</i></div>
   <h1>Panel del alquimista</h1>
   <p>Entra con tu contraseña para editar tu página.</p>
-  <div class="box"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="btn" id="go">Entrar</button></div>
+  <div class="box"><div class="password-wrap"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="password-toggle" id="togglePw" type="button" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button class="btn" id="go">Entrar</button></div>
 </section>
 
 <div id="app" hidden>
@@ -91,5 +91,6 @@ label{display:grid;gap:.4rem;color:#e6e0ff;font-size:.94rem}input:focus,textarea
 
 <script src="script.js" defer></script>
 <script src="workspace.js" defer></script>
+<script>const passwordField=document.getElementById("pw");const passwordToggle=document.getElementById("togglePw");passwordToggle.addEventListener("click",()=>{const showing=passwordField.type==="password";passwordField.type=showing?"text":"password";passwordToggle.setAttribute("aria-pressed",String(showing));passwordToggle.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");passwordToggle.title=showing?"Ocultar contraseña":"Mostrar contraseña";});</script>
 </body>
 </html>
