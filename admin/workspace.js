@@ -17,10 +17,18 @@
   }
 
   const FONT_OPTIONS = [
-    ['Work Sans','Work Sans · limpia'],['Special Elite','Special Elite · máquina'],['Playfair Display','Playfair Display · editorial'],
-    ['Cormorant Garamond','Cormorant Garamond · elegante'],['DM Serif Display','DM Serif Display · display'],
-    ['Montserrat','Montserrat · geométrica'],['Space Grotesk','Space Grotesk · moderna'],['Oswald','Oswald · condensada'],
-    ['Rubik','Rubik · contundente'],['Georgia','Georgia · clásica'],['Times New Roman','Times New Roman · tradicional'],
+    ['Work Sans','Work Sans · limpia'],['Manrope','Manrope · contemporánea'],['Montserrat','Montserrat · geométrica'],
+    ['Poppins','Poppins · redondeada'],['Raleway','Raleway · estilizada'],['Urbanist','Urbanist · minimalista'],
+    ['Nunito Sans','Nunito Sans · amable'],['Lato','Lato · versátil'],['Source Sans 3','Source Sans 3 · lectura'],
+    ['Archivo','Archivo · editorial'],['IBM Plex Sans','IBM Plex Sans · técnica'],['Fira Sans','Fira Sans · funcional'],
+    ['Space Grotesk','Space Grotesk · moderna'],['Rubik','Rubik · contundente'],
+    ['Playfair Display','Playfair Display · editorial'],['Cormorant Garamond','Cormorant Garamond · elegante'],
+    ['DM Serif Display','DM Serif Display · display'],['Lora','Lora · literaria'],['Merriweather','Merriweather · lectura'],
+    ['Libre Baskerville','Libre Baskerville · clásica'],['Crimson Text','Crimson Text · tradicional'],
+    ['Bitter','Bitter · slab serif'],['Cinzel','Cinzel · monumental'],['Abril Fatface','Abril Fatface · titular'],
+    ['Oswald','Oswald · condensada'],['Barlow Condensed','Barlow Condensed · compacta'],
+    ['Bebas Neue','Bebas Neue · cartel'],['Anton','Anton · impacto'],['Special Elite','Special Elite · máquina'],
+    ['Georgia','Georgia · clásica'],['Times New Roman','Times New Roman · tradicional'],
     ['Arial','Arial · universal'],['Verdana','Verdana · legible'],['Courier New','Courier New · monoespaciada']
   ];
   function typographyControls(path, style) {
@@ -41,7 +49,9 @@
       select('textDecoration','Decoración', [['none','Ninguna'],['underline','Subrayado'],['line-through','Tachado']], style.textDecoration || 'none') +
       field(path + '.color','Color de letra',style.color || '#f8f9ff','color') +
       select('textAlign','Alineación', [['left','Izquierda'],['center','Centro'],['right','Derecha'],['justify','Justificada']], style.textAlign || 'left') +
+      select('textTransform','Mayúsculas', [['none','Original'],['uppercase','MAYÚSCULAS'],['lowercase','minúsculas'],['capitalize','Iniciales']], style.textTransform || 'none') +
       field(path + '.letterSpacing','Espaciado entre letras (px)',style.letterSpacing ?? 0,'number') +
+      field(path + '.wordSpacing','Espaciado entre palabras (px)',style.wordSpacing ?? 0,'number') +
       field(path + '.lineHeight','Altura de línea',style.lineHeight || 1.35,'number') +
       select('textShadow','Sombra', [['none','Sin sombra'],['soft','Suave'],['deep','Profunda'],['gold','Resplandor dorado']], style.textShadow || 'none') +
       '</div>';
@@ -135,13 +145,15 @@
     const italic = style.fontStyle === 'italic' ? 'italic' : 'normal';
     const decoration = ['none','underline','line-through'].includes(style.textDecoration) ? style.textDecoration : 'none';
     const align = ['left','center','right','justify'].includes(style.textAlign) ? style.textAlign : 'left';
+    const transform = ['none','uppercase','lowercase','capitalize'].includes(style.textTransform) ? style.textTransform : 'none';
     const spacing = Math.max(-2, Math.min(20, Number(style.letterSpacing) || 0));
+    const wordSpacing = Math.max(-4, Math.min(40, Number(style.wordSpacing) || 0));
     const lineHeight = Math.max(.8, Math.min(3, Number(style.lineHeight) || 1.35));
     const shadows = { none:'none', soft:'0 2px 8px rgba(0,0,0,.45)', deep:'0 5px 18px rgba(0,0,0,.7)', gold:'0 0 12px rgba(215,182,93,.65)' };
     const shadow = shadows[style.textShadow] || 'none';
     return 'font-family:' + '"' + font + '"' + ',sans-serif;font-size:' + size + 'px;color:' + color +
       ';font-weight:' + weight + ';font-style:' + italic + ';text-decoration:' + decoration + ';text-align:' + align +
-      ';letter-spacing:' + spacing + 'px;line-height:' + lineHeight + ';text-shadow:' + shadow;
+      ';text-transform:' + transform + ';letter-spacing:' + spacing + 'px;word-spacing:' + wordSpacing + 'px;line-height:' + lineHeight + ';text-shadow:' + shadow;
   }
   function previewMarkup(section) {
     const font = section.font === 'type' ? 'Special Elite' : section.font === 'serif' ? 'Georgia' : 'Work Sans';
