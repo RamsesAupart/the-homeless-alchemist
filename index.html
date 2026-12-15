@@ -7,7 +7,7 @@
 <meta name="description" content="Archetype-based board games for self-discovery. Unmask the game.">
 <meta name="theme-color" content="#b8860b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Work+Sans:wght@400;500&family=Rubik:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Serif+Display&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Special+Elite&family=Work+Sans:wght@400;500&family=Rubik:wght@800&display=swap" rel="stylesheet">
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
@@ -359,11 +359,18 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
                 var align=['left','center','right'].indexOf(layout.align)>=0?layout.align:'center';
                 var width=/^(100|90|75|50|33)%$/.test(layout.width||'')?layout.width:'100%';
                 var family=String(style.fontFamily||'Work Sans');
-                var fontMap={'Work Sans':'"Work Sans",system-ui,sans-serif','Special Elite':'"Special Elite","Courier New",monospace','Rubik':'"Rubik",Arial,sans-serif','Georgia':'Georgia,serif','Arial':'Arial,sans-serif','Verdana':'Verdana,sans-serif','Courier New':'"Courier New",monospace','Times New Roman':'"Times New Roman",serif'};
+                var fontMap={'Work Sans':'"Work Sans",system-ui,sans-serif','Special Elite':'"Special Elite","Courier New",monospace','Rubik':'"Rubik",Arial,sans-serif','Playfair Display':'"Playfair Display",Georgia,serif','Cormorant Garamond':'"Cormorant Garamond",Georgia,serif','Oswald':'"Oswald",Arial,sans-serif','Montserrat':'"Montserrat",Arial,sans-serif','DM Serif Display':'"DM Serif Display",Georgia,serif','Space Grotesk':'"Space Grotesk",Arial,sans-serif','Georgia':'Georgia,serif','Arial':'Arial,sans-serif','Verdana':'Verdana,sans-serif','Courier New':'"Courier New",monospace','Times New Roman':'"Times New Roman",serif'};
                 var node=document.createElement('div');
                 node.className='custom-site-element';
                 node.style.textAlign=align;node.style.width=width;node.style.fontFamily=fontMap[family]||fontMap['Work Sans'];
                 node.style.fontSize=Math.max(10,Math.min(100,Number(style.fontSize)||18))+'px';
+                node.style.fontWeight=['400','500','600','700','800'].indexOf(String(style.fontWeight))>=0?String(style.fontWeight):'400';
+                node.style.fontStyle=style.fontStyle==='italic'?'italic':'normal';
+                node.style.textDecoration=style.textDecoration==='underline'?'underline':'none';
+                node.style.letterSpacing=Math.max(-2,Math.min(20,Number(style.letterSpacing)||0))+'px';
+                node.style.lineHeight=Math.max(.8,Math.min(3,Number(style.lineHeight)||1.4));
+                var shadows=['none','0 2px 8px rgba(0,0,0,.45)','0 5px 18px rgba(0,0,0,.7)','0 0 12px rgba(215,182,93,.65)'];
+                node.style.textShadow=shadows.indexOf(style.textShadow)>=0?style.textShadow:'none';
                 node.style.color=/^#[0-9a-f]{6}$/i.test(style.color||'')?style.color:'inherit';
                 node.style.background=style.background==='transparent'?'transparent':(/^#[0-9a-f]{6}$/i.test(style.background||'')?style.background:'transparent');
                 node.style.transform='translate('+Math.max(-180,Math.min(180,Number(layout.offsetX)||0))+'px,'+Math.max(-180,Math.min(180,Number(layout.offsetY)||0))+'px)';
