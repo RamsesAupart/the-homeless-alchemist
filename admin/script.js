@@ -38,10 +38,10 @@ function renderCustomKeep(){render()}
 async function api(action,payload={}){const r=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
 async function upload(file,path){
  if(!file)return;
- const isImage=file.type.startsWith('image/'),isVideo=['video/mp4','video/webm'].includes(file.type);
- if(!isImage&&!isVideo){toast('Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4 o WebM.');return}
+ const isImage=file.type.startsWith('image/'),isVideo=['video/mp4','video/webm'].includes(file.type),isPdf=file.type==='application/pdf';
+ if(!isImage&&!isVideo&&!isPdf){toast('Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4, WebM o PDF.');return}
  if(file.size>3*1024*1024){toast('El archivo supera el límite de 3 MB.');return}
- toast(isVideo?'Preparando video…':'Preparando imagen…');
+ toast(isPdf?'Preparando PDF…':isVideo?'Preparando video…':'Preparando imagen…');
  try{
   let data,mimeType=file.type;
   if(isImage){
@@ -55,7 +55,7 @@ async function upload(file,path){
   }
   const result=await api('upload',{name:file.name.replace(/\.[^.]+$/,''),data,mimeType});
   if(path==='gallery')C.gallery=[...(C.gallery||[]),result.url];else set(path,result.url);
-  mark();render();toast((isVideo?'Video':'Imagen')+' subido a Vercel Blob. Pulsa Guardar para conservarlo.');
+  mark();render();toast((isPdf?'PDF':isVideo?'Video':'Imagen')+' subido a Vercel Blob. Pulsa Guardar para conservarlo.');
  }catch(e){toast(e.message)}
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){cur=Number(b.dataset.tab);render();if(cur===1)loadBlobs()}};
