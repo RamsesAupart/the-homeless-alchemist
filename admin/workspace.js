@@ -271,7 +271,7 @@
     win.style.left = g.x + '%';
     win.style.top = g.y + 'px';
     selectWindow(win);
-    syncPreview(index);
+    syncPreview(index, kind);
     mark(true);
     event.preventDefault();
   });
