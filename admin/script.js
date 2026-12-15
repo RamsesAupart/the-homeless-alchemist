@@ -1,4 +1,4 @@
-const S=[{t:'Secciones',c:'gold'},{t:'Galería',c:'red'},{t:'Contacto',c:'blue'}];
+const S=[{t:'Secciones',c:'gold'}];
 let C={},cur=0,token='',dirty=false,blobFiles=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
