@@ -132,25 +132,10 @@
   };
 
   renderContact = function () {
-    C.contactCanvas = C.contactCanvas && typeof C.contactCanvas === 'object' ? C.contactCanvas : {};
-    C.contactCanvas.blocks = Array.isArray(C.contactCanvas.blocks) ? C.contactCanvas.blocks : [];
-    const s = C.contactCanvas;
-    s.editorLayout = s.editorLayout || {};
-    s.blocks.forEach(function (_, j) { if (!s.editorLayout['block-' + j]) s.editorLayout['block-' + j] = { x: 2 + (j % 2) * 49, y: 310 + Math.floor(j / 2) * 150, w: 46, h: 130, z: 4 + j }; });
-    const windows = [
-      windowMarkup(s, 0, 'email', 'Correo de contacto', field('contact.email', 'Correo de contacto', get('contact.email') || ''), 'contact'),
-      windowMarkup(s, 0, 'displayEmail', 'Correo visible', field('contact.displayEmail', 'Correo visible', get('contact.displayEmail') || ''), 'contact'),
-      windowMarkup(s, 0, 'phone', 'Teléfono', field('contact.phone', 'Teléfono', get('contact.phone') || ''), 'contact')
-    ].join('') + s.blocks.map(function (block, j) {
-      const path = 'contactCanvas.blocks.' + j;
-      const body = block.type === 'image' ? media(path + '.image', block.image, 'Subir imagen') : block.type === 'video' ? field(path + '.url', 'Enlace de YouTube', block.url || '') : field(path + '.text', 'Contenido', block.text || '', 'textarea') + typographyControls(path + '.style', block.style || {});
-      return windowMarkup(s, 0, 'block-' + j, block.type === 'image' ? 'Imagen adicional' : block.type === 'video' ? 'Video adicional' : 'Texto adicional', body, 'contact');
-    }).join('');
-    return card('Datos de contacto', '<p style="color:var(--mut);margin:0">Conserva tus datos actuales y organiza su presentación desde este lienzo.</p><div class="editor-workspace" data-workspace="0" data-workspace-kind="contact">' + windows + '</div>' +
-      '<div class="workspace-toolbar" data-window-toolbar="0" data-toolbar-kind="contact"><span data-selection-label>Selecciona una ventana</span><button class="small" type="button" data-window-action="front">Traer al frente</button><button class="small" type="button" data-window-action="back">Enviar atrás</button><button class="small" type="button" data-window-action="lock">Bloquear</button><button class="small" type="button" data-window-action="left">Alinear izq.</button><button class="small" type="button" data-window-action="center">Centrar horiz.</button><button class="small" type="button" data-window-action="center-vertical">Centrar vert.</button><button class="small" type="button" data-window-action="right">Alinear der.</button><button class="small" type="button" data-window-action="duplicate">Duplicar</button><button class="small danger" type="button" data-window-action="delete">Eliminar</button></div>' +
-      '<div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="0" data-kind="contact">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="0" data-kind="contact">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="0" data-kind="contact">＋ Video</button></div>' +
-      '<div class="live-preview-shell"><div class="live-preview-toolbar"><strong>Vista previa en vivo</strong><span>Se actualiza mientras editas</span><div class="preview-modes"><button type="button" class="small on" data-preview-mode="desktop">Escritorio</button><button type="button" class="small" data-preview-mode="mobile">Móvil</button></div></div><div class="live-preview-stage" data-live-preview="0"><div class="public-preview" data-preview-content="0" data-preview-kind="contact"></div></div></div>' +
-      '<div class="add-top"><button class="add-button" id="addSectionContact" type="button">＋ Agregar sección</button></div>', 'Los campos de correo y teléfono siguen conectados a sus datos originales.');
+    if (window.AlchemistSectionEditors && typeof window.AlchemistSectionEditors.renderById === 'function') {
+      return '<div class="shared-section-canvas">' + window.AlchemistSectionEditors.renderById('contact') + '</div>';
+    }
+    return card('Datos de contacto', '<p style="color:var(--mut)">El editor compartido está cargando. Vuelve a abrir Contacto.</p>');
   };
 
   function safeText(value) {
