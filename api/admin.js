@@ -105,8 +105,8 @@ module.exports = async function handler(req, res) {
     if (action === 'upload') {
       const data = String(body.data || '');
       const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase();
-      const allowedTypes = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
-      if (!allowedTypes.includes(mimeType)) return res.status(415).json({ error: 'Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4 o WebM.' });
+      const allowedTypes = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','application/pdf'];
+      if (!allowedTypes.includes(mimeType)) return res.status(415).json({ error: 'Formato no compatible. Usa JPG, PNG, WebP, GIF, MP4, WebM o PDF.' });
       if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length > 4.2e6) {
         return res.status(400).json({ error: 'El archivo está vacío, no es válido o supera el tamaño permitido.' });
       }
@@ -120,7 +120,7 @@ module.exports = async function handler(req, res) {
       if (!bytes.length || bytes.length > 3 * 1024 * 1024) {
         return res.status(413).json({ error: 'El archivo supera el límite de 3 MB.' });
       }
-      const extension = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'})[mimeType];
+      const extension = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','application/pdf':'pdf'})[mimeType];
 
       const { put } = await import('@vercel/blob');
       const blob = await put(`admin/${Date.now()}-${name}.${extension}`, bytes, {
