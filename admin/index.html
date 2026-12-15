@@ -262,6 +262,16 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
  .section-editor-card .advanced-toolbar{grid-template-columns:1fr 1fr}
 }
 
+
+.section-editor-card .layer-panel{display:grid;gap:.28rem;margin-top:.45rem;padding-top:.65rem;border-top:1px solid rgba(112,145,199,.28)}
+.section-editor-card .layer-panel>strong{font-size:.78rem;color:#e8edf7;padding:0 .15rem .3rem}
+.section-editor-card .layer-row{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.5rem .45rem;border:1px solid transparent;border-radius:8px;background:rgba(24,43,76,.55);color:#dce5f4;font-size:.73rem;cursor:pointer}
+.section-editor-card .layer-row:hover,.section-editor-card .layer-row.is-selected{border-color:rgba(237,189,76,.65);background:rgba(50,63,89,.82)}
+.section-editor-card .layer-eye{flex:none;color:#e9c46a;font-size:.9rem;cursor:pointer}
+.section-editor-card .layer-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.section-editor-card .layer-grip{color:#8195b4}
+@media(max-width:1050px){.section-editor-card .layer-panel{grid-column:1/-1}}
+
 </style>
 </head>
 <body>
