@@ -135,6 +135,8 @@
     C.contactCanvas = C.contactCanvas && typeof C.contactCanvas === 'object' ? C.contactCanvas : {};
     C.contactCanvas.blocks = Array.isArray(C.contactCanvas.blocks) ? C.contactCanvas.blocks : [];
     const s = C.contactCanvas;
+    s.editorLayout = s.editorLayout || {};
+    s.blocks.forEach(function (_, j) { if (!s.editorLayout['block-' + j]) s.editorLayout['block-' + j] = { x: 2 + (j % 2) * 49, y: 310 + Math.floor(j / 2) * 150, w: 46, h: 130, z: 4 + j }; });
     const windows = [
       windowMarkup(s, 0, 'email', 'Correo de contacto', field('contact.email', 'Correo de contacto', get('contact.email') || ''), 'contact'),
       windowMarkup(s, 0, 'displayEmail', 'Correo visible', field('contact.displayEmail', 'Correo visible', get('contact.displayEmail') || ''), 'contact'),
@@ -212,7 +214,7 @@
     if (kind === 'contact') {
       const blocks = [];
       [['email','Correo de contacto',get('contact.email')],['displayEmail','Correo visible',get('contact.displayEmail')],['phone','Teléfono',get('contact.phone')]].forEach(function (item) { if (item[2]) { const g=geometry(section,item[0]); blocks.push('<div class="preview-block preview-text" data-preview-block="' + item[0] + '" style="left:'+g.x+'%;top:'+Math.max(0,g.y/1.5)+'px;width:'+g.w+'%;height:'+Math.max(70,g.h/1.5)+'px"><strong>' + item[1] + '</strong><p>' + safeText(item[2]) + '</p></div>'); } });
-      (section.blocks || []).forEach(function (block, i) { if (block.type === 'image' && block.image) blocks.push('<div class="preview-block preview-image" data-preview-block="block-' + i + '"><img src="' + safeText(block.image) + '" alt=""></div>'); else if (block.type === 'video' && videoId(block.url)) blocks.push('<div class="preview-block preview-video" data-preview-block="block-' + i + '"><div class="preview-video-frame">▶<small>Video adicional</small></div></div>'); else if (block.type === 'text' && block.text) blocks.push('<div class="preview-block preview-text" data-preview-block="block-' + i + '"><p style="' + typographyStyle(block.style,18,'#f2f2f2') + '">' + safeText(block.text) + '</p></div>'); });
+      (section.blocks || []).forEach(function (block, i) { const key='block-'+i,g=geometry(section,key),pos=' style="left:'+g.x+'%;top:'+Math.max(0,g.y/1.5)+'px;width:'+g.w+'%;height:'+Math.max(70,g.h/1.5)+'px"'; if (block.type === 'image' && block.image) blocks.push('<div class="preview-block preview-image" data-preview-block="'+key+'"'+pos+'><img src="' + safeText(block.image) + '" alt=""></div>'); else if (block.type === 'video' && videoId(block.url)) blocks.push('<div class="preview-block preview-video" data-preview-block="'+key+'"'+pos+'><div class="preview-video-frame">▶<small>Video adicional</small></div></div>'); else if (block.type === 'text' && block.text) blocks.push('<div class="preview-block preview-text" data-preview-block="'+key+'"'+pos+'><p style="' + typographyStyle(block.style,18,'#f2f2f2') + '">' + safeText(block.text) + '</p></div>'); });
       target.innerHTML = '<div class="public-preview-inner">' + blocks.join('') + '</div>';
     } else target.innerHTML = previewMarkup(section);
   }
@@ -224,6 +226,7 @@
   panel.addEventListener('change',function(event){
     const match=(event.target.dataset.path||'').match(/^customSections\.(\d+)\./);
     if(match) syncPreview(Number(match[1]));
+    if((event.target.dataset.path||'').indexOf('contact.')===0 || (event.target.dataset.path||'').indexOf('contactCanvas.')===0) syncPreview(0,'contact');
   });
   panel.addEventListener('click',function(event){
     const mode=event.target.closest('[data-preview-mode]'); if(!mode)return;
