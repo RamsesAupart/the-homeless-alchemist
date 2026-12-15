@@ -206,16 +206,16 @@
     }
   }
   panel.addEventListener('pointerdown', function (event) {
-    const handle = event.target.closest('[data-drag-handle], .resize-handle');
-    if (!handle) return;
-    const win = handle.closest('[data-float-window]');
+    const win = event.target.closest('[data-float-window]');
     if (!win) return;
+    const handle = event.target.closest('[data-drag-handle], .resize-handle');
     const canvas = win.closest('[data-workspace]');
     const sectionIndex = Number(win.dataset.section);
     const key = win.dataset.key;
     const section = C.customSections[sectionIndex];
     if (!section || !canvas) return;
     selectWindow(win);
+    if (!handle) return;
     const g = geometry(section, key);
     if (g.locked) { event.preventDefault(); event.stopPropagation(); return; }
     const rect = canvas.getBoundingClientRect();
@@ -324,7 +324,7 @@
         selected.style.left = g.x + '%'; selected.style.zIndex = String(g.z || 1);
         selected.classList.toggle('is-active', true);
       }
-      selectWindow(selected || action);
+      if (selected) selectWindow(selected);
       mark(true);
       return;
     }
