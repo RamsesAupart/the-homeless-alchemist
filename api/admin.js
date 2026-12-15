@@ -13,7 +13,9 @@ const r=await fetch(url,{method:"PUT",headers,body:JSON.stringify({message,conte
 if(!r.ok){const j=await r.json().catch(()=>({}));throw Error("GitHub no pudo guardar ("+r.status+"): "+(j.message||"error de escritura"))}
 }
 module.exports=async(req,res)=>{
+res.setHeader("Cache-Control","no-store, max-age=0");
 if(req.method!=="POST")return res.status(405).json({error:"Usa POST"});
+if(env.VERCEL_ENV!=="preview"||!branch||branch==="main")return res.status(403).json({error:"El administrador solo puede guardar cambios desde una vista previa de una rama de trabajo."});
 try{
 const b=typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{}),a=req.query.a;
 if(!env.ADMIN_PASSWORD||!env.GITHUB_TOKEN||!env.GITHUB_REPO)return res.status(500).json({error:"Faltan ADMIN_PASSWORD, GITHUB_TOKEN o GITHUB_REPO en Vercel."});
