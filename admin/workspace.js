@@ -34,12 +34,22 @@
     ];
 
     const custom = C.customSections.map((s, i) => {
-      const windows = [
+      const baseWindows = [
         windowMarkup(s, i, 'title', 'Título', field('customSections.' + i + '.title', 'Texto del título', s.title || '')),
         windowMarkup(s, i, 'text', 'Cuadro de texto', field('customSections.' + i + '.text', 'Contenido', s.text || '', 'textarea')),
         windowMarkup(s, i, 'image', 'Imagen', media('customSections.' + i + '.image', s.image, 'Subir imagen')),
         windowMarkup(s, i, 'video', 'Video', field('customSections.' + i + '.videoUrl', 'Enlace de YouTube', s.videoUrl || ''))
       ].join('');
+      s.blocks = Array.isArray(s.blocks) ? s.blocks : [];
+      const blockWindows = s.blocks.map((block, j) => {
+        const path = 'customSections.' + i + '.blocks.' + j;
+        const remove = '<button class="small danger" type="button" data-remove-block="' + i + '.' + j + '">Eliminar bloque</button>';
+        const body = block.type === 'image' ? media(path + '.image', block.image, 'Subir imagen') :
+          block.type === 'video' ? field(path + '.url', 'Enlace de YouTube', block.url || '') :
+          field(path + '.text', 'Contenido', block.text || '', 'textarea');
+        return windowMarkup(s, i, 'block-' + j, (block.type === 'image' ? 'Imagen adicional' : block.type === 'video' ? 'Video adicional' : 'Texto adicional'), remove + body);
+      }).join('');
+      const windows = baseWindows + blockWindows;
       return '<article class="section-card floating-section"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>Sección ' + (i + 1) + '</strong><small>Organiza los elementos arrastrando sus ventanas y ajustando las esquinas.</small></div>' +
         '<button class="small" data-move-section="' + i + '" data-direction="-1" type="button" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
         '<button class="small" data-move-section="' + i + '" data-direction="1" type="button" ' + (i === C.customSections.length - 1 ? 'disabled' : '') + '>↓</button>' +
@@ -109,14 +119,21 @@
   panel.addEventListener('pointercancel', finish);
 
   panel.addEventListener('click', function (event) {
+    const remove = event.target.closest('[data-remove-block]');
+    if (remove) {
+      const parts = remove.dataset.removeBlock.split('.').map(Number);
+      const section = C.customSections[parts[0]];
+      if (section && Array.isArray(section.blocks)) section.blocks.splice(parts[1], 1);
+      mark(true); render(); return;
+    }
     const add = event.target.closest('[data-add-block]');
     if (!add) return;
     const i = Number(add.dataset.index);
     const section = C.customSections[i];
     if (!section) return;
-    if (add.dataset.addBlock === 'text') section.text = (section.text ? section.text + '\n\n' : '') + 'Nuevo texto';
-    if (add.dataset.addBlock === 'image') section.image = section.image || '';
-    if (add.dataset.addBlock === 'video') section.videoUrl = section.videoUrl || '';
+    section.blocks = Array.isArray(section.blocks) ? section.blocks : [];
+    section.blocks.push(add.dataset.addBlock === 'image' ? { type: 'image', image: '' } :
+      add.dataset.addBlock === 'video' ? { type: 'video', url: '' } : { type: 'text', text: 'Nuevo texto' });
     mark(true);
     render();
   });
