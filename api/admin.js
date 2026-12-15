@@ -128,6 +128,23 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ url: blob.url, pathname: blob.pathname });
     }
 
+    if (action === 'list-blobs') {
+      if (!ENV.BLOB_READ_WRITE_TOKEN) return res.status(500).json({ error: 'Falta conectar Vercel Blob.' });
+      const { list } = await import('@vercel/blob');
+      const result = await list({ prefix: 'admin/', token: ENV.BLOB_READ_WRITE_TOKEN });
+      return res.status(200).json({ blobs: (result.blobs || []).map(item => ({ url: item.url, pathname: item.pathname, size: item.size, uploadedAt: item.uploadedAt })) });
+    }
+
+    if (action === 'delete') {
+      const url = String(body.url || '');
+      if (!url || !/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(url)) {
+        return res.status(400).json({ error: 'La dirección del archivo no es válida.' });
+      }
+      const { del } = await import('@vercel/blob');
+      await del(url, { token: ENV.BLOB_READ_WRITE_TOKEN });
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === 'list') {
       const root = await githubJson(contentsUrl('') + '?ref=' + encodeURIComponent(BRANCH));
       const files = root.filter(item => item.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name)).map(item => item.name);
