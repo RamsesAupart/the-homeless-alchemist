@@ -165,7 +165,10 @@
     if (g.locked) { event.preventDefault(); event.stopPropagation(); return; }
     const rect = canvas.getBoundingClientRect();
     active = { win, canvas, section, key, rect, startX: event.clientX, startY: event.clientY, startW: win.offsetWidth, startH: win.offsetHeight, startG: g, resize: handle.classList.contains('resize-handle') };
-    win.style.zIndex = String(Math.max(10, Number(g.z) || 1));
+    g.z = Math.max(10, Number(g.z) || 1);
+    section.editorLayout = section.editorLayout || {};
+    section.editorLayout[key] = g;
+    win.style.zIndex = String(g.z);
     try { handle.setPointerCapture(event.pointerId); } catch (_) {}
     event.preventDefault();
     event.stopPropagation();
@@ -214,8 +217,9 @@
       const g = geometry(section, key);
       const windows = Array.from(panel.querySelectorAll('[data-float-window][data-section="' + index + '"]'));
       const maxZ = windows.reduce(function (max, item) { return Math.max(max, Number(item.style.zIndex) || 1); }, 1);
+      const minZ = windows.reduce(function (min, item) { return Math.min(min, Number(item.style.zIndex) || 1); }, 1);
       if (action.dataset.windowAction === 'front') g.z = maxZ + 1;
-      else if (action.dataset.windowAction === 'back') g.z = 1;
+      else if (action.dataset.windowAction === 'back') g.z = minZ - 1;
       else if (action.dataset.windowAction === 'lock') g.locked = !g.locked;
       else if (action.dataset.windowAction === 'left') g.x = 2;
       else if (action.dataset.windowAction === 'center') g.x = Math.max(0, (100 - g.w) / 2);
@@ -236,7 +240,21 @@
           mark(true); render(); return;
         }
       } else if (action.dataset.windowAction === 'delete') {
-        if (key.indexOf('block-') === 0) section.blocks.splice(Number(key.slice(6)), 1);
+        if (key.indexOf('block-') === 0) {
+          const removedIndex = Number(key.slice(6));
+          section.blocks.splice(removedIndex, 1);
+          const oldLayout = section.editorLayout || {};
+          const nextLayout = {};
+          Object.keys(oldLayout).forEach(function (layoutKey) {
+            if (layoutKey.indexOf('block-') !== 0) nextLayout[layoutKey] = oldLayout[layoutKey];
+            else {
+              const layoutIndex = Number(layoutKey.slice(6));
+              if (layoutIndex < removedIndex) nextLayout[layoutKey] = oldLayout[layoutKey];
+              else if (layoutIndex > removedIndex) nextLayout['block-' + (layoutIndex - 1)] = oldLayout[layoutKey];
+            }
+          });
+          section.editorLayout = nextLayout;
+        }
         else if (key === 'title') section.title = '';
         else if (key === 'text') section.text = '';
         else if (key === 'image') section.image = '';
