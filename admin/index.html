@@ -13,7 +13,9 @@
 [hidden]{display:none!important}button,input,textarea,select{font:inherit}button{cursor:pointer}
 .logo{font-size:clamp(1.5rem,5vw,2.4rem);font-weight:850;letter-spacing:-.06em;color:#f5f4ff}.logo i{font-style:normal;color:var(--gold)}
 #login{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;text-align:center}#login h1{color:var(--gold);font-weight:500}
-.box{width:min(100%,24rem);display:grid;gap:.8rem}input,textarea,select{width:100%;background:#0e0a32;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem}textarea{min-height:100px;resize:vertical}
+.box{width:min(100%,24rem);display:grid;gap:.8rem}
+/* Control de contraseña integrado al mismo campo del login */
+.password-wrap{position:relative;width:100%}.password-wrap input{display:block;width:100%;padding-right:3.4rem}.password-toggle{position:absolute;right:.45rem;top:50%;transform:translateY(-50%);width:2.45rem;height:2.45rem;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);z-index:1}.password-toggle:hover,.password-toggle:focus-visible{background:#ffffff12;color:var(--gold)}.password-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:1px}.password-toggle svg{display:block;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}input,textarea,select{width:100%;background:#0e0a32;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem}textarea{min-height:100px;resize:vertical}
 .btn{border:1px solid transparent;border-radius:18px;padding:.85rem 1.4rem;background:var(--gold);color:#15102e;font-weight:650}.btn.ghost{background:transparent;border-color:#4a3c8c;color:white}
 header{position:sticky;top:0;z-index:5;background:rgba(8,8,36,.94);border-bottom:1px solid #392d78;backdrop-filter:blur(12px)}
 header .in{max-width:900px;margin:auto;padding:.65rem 1rem;display:flex;align-items:center;gap:1rem}header .sp{flex:1}
