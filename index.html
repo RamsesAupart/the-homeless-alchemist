@@ -309,7 +309,9 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         var welcomeHead=document.querySelectorAll('#welcome .two h3');
         var welcomeText=document.querySelectorAll('#welcome .two p');
         if(data.welcome){if(welcomeHead[0])welcomeHead[0].textContent=data.welcome.h1||welcomeHead[0].textContent;if(welcomeHead[1])welcomeHead[1].textContent=data.welcome.h2||welcomeHead[1].textContent;if(welcomeText[0])welcomeText[0].textContent=data.welcome.t1||welcomeText[0].textContent;if(welcomeText[1])welcomeText[1].textContent=data.welcome.t2||welcomeText[1].textContent}
-        if(data.videoId){var frame=$('vid');if(frame){frame.dataset.src='https://www.youtube.com/embed/'+data.videoId;frame.removeAttribute('src')}}
+        var configuredVideo=data.videoId||'';
+        if(data.videoUrl){try{var parsedVideo=new URL(data.videoUrl);if(parsedVideo.hostname==='youtu.be')configuredVideo=parsedVideo.pathname.slice(1);else if(parsedVideo.hostname.endsWith('youtube.com'))configuredVideo=parsedVideo.searchParams.get('v')||((parsedVideo.pathname.match(/\\/embed\\/([^/]+)/)||[])[1]||configuredVideo)}catch(e){}}
+        if(configuredVideo){var frame=$('vid');if(frame){frame.dataset.src='https://www.youtube.com/embed/'+configuredVideo;frame.removeAttribute('src')}}
         if(Array.isArray(data.events)){var eventNodes=document.querySelectorAll('#events .ev');data.events.forEach(function(item,i){var node=eventNodes[i];if(!node)return;var img=node.querySelector('img'),h=node.querySelector('h3'),p=node.querySelector('p');if(img&&item.img)img.src=item.img;if(h&&item.title)h.textContent=item.title;if(p&&item.sub)p.textContent=item.sub})}
         if(Array.isArray(data.identity)){var identityNodes=document.querySelectorAll('#identity .ev');data.identity.forEach(function(item,i){var node=identityNodes[i];if(!node)return;var img=node.querySelector('img'),h=node.querySelector('h3'),p=node.querySelector('p');if(img&&item.img)img.src=item.img;if(h&&item.title)h.textContent=item.title;if(p&&item.sub)p.textContent=item.sub})}
         text('#subscribe h2',data.subscribe&&data.subscribe.title);
