@@ -94,6 +94,12 @@
     const currentTitle=esc(state.title||definition.name);
     return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button><button class="small" data-advanced-action="restore">Mostrar ventanas cerradas</button></div>'+(Number.isInteger(definition.customIndex)?'<p class="custom-section-note">Esta sección conserva su estructura pública actual: título, texto, imagen y un enlace de YouTube.</p>':'<div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button><button class="add-button" data-advanced-add="pdf" data-id="'+id+'">＋ PDF</button></div>')+'<div class="advanced-preview"><div class="live-preview-toolbar"><strong>Vista previa de '+definition.name+'</strong><div class="preview-modes"><button type="button" class="small on" data-advanced-mode="desktop">Escritorio</button><button type="button" class="small" data-advanced-mode="mobile">Móvil</button></div></div><div class="advanced-preview-stage" data-advanced-stage>'+preview(id,state,definition)+'</div></div></div></article>';
   }
+
+  window.AlchemistSectionEditors = window.AlchemistSectionEditors || {};
+  window.AlchemistSectionEditors.renderById = id => {
+    const definition = keys.find(item => item.id === id);
+    return definition ? editorCard(definition) : '';
+  };
   const previous = renderSections;
   renderSections = function(){
     C.customSections=Array.isArray(C.customSections)?C.customSections:[];
