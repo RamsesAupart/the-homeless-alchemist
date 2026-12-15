@@ -73,8 +73,11 @@
     ];
 
     const custom = C.customSections.map((s, i) => {
-      s.titleStyle = s.titleStyle || {};
-      s.textStyle = s.textStyle || {};
+      const sectionFont = s.font === 'type' ? 'Special Elite' : s.font === 'serif' ? 'Georgia' : 'Work Sans';
+      const sectionSize = Math.max(10, Math.min(72, Number(s.fontSize) || 18));
+      const sectionColor = /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color : '#f2f2f2';
+      s.titleStyle = Object.assign({ fontFamily: sectionFont, fontSize: Math.max(16, sectionSize * 1.5), color: sectionColor, fontWeight: '400', textAlign: s.align || 'left', lineHeight: 1.15 }, s.titleStyle || {});
+      s.textStyle = Object.assign({ fontFamily: sectionFont, fontSize: sectionSize, color: sectionColor, fontWeight: s.bold ? '700' : '400', fontStyle: s.italic ? 'italic' : 'normal', textDecoration: s.underline ? 'underline' : 'none', textAlign: s.align || 'left', lineHeight: 1.5 }, s.textStyle || {});
       const baseWindows = [
         windowMarkup(s, i, 'title', 'Título', field('customSections.' + i + '.title', 'Texto del título', s.title || '') + typographyControls('customSections.' + i + '.titleStyle', s.titleStyle)),
         windowMarkup(s, i, 'text', 'Cuadro de texto', field('customSections.' + i + '.text', 'Contenido', s.text || '', 'textarea') + typographyControls('customSections.' + i + '.textStyle', s.textStyle)),
@@ -84,7 +87,7 @@
       s.blocks = Array.isArray(s.blocks) ? s.blocks : [];
       const blockWindows = s.blocks.map((block, j) => {
         const path = 'customSections.' + i + '.blocks.' + j;
-        block.style = block.style || {};
+        block.style = Object.assign({ fontFamily: sectionFont, fontSize: sectionSize, color: sectionColor, textAlign: s.align || 'left', lineHeight: 1.5 }, block.style || {});
         const remove = '<button class="small danger" type="button" data-remove-block="' + i + '.' + j + '">Eliminar bloque</button>';
         const body = block.type === 'image' ? media(path + '.image', block.image, 'Subir imagen') :
           block.type === 'video' ? field(path + '.url', 'Enlace de YouTube', block.url || '') :
