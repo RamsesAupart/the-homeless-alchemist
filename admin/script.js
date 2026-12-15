@@ -12,7 +12,7 @@ const S=[
  {t:'Galería',c:'red',f:[0,1,2,3,4,5,6,7].flatMap(i=>[['','Imagen '+(i+1),'h'],['gallery.'+i,'Foto','img']])},
  {t:'Contacto',c:'blue',f:[['contact.email','Correo de contacto'],['contact.displayEmail','Correo visible en la página'],['contact.phone','Teléfono']]}
 ];
-let C={},cur=0,token='',demo=false,dirty=false;
+let C={},cur=0,token='',dirty=false;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const get=p=>p.split('.').reduce((a,k)=>a==null?a:a[k],C);
@@ -71,7 +71,6 @@ $('panel').onchange=async e=>{
     const im=await createImageBitmap(f),k=Math.min(1,1400/im.width),c=document.createElement('canvas');
     c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const url=c.toDataURL('image/jpeg',.82);
-    if(demo){const target=$('panel').querySelector('[data-up="'+p+'"]');if(target)target.closest('.im').querySelector('.pv').style.backgroundImage='url('+url+')';toast('Demostración: la foto no se subió');return}
     const r=await api('upload',{name:f.name.replace(/\.[^.]+$/,''),data:url.split(',')[1]});
     set(p,r.path);mark(true);render();toast('Foto lista. Pulsa Guardar.');
   }catch(x){toast(x.message||'No se pudo subir')}
@@ -98,12 +97,11 @@ async function login(){
     if(!r.ok)return toast(j.error||'Contraseña incorrecta');
     token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}
     $('pw').value='';enter();
-  }catch(e){demo=true;enter();toast('Modo demostración: aún no hay servidor conectado')}
+  }catch(e){toast(e.message||'No se pudo conectar con el servidor. Intenta nuevamente.')}
 }
 $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key=='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
 $('save').onclick=async()=>{
-  if(demo)return toast('Demostración: no se guardó nada');
   toast('Guardando…');
   try{await api('save',{content:C});mark(false);toast('Guardado. Tu página se actualiza en 1 o 2 minutos.')}catch(e){toast(e.message)}
 };
