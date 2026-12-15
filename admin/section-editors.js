@@ -18,6 +18,7 @@
     const state = C.sectionEditors[id] = C.sectionEditors[id] && typeof C.sectionEditors[id] === 'object' ? C.sectionEditors[id] : {};
     state.blocks = Array.isArray(state.blocks) ? state.blocks : [];
     state.layout = state.layout && typeof state.layout === 'object' ? state.layout : {};
+    state.closed = state.closed && typeof state.closed === 'object' ? state.closed : {};
     if (state.title == null) state.title = read(keys.find(x=>x.id===id).title) || keys.find(x=>x.id===id).name;
     return state;
   };
@@ -30,7 +31,7 @@
   const titleField = (id,state) => '<label>Nombre o título de esta sección<input data-editor-title="'+id+'" value="'+esc(state.title)+'"></label>';
   const windowHtml = (id,state,key,title,body) => {
     const g=geom(state,key);
-    return '<div class="float-window advanced-float" data-advanced-window data-editor-id="'+id+'" data-editor-key="'+key+'" style="left:'+g.x+'%;top:'+g.y+'px;width:'+g.w+'%;height:'+g.h+'px;z-index:'+(g.z||1)+'"><div class="float-head" data-advanced-drag tabindex="0" role="button" aria-label="Mover '+esc(title)+'"><strong>'+esc(title)+'</strong><span class="float-hint">Arrastrar</span></div><div class="float-content">'+body+'</div><button class="resize-handle" data-advanced-resize type="button" aria-label="Redimensionar ventana"></button></div>';
+    return '<div class="float-window advanced-float" data-advanced-window data-editor-id="'+id+'" data-editor-key="'+key+'" style="left:'+g.x+'%;top:'+g.y+'px;width:'+g.w+'%;height:'+g.h+'px;z-index:'+(g.z||1)+';display:'+(state.closed[key]?'none':'flex')+'"><div class="float-head" data-advanced-drag tabindex="0" role="button" aria-label="Mover '+esc(title)+'"><strong>'+esc(title)+'</strong><span class="float-hint">Arrastrar</span><button type="button" class="small" data-advanced-close aria-label="Cerrar ventana" title="Cerrar ventana">×</button></div><div class="float-content">'+body+'</div><button class="resize-handle" data-advanced-resize type="button" aria-label="Redimensionar ventana"></button></div>';
   };
   const blockBody = (id,block,index) => {
     const base='sectionEditors.'+id+'.blocks.'+index;
@@ -66,7 +67,7 @@
     let windows=windowHtml(id,state,'content','Contenido y título',contentBody);
     windows+=state.blocks.map((block,i)=>windowHtml(id,state,'block-'+i,block.type==='image'?'Imagen '+(i+1):block.type==='video'?'Video '+(i+1):'Texto '+(i+1),blockBody(id,block,i))).join('');
     const currentTitle=esc(state.title||definition.name);
-    return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button></div><div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button></div><div class="advanced-preview"><div class="live-preview-toolbar"><strong>Vista previa de '+definition.name+'</strong><div class="preview-modes"><button type="button" class="small on" data-advanced-mode="desktop">Escritorio</button><button type="button" class="small" data-advanced-mode="mobile">Móvil</button></div></div><div class="advanced-preview-stage" data-advanced-stage>'+preview(id,state,definition)+'</div></div></div></article>';
+    return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button><button class="small" data-advanced-action="restore">Mostrar ventanas cerradas</button></div><div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button></div><div class="advanced-preview"><div class="live-preview-toolbar"><strong>Vista previa de '+definition.name+'</strong><div class="preview-modes"><button type="button" class="small on" data-advanced-mode="desktop">Escritorio</button><button type="button" class="small" data-advanced-mode="mobile">Móvil</button></div></div><div class="advanced-preview-stage" data-advanced-stage>'+preview(id,state,definition)+'</div></div></div></article>';
   }
   const previous = renderSections;
   renderSections = function(){
@@ -106,6 +107,7 @@
   });
   let drag=null,selected={};
   panel.addEventListener('pointerdown',event=>{
+    if(event.target.closest('[data-advanced-close]'))return;
     const win=event.target.closest('[data-advanced-window]');if(!win)return;
     const id=win.dataset.editorId,key=win.dataset.editorKey,state=ensure(id),g=geom(state,key);
     selected[id]=key;
@@ -128,6 +130,8 @@
   const finish=()=>{if(drag){mark(true);drag=null}};
   panel.addEventListener('pointerup',finish);panel.addEventListener('pointercancel',finish);
   panel.addEventListener('click',event=>{
+    const close=event.target.closest('[data-advanced-close]');
+    if(close){const win=close.closest('[data-advanced-window]'),state=ensure(win.dataset.editorId);state.closed[win.dataset.editorKey]=true;mark(true);render();return;}
     const galleryRemove=event.target.closest('[data-advanced-gallery-remove]');
     if(galleryRemove){if(Array.isArray(C.gallery)){C.gallery.splice(Number(galleryRemove.dataset.advancedGalleryRemove),1);mark(true);render();}return;}
     const add=event.target.closest('[data-advanced-add]');
@@ -137,6 +141,7 @@
     const action=event.target.closest('[data-advanced-action]');if(!action)return;
     const card=action.closest('[data-independent-editor]'),id=card.dataset.independentEditor,key=selected[id];if(!key)return;
     const state=ensure(id),g=geom(state,key),win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]');
+    if(action.dataset.advancedAction==='restore'){state.closed={};mark(true);render();return;}
     if(action.dataset.advancedAction==='front')g.z=100+(Number(g.z)||1);
     if(action.dataset.advancedAction==='lock')g.locked=!g.locked;
     if(action.dataset.advancedAction==='duplicate'&&key.startsWith('block-')){const i=Number(key.slice(6)),copy=JSON.parse(JSON.stringify(state.blocks[i]));state.blocks.push(copy);state.layout['block-'+(state.blocks.length-1)]=Object.assign({},g,{x:Math.min(75,g.x+4),y:g.y+24,z:(g.z||1)+1,locked:false});mark(true);render();return;}
