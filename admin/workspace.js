@@ -60,7 +60,7 @@
   function windowMarkup(section, index, key, title, body) {
     const g = geometry(section, key);
     return '<div class="float-window" data-float-window data-section="' + index + '" data-key="' + key + '" style="left:' + g.x + '%;top:' + g.y + 'px;width:' + g.w + '%;height:' + g.h + 'px;z-index:' + (g.z || 1) + '">' +
-      '<div class="float-head" data-drag-handle><strong>' + title + '</strong><span class="float-hint">Mover</span></div>' +
+      '<div class="float-head" data-drag-handle tabindex="0" role="button" aria-label="Mover ventana: ' + title + '. Usa las flechas para moverla y Mayúsculas más flecha para movimientos mayores."><strong>' + title + '</strong><span class="float-hint">Mover · Flechas del teclado</span></div>' +
       '<div class="float-content">' + body + '</div><button class="resize-handle" type="button" aria-label="Cambiar tamaño"></button></div>';
   }
 
@@ -117,7 +117,7 @@
         field('customSections.' + i + '.color', 'Color del texto', s.color || '#f2f2f2', 'color') +
         field('customSections.' + i + '.background', 'Color de fondo', s.background || '#262626', 'color') +
         '</div><div class="editor-workspace" data-workspace="' + i + '">' + windows + '</div>' +
-        '<div class="workspace-toolbar" data-window-toolbar="' + i + '"><span data-selection-label>Selecciona una ventana</span><button class="small" type="button" data-window-action="front">Traer al frente</button><button class="small" type="button" data-window-action="back">Enviar atrás</button><button class="small" type="button" data-window-action="lock">Bloquear</button><button class="small" type="button" data-window-action="left">Alinear izq.</button><button class="small" type="button" data-window-action="center">Centrar</button><button class="small" type="button" data-window-action="right">Alinear der.</button><button class="small" type="button" data-window-action="duplicate">Duplicar</button><button class="small danger" type="button" data-window-action="delete">Eliminar</button></div><div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="' + i + '">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="' + i + '">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="' + i + '">＋ Video</button></div>' +
+        '<div class="workspace-toolbar" data-window-toolbar="' + i + '"><span data-selection-label>Selecciona una ventana</span><button class="small" type="button" data-window-action="front">Traer al frente</button><button class="small" type="button" data-window-action="back">Enviar atrás</button><button class="small" type="button" data-window-action="lock">Bloquear</button><button class="small" type="button" data-window-action="left">Alinear izq.</button><button class="small" type="button" data-window-action="center">Centrar horiz.</button><button class="small" type="button" data-window-action="center-vertical">Centrar vert.</button><button class="small" type="button" data-window-action="right">Alinear der.</button><button class="small" type="button" data-window-action="duplicate">Duplicar</button><button class="small danger" type="button" data-window-action="delete">Eliminar</button></div><div class="workspace-actions"><button class="add-button" type="button" data-add-block="text" data-index="' + i + '">＋ Cuadro de texto</button><button class="add-button" type="button" data-add-block="image" data-index="' + i + '">＋ Imagen</button><button class="add-button" type="button" data-add-block="video" data-index="' + i + '">＋ Video</button></div>' +
         '<div class="live-preview-shell"><div class="live-preview-toolbar"><strong>Vista previa en vivo</strong><span>Se actualiza mientras editas</span><div class="preview-modes"><button type="button" class="small on" data-preview-mode="desktop">Escritorio</button><button type="button" class="small" data-preview-mode="mobile">Móvil</button></div></div><div class="live-preview-stage" data-live-preview="' + i + '"><div class="public-preview" data-preview-content="' + i + '"></div></div></div>' +
         '<div class="settings-grid"><label><input type="checkbox" data-path="customSections.' + i + '.bold" ' + (s.bold ? 'checked' : '') + '> Negrita</label><label><input type="checkbox" data-path="customSections.' + i + '.italic" ' + (s.italic ? 'checked' : '') + '> Cursiva</label><label><input type="checkbox" data-path="customSections.' + i + '.underline" ' + (s.underline ? 'checked' : '') + '> Subrayado</label></div></div></article>';
     }).join('');
@@ -217,6 +217,31 @@
       if (lock) lock.textContent = locked ? 'Desbloquear' : 'Bloquear';
     }
   }
+  panel.addEventListener('keydown', function (event) {
+    const handle = event.target.closest('[data-drag-handle]');
+    if (!handle || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) return;
+    const win = handle.closest('[data-float-window]');
+    if (!win) return;
+    const index = Number(win.dataset.section);
+    const section = C.customSections[index];
+    if (!section) return;
+    const g = geometry(section, win.dataset.key);
+    if (g.locked) return;
+    const step = event.shiftKey ? 10 : 1;
+    if (event.key === 'ArrowLeft') g.x = Math.max(0, g.x - step / Math.max(1, panel.querySelector('[data-workspace="' + index + '"]').clientWidth) * 100);
+    if (event.key === 'ArrowRight') g.x = Math.min(98 - g.w, g.x + step / Math.max(1, panel.querySelector('[data-workspace="' + index + '"]').clientWidth) * 100);
+    if (event.key === 'ArrowUp') g.y = Math.max(0, g.y - step);
+    if (event.key === 'ArrowDown') g.y = Math.min(2400, g.y + step);
+    section.editorLayout = section.editorLayout || {};
+    section.editorLayout[win.dataset.key] = g;
+    win.style.left = g.x + '%';
+    win.style.top = g.y + 'px';
+    selectWindow(win);
+    syncPreview(index);
+    mark(true);
+    event.preventDefault();
+  });
+
   panel.addEventListener('pointerdown', function (event) {
     const win = event.target.closest('[data-float-window]');
     if (!win) return;
@@ -290,6 +315,7 @@
       else if (action.dataset.windowAction === 'lock') g.locked = !g.locked;
       else if (action.dataset.windowAction === 'left') g.x = 2;
       else if (action.dataset.windowAction === 'center') g.x = Math.max(0, (100 - g.w) / 2);
+      else if (action.dataset.windowAction === 'center-vertical') g.y = Math.max(0, (Math.max(690, Number(section.editorCanvasHeight) || 690) - g.h) / 2);
       else if (action.dataset.windowAction === 'right') g.x = Math.max(0, 98 - g.w);
       else if (action.dataset.windowAction === 'duplicate') {
         let copy;
@@ -333,7 +359,7 @@
       section.editorLayout[key] = g;
       const selected = panel.querySelector('[data-float-window][data-section="' + index + '"][data-key="' + key + '"]');
       if (selected) {
-        selected.style.left = g.x + '%'; selected.style.zIndex = String(g.z || 1);
+        selected.style.left = g.x + '%'; selected.style.top = g.y + 'px'; selected.style.width = g.w + '%'; selected.style.height = g.h + 'px'; selected.style.zIndex = String(g.z || 1);
         selected.classList.toggle('is-active', true);
       }
       if (selected) selectWindow(selected);
