@@ -1,0 +1,142 @@
+/* Editores independientes para todas las secciones del sitio.
+   Conservan el contenido heredado y guardan su propio lienzo en C.sectionEditors. */
+(function () {
+  if (typeof C === 'undefined' || typeof renderSections !== 'function') return;
+  const keys = [
+    {id:'home',name:'Inicio',title:'hero.title',fields:[['hero.l1','Frase principal','text'],['hero.l2','Frase secundaria','text'],['promo','Banner superior','text']]},
+    {id:'welcome',name:'Bienvenida',title:'welcome.title',fields:[['welcome.h1','Subtítulo','text'],['welcome.t1','Contenido','textarea'],['welcome.h2','Segundo subtítulo','text'],['welcome.t2','Segundo contenido','textarea']]},
+    {id:'video',name:'Video',title:'sectionTitles.video',fields:[['videoId','ID de YouTube','text'],['videoUrl','Enlace de YouTube','text']]},
+    {id:'events',name:'Eventos',title:'sectionTitles.events',fields:[]},
+    {id:'collection',name:'Colección',title:'sectionTitles.collection',fields:[]},
+    {id:'contact',name:'Contactos',title:'sectionTitles.contact',fields:[['contact.email','Correo de contacto','text'],['contact.displayEmail','Correo visible','text'],['contact.phone','Teléfono','text']]},
+    {id:'gallery',name:'Galería',title:'sectionTitles.gallery',fields:[]}
+  ];
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const read = path => path.split('.').reduce((obj,key)=>obj == null ? undefined : obj[key], C);
+  const ensure = id => {
+    C.sectionEditors = C.sectionEditors && typeof C.sectionEditors === 'object' ? C.sectionEditors : {};
+    const state = C.sectionEditors[id] = C.sectionEditors[id] && typeof C.sectionEditors[id] === 'object' ? C.sectionEditors[id] : {};
+    state.blocks = Array.isArray(state.blocks) ? state.blocks : [];
+    state.layout = state.layout && typeof state.layout === 'object' ? state.layout : {};
+    if (state.title == null) state.title = read(keys.find(x=>x.id===id).title) || keys.find(x=>x.id===id).name;
+    return state;
+  };
+  const defaults = {content:{x:2,y:14,w:46,h:260,z:1},title:{x:51,y:14,w:46,h:120,z:2}};
+  const geom = (state,key) => Object.assign({},defaults[key] || {x:2,y:300,w:46,h:160,z:3},state.layout[key] || {});
+  const pathField = (path,label,type) => {
+    const value = read(path);
+    return '<label>'+esc(label)+(type==='textarea'?'<textarea data-path="'+path+'">'+esc(value)+'</textarea>':'<input data-path="'+path+'" type="text" value="'+esc(value)+'">')+'</label>';
+  };
+  const titleField = (id,state) => '<label>Nombre o título de esta sección<input data-editor-title="'+id+'" value="'+esc(state.title)+'"></label>';
+  const windowHtml = (id,state,key,title,body) => {
+    const g=geom(state,key);
+    return '<div class="float-window advanced-float" data-advanced-window data-editor-id="'+id+'" data-editor-key="'+key+'" style="left:'+g.x+'%;top:'+g.y+'px;width:'+g.w+'%;height:'+g.h+'px;z-index:'+(g.z||1)+'"><div class="float-head" data-advanced-drag tabindex="0" role="button" aria-label="Mover '+esc(title)+'"><strong>'+esc(title)+'</strong><span class="float-hint">Arrastrar</span></div><div class="float-content">'+body+'</div><button class="resize-handle" data-advanced-resize type="button" aria-label="Redimensionar ventana"></button></div>';
+  };
+  const blockBody = (id,block,index) => {
+    const base='sectionEditors.'+id+'.blocks.'+index;
+    if(block.type==='image') return '<label class="upload-button">▧ Subir imagen<input type="file" accept="image/*" data-upload="'+base+'.image" hidden></label>'+(block.image?'<div class="preview" style="background-image:url(&quot;'+esc(block.image)+'&quot;)"></div>':'');
+    if(block.type==='video') return '<label>Enlace de video<input data-path="'+base+'.url" value="'+esc(block.url||'')+'" placeholder="Enlace de YouTube"></label>';
+    return '<label>Texto<textarea data-path="'+base+'.text">'+esc(block.text||'')+'</textarea></label>'+typography(base+'.style',block.style||{});
+  };
+  function typography(path,style){
+    return '<div class="type-tools"><strong>Formato del texto</strong><label>Tipografía<select data-path="'+path+'.fontFamily">'+['Work Sans','Manrope','Montserrat','Poppins','Playfair Display','Cormorant Garamond','Lora','Cinzel','Oswald','Special Elite','Georgia','Arial'].map(f=>'<option '+((style.fontFamily||'Work Sans')===f?'selected':'')+'>'+f+'</option>').join('')+'</select></label><label>Tamaño<input type="number" min="8" max="100" data-path="'+path+'.fontSize" value="'+esc(style.fontSize||22)+'"></label><label>Color<input type="color" data-path="'+path+'.color" value="'+esc(style.color||'#f7f5ff')+'"></label><label>Alineación<select data-path="'+path+'.textAlign">'+['left','center','right','justify'].map(a=>'<option value="'+a+'" '+((style.textAlign||'left')===a?'selected':'')+'>'+a+'</option>').join('')+'</select></label></div>';
+  }
+  function preview(id,state,definition){
+    const nodes=[];
+    const title=esc(state.title||'');
+    const titleGeom=geom(state,'title');
+    nodes.push('<div class="advanced-preview-block" style="left:'+titleGeom.x+'%;top:'+titleGeom.y/2+'px;width:'+titleGeom.w+'%;height:'+Math.max(60,titleGeom.h/2)+'px"><h2>'+title+'</h2></div>');
+    definition.fields.forEach(([path,label,type])=>{
+      const value=read(path);
+      if(value){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*34)+'px;width:'+g.w+'%;height:50px"><p>'+esc(value)+'</p></div>');}
+    });
+    state.blocks.forEach((b,i)=>{
+      const g=geom(state,'block-'+i);
+      const content=b.type==='image'&&b.image?'<img src="'+esc(b.image)+'" alt="">':b.type==='video'&&b.url?'<p>▶ Video</p>':'<p>'+esc(b.text||'')+'</p>';
+      nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+g.y/2+'px;width:'+g.w+'%;height:'+Math.max(60,g.h/2)+'px">'+content+'</div>');
+    });
+    return '<div class="advanced-preview-content">'+nodes.join('')+'</div>';
+  }
+  function editorCard(definition){
+    const id=definition.id,state=ensure(id);
+    const contentBody=titleField(id,state)+definition.fields.map(f=>pathField(f[0],f[1],f[2])).join('')+(id==='events'?'<p>Los eventos existentes se conservan. Puedes sumar contenido visual sin reemplazarlos.</p>':'')+(id==='collection'?'<p>Los elementos actuales de la colección se conservan. Puedes añadir contenido visual sin reemplazarlos.</p>':'')+(id==='gallery'?'<p>Las imágenes de la biblioteca actual se conservan. También puedes añadir elementos de imagen o video a esta sección.</p>':'');
+    let windows=windowHtml(id,state,'content','Contenido y título',contentBody);
+    windows+=state.blocks.map((block,i)=>windowHtml(id,state,'block-'+i,block.type==='image'?'Imagen '+(i+1):block.type==='video'?'Video '+(i+1):'Texto '+(i+1),blockBody(id,block,i))).join('');
+    const currentTitle=esc(state.title||definition.name);
+    return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button></div><div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button></div><div class="advanced-preview"><div class="live-preview-toolbar"><strong>Vista previa de '+definition.name+'</strong><div class="preview-modes"><button type="button" class="small on" data-advanced-mode="desktop">Escritorio</button><button type="button" class="small" data-advanced-mode="mobile">Móvil</button></div></div><div class="advanced-preview-stage" data-advanced-stage>'+preview(id,state,definition)+'</div></div></div></article>';
+  }
+  const previous = renderSections;
+  renderSections = function(){
+    const base=previous();
+    const container=document.createElement('div');
+    container.innerHTML=base;
+    container.querySelectorAll('.section-card').forEach(card=>{
+      const heading=card.querySelector('.card-heading strong');
+      if(heading && ['Video','Inicio','Bienvenida','Eventos','Colección'].includes(heading.textContent.trim())) card.hidden=true;
+    });
+    return container.innerHTML+keys.map(editorCard).join('');
+  };
+  const originalRender=render;
+  render=function(){
+    originalRender();
+    requestAnimationFrame(()=>{
+      panel.querySelectorAll('[data-independent-editor]').forEach(card=>{
+        const id=card.dataset.independentEditor,def=keys.find(x=>x.id===id),state=ensure(id),stage=card.querySelector('[data-advanced-stage]');
+        if(stage) stage.innerHTML=preview(id,state,def);
+      });
+    });
+  };
+  const oldInput=panel.oninput;
+  panel.addEventListener('input',event=>{
+    const title=event.target.dataset.editorTitle;
+    if(title){
+      const state=ensure(title);state.title=event.target.value;
+      const def=keys.find(x=>x.id===title);
+      const path=def.title,parts=path.split('.');let target=C;for(const p of parts.slice(0,-1)){target[p]=target[p]||{};target=target[p]}target[parts[parts.length-1]]=event.target.value;
+      mark(true);
+    }
+    const path=event.target.dataset.path||'';
+    const match=path.match(/^sectionEditors\.([^.]+)\./);
+    if(match) mark(true);
+    const card=event.target.closest('[data-independent-editor]');
+    if(card){const stage=card.querySelector('[data-advanced-stage]'),def=keys.find(x=>x.id===card.dataset.independentEditor);if(stage)stage.innerHTML=preview(def.id,ensure(def.id),def);}
+  });
+  let drag=null,selected={};
+  panel.addEventListener('pointerdown',event=>{
+    const win=event.target.closest('[data-advanced-window]');if(!win)return;
+    const id=win.dataset.editorId,key=win.dataset.editorKey,state=ensure(id),g=geom(state,key);
+    selected[id]=key;
+    const card=win.closest('[data-independent-editor]');
+    card.querySelectorAll('[data-advanced-window]').forEach(w=>w.classList.toggle('is-active',w===win));
+    const label=card.querySelector('[data-advanced-selection]');if(label)label.textContent=win.querySelector('.float-head strong').textContent+(g.locked?' · Bloqueada':' · Seleccionada');
+    const handle=event.target.closest('[data-advanced-drag],[data-advanced-resize]');
+    if(!handle||g.locked)return;
+    drag={win,id,key,state,g,resize:handle.hasAttribute('data-advanced-resize'),x:event.clientX,y:event.clientY,w:win.offsetWidth,h:win.offsetHeight,rect:win.parentElement.getBoundingClientRect()};
+    try{handle.setPointerCapture(event.pointerId)}catch(_){}
+    event.preventDefault();
+  });
+  panel.addEventListener('pointermove',event=>{
+    if(!drag)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y,g=Object.assign({},drag.g);
+    if(drag.resize){g.w=Math.max(22,Math.min(96-g.x,drag.g.w+dx/drag.rect.width*100));g.h=Math.max(110,Math.min(1000,drag.h+dy));}
+    else{g.x=Math.max(0,Math.min(98-g.w,drag.g.x+dx/drag.rect.width*100));g.y=Math.max(0,drag.g.y+dy);}
+    drag.state.layout[drag.key]=g;drag.win.style.left=g.x+'%';drag.win.style.top=g.y+'px';drag.win.style.width=g.w+'%';drag.win.style.height=g.h+'px';
+  });
+  const finish=()=>{if(drag){mark(true);drag=null}};
+  panel.addEventListener('pointerup',finish);panel.addEventListener('pointercancel',finish);
+  panel.addEventListener('click',event=>{
+    const add=event.target.closest('[data-advanced-add]');
+    if(add){const state=ensure(add.dataset.id),type=add.dataset.advancedAdd;state.blocks.push(type==='image'?{type:'image',image:''}:type==='video'?{type:'video',url:''}:{type:'text',text:'Nuevo texto'});mark(true);render();return;}
+    const mode=event.target.closest('[data-advanced-mode]');
+    if(mode){const stage=mode.closest('.advanced-preview').querySelector('.advanced-preview-stage');stage.classList.toggle('mobile',mode.dataset.advancedMode==='mobile');mode.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===mode));return;}
+    const action=event.target.closest('[data-advanced-action]');if(!action)return;
+    const card=action.closest('[data-independent-editor]'),id=card.dataset.independentEditor,key=selected[id];if(!key)return;
+    const state=ensure(id),g=geom(state,key),win=card.querySelector('[data-advanced-window][data-editor-key="'+key+'"]');
+    if(action.dataset.advancedAction==='front')g.z=100+(Number(g.z)||1);
+    if(action.dataset.advancedAction==='lock')g.locked=!g.locked;
+    if(action.dataset.advancedAction==='duplicate'&&key.startsWith('block-')){const i=Number(key.slice(6)),copy=JSON.parse(JSON.stringify(state.blocks[i]));state.blocks.push(copy);state.layout['block-'+(state.blocks.length-1)]=Object.assign({},g,{x:Math.min(75,g.x+4),y:g.y+24,z:(g.z||1)+1,locked:false});mark(true);render();return;}
+    if(action.dataset.advancedAction==='delete'&&key.startsWith('block-')){const i=Number(key.slice(6));state.blocks.splice(i,1);const next={};Object.keys(state.layout).forEach(k=>{if(!k.startsWith('block-'))next[k]=state.layout[k];else{const n=Number(k.slice(6));if(n<i)next[k]=state.layout[k];if(n>i)next['block-'+(n-1)]=state.layout[k]}});state.layout=next;delete selected[id];mark(true);render();return;}
+    state.layout[key]=g;if(win){win.style.zIndex=String(g.z||1);win.classList.toggle('is-active',true);}
+    mark(true);
+  });
+})();
