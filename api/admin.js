@@ -3,7 +3,7 @@ const crypto = require('crypto');
 
 const ENV = process.env;
 const REPO = ENV.GITHUB_REPO;
-const BRANCH = ENV.GITHUB_BRANCH || ENV.VERCEL_GIT_COMMIT_REF || 'main';
+const BRANCH = ENV.VERCEL_GIT_COMMIT_REF || '';
 const SESSION_SECRET = ENV.SESSION_SECRET ||
   crypto.createHash('sha256').update('admin-session:' + (ENV.ADMIN_PASSWORD || '')).digest('hex');
 
@@ -64,6 +64,11 @@ async function saveFile(path, base64, message) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST.' });
+  // El panel solo puede operar en despliegues Preview de ramas de trabajo.
+  // Nunca se permite escribir en Production ni en la rama principal.
+  if (ENV.VERCEL_ENV !== 'preview' || !BRANCH || BRANCH === 'main') {
+    return res.status(403).json({ error: 'El administrador solo está disponible en Preview y en una rama de trabajo.' });
+  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
