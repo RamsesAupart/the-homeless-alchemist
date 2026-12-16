@@ -4,8 +4,8 @@ const crypto = require('crypto');
 const ENV = process.env;
 const REPO = ENV.GITHUB_REPO;
 const BRANCH = ENV.VERCEL_GIT_COMMIT_REF || '';
-const SESSION_SECRET = ENV.SESSION_SECRET ||
-  crypto.createHash('sha256').update('admin-session:' + (ENV.ADMIN_PASSWORD || '')).digest('hex');
+const SESSION_SECRET = ENV.SESSION_SECRET || '';
+const WRITABLE_BRANCH = 'cleanup/admin-api';
 
 const sha256 = value => crypto.createHash('sha256').update(String(value)).digest();
 const safeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
@@ -24,6 +24,35 @@ function githubHeaders() {
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'the-homeless-alchemist-admin'
   };
+}
+
+function isAdminBlobUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value));
+  } catch (_) {
+    return false;
+  }
+
+  if (url.protocol !== 'https:' ||
+      url.username || url.password || url.port ||
+      !/^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/i.test(url.hostname) ||
+      url.search || url.hash) {
+    return false;
+  }
+
+  const segments = url.pathname.split('/');
+  if (segments.length < 3 || segments[0] !== '' || segments[1] !== 'admin') return false;
+
+  try {
+    const fileSegments = segments.slice(2).map(segment => decodeURIComponent(segment));
+    return fileSegments.length > 0 && fileSegments.every(segment =>
+      segment && segment !== '.' && segment !== '..' &&
+      !segment.includes('/') && !segment.includes('\\')
+    );
+  } catch (_) {
+    return false;
+  }
 }
 
 function contentsUrl(path = '') {
@@ -66,14 +95,14 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST.' });
   // El panel solo puede operar en despliegues Preview de ramas de trabajo.
   // Nunca se permite escribir en Production ni en la rama principal.
-  if (ENV.VERCEL_ENV !== 'preview' || !BRANCH || BRANCH === 'main') {
+  if (ENV.VERCEL_ENV === 'production' || ENV.VERCEL_ENV !== 'preview' || BRANCH === 'main' || BRANCH !== WRITABLE_BRANCH) {
     return res.status(403).json({ error: 'El administrador solo está disponible en Preview y en una rama de trabajo.' });
   }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const action = String(req.query?.a || '');
-    if (!ENV.ADMIN_PASSWORD || !ENV.GITHUB_TOKEN || !REPO || !/^[^/]+\/[^/]+$/.test(REPO)) {
+    if (!ENV.ADMIN_PASSWORD || !ENV.SESSION_SECRET || ENV.SESSION_SECRET === ENV.ADMIN_PASSWORD || !ENV.GITHUB_TOKEN || !REPO || !/^[^/]+\/[^/]+$/.test(REPO)) {
       return res.status(500).json({ error: 'Faltan variables de entorno válidas en Vercel.' });
     }
 
@@ -126,7 +155,8 @@ module.exports = async function handler(req, res) {
       const blob = await put(`admin/${Date.now()}-${name}.${extension}`, bytes, {
         access: 'public',
         addRandomSuffix: true,
-        contentType: mimeType
+        contentType: mimeType,
+        token: ENV.BLOB_READ_WRITE_TOKEN
       });
 
       return res.status(200).json({ url: blob.url, pathname: blob.pathname });
@@ -140,11 +170,28 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'delete') {
-      const url = String(body.url || '');
-      if (!url || !/^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(url)) {
-        return res.status(400).json({ error: 'La dirección del archivo no es válida.' });
+      if (!ENV.BLOB_READ_WRITE_TOKEN) {
+        return res.status(500).json({ error: 'Falta conectar el almacenamiento multimedia de Vercel Blob.' });
       }
-      const { del } = await import('@vercel/blob');
+      const url = String(body.url || '');
+      if (!isAdminBlobUrl(url)) {
+        return res.status(400).json({ error: 'Solo se pueden eliminar archivos del panel bajo el prefijo admin/.' });
+      }
+
+      const { del, list } = await import('@vercel/blob');
+      let cursor;
+      let belongsToAdminStorage = false;
+      do {
+        const options = { prefix: 'admin/', token: ENV.BLOB_READ_WRITE_TOKEN };
+        if (cursor) options.cursor = cursor;
+        const page = await list(options);
+        belongsToAdminStorage = (page.blobs || []).some(item => item.url === url);
+        cursor = page.cursor;
+      } while (cursor && !belongsToAdminStorage);
+
+      if (!belongsToAdminStorage) {
+        return res.status(404).json({ error: 'El archivo no pertenece al almacenamiento del panel.' });
+      }
       await del(url, { token: ENV.BLOB_READ_WRITE_TOKEN });
       return res.status(200).json({ ok: true });
     }
