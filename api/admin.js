@@ -5,7 +5,7 @@ const ENV = process.env;
 const REPO = ENV.GITHUB_REPO;
 const BRANCH = ENV.VERCEL_GIT_COMMIT_REF || '';
 const SESSION_SECRET = ENV.SESSION_SECRET || '';
-const WRITABLE_BRANCH = 'cleanup/admin-api';
+const WRITABLE_BRANCH = 'fix/admin-content-safety-sync';
 
 const sha256 = value => crypto.createHash('sha256').update(String(value)).digest();
 const safeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
