@@ -1,5 +1,5 @@
 const S=[{t:'Secciones',c:'gold'},{t:'Galería',c:'gold'},{t:'Contacto',c:'gold'}];
-let C={},cur=0,token='',dirty=false,blobFiles=[];
+let C={},cur=0,token='',dirty=false,blobFiles=[],contentSha='';
 const undoStack=[],redoStack=[];let lastSnapshot=null,historyApplying=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,12 +89,26 @@ $('panel').onclick=e=>{
  const addSectionControl=e.target.closest('#addSection, #addSectionTop, #addSectionContact');if(addSectionControl){C.customSections.push({id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#262626'});if(addSectionControl.id==='addSectionContact')cur=0;mark();render()}
 };
 async function loadBlobs(){try{const r=await api('list-blobs');blobFiles=r.blobs||[];if(cur===1)render()}catch(e){toast('No se pudo cargar la biblioteca: '+e.message)}}
-function lock(){$('app').hidden=true;$('login').hidden=false;token='';try{sessionStorage.removeItem('t')}catch(e){}}
-async function enter(){$('login').hidden=true;$('app').hidden=false;try{const r=await fetch('/content.json',{cache:'no-store'});C=await r.json()}catch(e){C={}}if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];mark(false);render()}
-async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';enter()}catch(e){toast(e.message)}}
+function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};try{sessionStorage.removeItem('t')}catch(e){}}
+async function enter(){
+ $('app').hidden=true;
+ try{
+  const loaded=await api('load');
+  if(!loaded||!loaded.content||typeof loaded.content!=='object'||Array.isArray(loaded.content)||Object.keys(loaded.content).length===0||!loaded.contentSha){
+   throw new Error('GitHub no devolvió un contenido íntegro. El editor permanece bloqueado para proteger los datos.');
+  }
+  C=loaded.content;contentSha=loaded.contentSha;
+  if(!Array.isArray(C.gallery))C.gallery=[];
+  if(!Array.isArray(C.customSections))C.customSections=[];
+  mark(false);render();$('login').hidden=true;$('app').hidden=false;
+ }catch(e){
+  lock();toast('No se pudo cargar el contenido de forma segura: '+e.message);
+ }
+}
+async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';await enter()}catch(e){toast(e.message)}}
 $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
-$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes por guardar.');return}if(!confirm('Vas a guardar los cambios del sitio de PRUEBA en la rama cleanup/admin-api. Esto no modifica producción. ¿Deseas continuar?'))return;const button=$('save');button.disabled=true;button.textContent='Guardando…';try{const saved=await api('save',{content:C});mark(false);const commit=saved.commit?String(saved.commit).slice(0,7):'confirmado';const target=saved.branch||'cleanup/admin-api';toast('Contenido del sitio guardado en content.json · rama '+target+' · commit '+commit+'. Solo Preview.')}catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Guardar cambios'}};
+$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes por guardar.');return}if(!confirm('Vas a guardar los cambios del sitio de PRUEBA en la rama cleanup/admin-api. Esto no modifica producción. ¿Deseas continuar?'))return;const button=$('save');button.disabled=true;button.textContent='Guardando…';try{const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión del contenido. No se marcó como guardado.');contentSha=saved.contentSha;mark(false);const commit=saved.commit?String(saved.commit).slice(0,7):'confirmado';const target=saved.branch||'cleanup/admin-api';toast('Contenido del sitio guardado en content.json · rama '+target+' · commit '+commit+'. Solo Preview.')}catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Guardar cambios'}};
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 $('undo').onclick=()=>applyHistory(undoStack,redoStack);
 $('redo').onclick=()=>applyHistory(redoStack,undoStack);
