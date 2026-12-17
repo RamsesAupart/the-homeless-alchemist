@@ -240,6 +240,6 @@ module.exports = async function handler(req, res) {
     return res.status(404).json({ error: 'Acción desconocida.' });
   } catch (error) {
     console.error('Admin API error:', error.message);
-    return res.status(500).json({ error: 'No se pudo completar la operación. ' + error.message });
+    return res.status(error.status === 409 ? 409 : 500).json({ error: 'No se pudo completar la operación. ' + error.message });
   }
 };
