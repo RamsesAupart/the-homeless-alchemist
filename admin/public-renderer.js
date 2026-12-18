@@ -61,7 +61,7 @@
     if(source){
      const shadowHost=document.createElement('span');shadowHost.style.display='block';shadowHost.style.width='960px';shadowHost.style.minHeight='500px';
      const root=shadowHost.attachShadow({mode:'open'});addStyles(root);
-     const clone=source.cloneNode(true);clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
+     const clone=source.cloneNode(true);clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{const placeholder=doc.createElement('div');placeholder.textContent=media.tagName==='IFRAME'?'Reproductor de vídeo':'Contenido multimedia';placeholder.style.cssText='display:grid;place-items:center;min-height:90px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';media.replaceWith(placeholder);});clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
      root.append(clone);scale.append(shadowHost);
      const measured=entryHeight(entry.id);
      viewport.style.height=Math.max(58,Math.min(90,measured*.145))+'px';
