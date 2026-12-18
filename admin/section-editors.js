@@ -9,7 +9,6 @@
     {id:'events',name:'Eventos',title:'sectionTitles.events',fields:[]},
     {id:'collection',name:'Colección',title:'sectionTitles.collection',fields:[]},
     {id:'contact',name:'Contactos',title:'sectionTitles.contact',fields:[['contact.email','Correo de contacto','text'],['contact.displayEmail','Correo visible','text'],['contact.phone','Teléfono','text']]},
-    {id:'gallery',name:'Galería',title:'sectionTitles.gallery',fields:[]}
   ];
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const read = path => path.split('.').reduce((obj,key)=>obj == null ? undefined : obj[key], C);
@@ -94,7 +93,7 @@
     const currentTitle=esc(state.title||definition.name);
     const layerRows=[{key:'content',title:'Contenido principal'},...state.blocks.map((block,index)=>({key:'block-'+index,title:(block.type==='image'?'Imagen':block.type==='video'?'Video':block.type==='pdf'?'Documento PDF':'Texto')+' '+(index+1)}))];
     const layerMarkup='<div class="layer-panel"><strong>Capas</strong>'+layerRows.map(layer=>'<div class="layer-row" data-layer-select="'+layer.key+'"><span class="layer-eye" data-layer-toggle="'+layer.key+'" role="button" tabindex="0" aria-label="'+(state.closed[layer.key]?'Mostrar':'Ocultar')+' '+esc(layer.title)+'">'+(state.closed[layer.key]?'○':'◉')+'</span><span class="layer-name">'+esc(layer.title)+'</span><span class="layer-grip">⠿</span></div>').join('')+'</div>';
-    return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button><button class="small" data-advanced-action="restore">Mostrar ventanas cerradas</button>'+layerMarkup+'</div>'+(Number.isInteger(definition.customIndex)?'<p class="custom-section-note">Esta sección conserva su estructura pública actual: título, texto, imagen y un enlace de YouTube.</p>':'<div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button><button class="add-button" data-advanced-add="pdf" data-id="'+id+'">＋ PDF</button></div>')+'<div class="advanced-preview"><div class="live-preview-toolbar"><strong>Vista previa de '+definition.name+'</strong><div class="preview-modes"><button type="button" class="small on" data-advanced-mode="desktop">Escritorio</button><button type="button" class="small" data-advanced-mode="mobile">Móvil</button></div></div><div class="advanced-preview-stage" data-advanced-stage>'+preview(id,state,definition)+'</div></div></div></article>';
+    return '<article class="section-editor-card" data-independent-editor="'+id+'"><div class="card-heading"><span class="stack-icon">▱</span><div><strong>'+definition.name+'</strong><small>Editor independiente · contenido y diseño persistentes</small></div></div><div class="card-body"><div class="editor-workspace" data-advanced-workspace="'+id+'" style="min-height:620px">'+windows+'</div><div class="advanced-toolbar"><span data-advanced-selection="'+id+'">Selecciona una ventana para editar su posición.</span><button class="small" data-advanced-action="front">Traer al frente</button><button class="small" data-advanced-action="lock">Bloquear / desbloquear</button><button class="small" data-advanced-action="duplicate">Duplicar</button><button class="small danger" data-advanced-action="delete">Eliminar elemento</button><button class="small" data-advanced-action="restore">Mostrar ventanas cerradas</button>'+layerMarkup+'</div>'+(Number.isInteger(definition.customIndex)?'<p class="custom-section-note">Esta sección conserva su estructura pública actual: título, texto, imagen y un enlace de YouTube.</p>':'<div class="advanced-section-tools"><button class="add-button" data-advanced-add="text" data-id="'+id+'">＋ Texto</button><button class="add-button" data-advanced-add="image" data-id="'+id+'">＋ Imagen</button><button class="add-button" data-advanced-add="video" data-id="'+id+'">＋ Video</button><button class="add-button" data-advanced-add="pdf" data-id="'+id+'">＋ PDF</button></div>')+'<div class="section-public-canvas-shell"><div class="section-public-canvas-heading"><strong>Composición pública real</strong><span>Esta vista muestra únicamente la sección correspondiente.</span></div><div class="section-public-canvas" data-public-canvas data-public-section="'+id+'"></div></div></div></article>';
   }
 
   window.AlchemistSectionEditors = window.AlchemistSectionEditors || {};
@@ -105,7 +104,7 @@
   const previous = renderSections;
   renderSections = function(){
     C.customSections=Array.isArray(C.customSections)?C.customSections:[];
-    keys.splice(7);
+    keys.splice(6);
     C.customSections.forEach((section,index)=>{
       if(!section.id){section.id='section-'+Date.now()+'-'+index;mark(true);}
       const id='custom-'+section.id;
@@ -124,10 +123,7 @@
   render=function(){
     originalRender();
     requestAnimationFrame(()=>{
-      panel.querySelectorAll('[data-independent-editor]').forEach(card=>{
-        const id=card.dataset.independentEditor,def=keys.find(x=>x.id===id),state=ensure(id),stage=card.querySelector('[data-advanced-stage]');
-        if(stage){stage.innerHTML=preview(id,state,def);activateVideoPreviews(stage);}
-      });
+      if(window.AlchemistPublicRenderer) window.AlchemistPublicRenderer.refresh();
     });
   };
   const oldInput=panel.oninput;
