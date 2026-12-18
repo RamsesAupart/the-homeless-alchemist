@@ -4,6 +4,7 @@ const SECTION_PRESETS={
   {role:'background',type:'shape',x:0,y:0,width:960,height:620,zIndex:0,backgroundColor:'transparent',backgroundImage:''},
   {role:'title',type:'text',x:80,y:120,width:800,height:110,zIndex:2,fontSize:56,fontWeight:'700'},
   {role:'subtitle',type:'text',x:80,y:245,width:800,height:70,zIndex:3,fontSize:28},
+  {role:'body',type:'text',x:80,y:330,width:760,height:70,zIndex:4,fontSize:22},
   {role:'image',type:'image',x:560,y:350,width:320,height:220,zIndex:1}
  ]},
  editorial:{height:540,boxes:[
@@ -34,8 +35,8 @@ function presetForSection(sectionId,override){
  return SECTION_PRESETS[key]||SECTION_PRESETS.editorial;
 }
 function applyPresetFallback(sectionId,elements,override){
- const preset=presetForSection(sectionId,override),used=Object.create(null);
- return (Array.isArray(elements)?elements:[]).map((element,index)=>{
+ const preset=presetForSection(sectionId,override),used=Object.create(null),has=value=>value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value));
+ const normalized=(Array.isArray(elements)?elements:[]).map((element,index)=>{
   const item=element&&typeof element==='object'?element:{},role=item.role||'';
   let fallback=role?preset.boxes.find(box=>box.role===role):null;
   if(!fallback){
@@ -44,7 +45,6 @@ function applyPresetFallback(sectionId,elements,override){
    fallback=candidates[Math.min(count,Math.max(0,candidates.length-1))]||preset.boxes[index]||preset.boxes[0];
    used[item.type]=count+1;
   }
-  const has=value=>value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value));
   return {...fallback,...item,
    x:has(item.x)?Number(item.x):fallback.x,y:has(item.y)?Number(item.y):fallback.y,
    width:has(item.width)?Number(item.width):has(item.w)?Number(item.w):fallback.width,
@@ -55,6 +55,18 @@ function applyPresetFallback(sectionId,elements,override){
    backgroundImage:item.backgroundImage??fallback.backgroundImage??''
   };
  });
+ // Completa únicamente tipos de caja ausentes; nunca sustituye ni reubica las cajas guardadas.
+ const counts=normalized.reduce((map,item)=>{map[item.type]=(map[item.type]||0)+1;return map;},Object.create(null));
+ const templateCounts=preset.boxes.reduce((map,item)=>{map[item.type]=(map[item.type]||0)+1;return map;},Object.create(null));
+ const roleCounts=Object.create(null);
+ preset.boxes.forEach((box,index)=>{
+  roleCounts[box.role]=(roleCounts[box.role]||0)+1;
+  if((counts[box.type]||0)>0){counts[box.type]--;return;}
+  const role=box.role||box.type,ordinal=roleCounts[role];
+  normalized.push({...box,id:sectionId+'-preset-'+role+'-'+ordinal,name:box.role==='background'?'Fondo de sección':box.role==='image'?'Imagen de sección':box.role==='card'?'Tarjeta '+ordinal:box.role==='title'?'Título':'Bloque '+ordinal,content:'',src:'',backgroundImage:'',isBackground:box.role==='background',rotation:0,opacity:1,visible:true,color:'#ffffff',fontFamily:'inherit',fontWeight:box.fontWeight||'400'});
+  counts[box.type]=(counts[box.type]||0)+1;
+ });
+ return normalized;
 }
 
 const SECTION_DEFS = [
@@ -254,11 +266,38 @@ function renderInspector(){
  '<label>Color de fondo<input data-prop="backgroundColor" value="'+esc(item.backgroundColor||'transparent')+'" placeholder="transparent o #hex"></label><label>Imagen de fondo (URL)<input data-prop="backgroundImage" value="'+esc(item.backgroundImage||'')+'" placeholder="/assets/fondo.webp"></label><label>Estilo de fondo (opcional)<input data-prop="background" value="'+esc(item.background||'')+'" placeholder="linear-gradient(...)"></label><label>Familia tipográfica<input data-prop="fontFamily" value="'+esc(item.fontFamily||'inherit')+'"></label><label>Peso tipográfico<select data-prop="fontWeight">'+weightOptions+'</select></label><label>Alineación del texto<select data-prop="textAlign">'+alignOptions+'</select></label><label>Estilo tipográfico<select data-prop="fontStyle"><option value="normal" '+((item.fontStyle||'normal')==='normal'?'selected':'')+'>Normal</option><option value="italic" '+(item.fontStyle==='italic'?'selected':'')+'>Cursiva</option></select></label>'+
  '<div class="inspector-actions"><button class="small" data-element-action="duplicate">'+uiIcon('duplicate')+'Duplicar</button><button class="small" data-element-action="front">'+uiIcon('front')+'Subir capa</button><button class="small" data-element-action="back">'+uiIcon('back')+'Bajar capa</button><button class="small" data-element-action="hide">'+uiIcon(item.visible===false?'eye':'hide')+(item.visible===false?'Mostrar':'Ocultar')+'</button><button class="small danger" data-element-action="delete">'+uiIcon('delete')+'Eliminar</button></div>';
 }
+
+let thumbnailAssetObserver=null;
+function resolveThumbnailAsset(value){
+ const raw=String(value||'').trim();if(!raw||/^(?:data:|blob:|https?:|\/\/|#)/i.test(raw))return raw;
+ try{return new URL(raw,location.origin+'/').href;}catch(_){return raw;}
+}
+function hydrateThumbnailAssets(rail){
+ if(!rail)return;
+ rail.querySelectorAll('.canvas-thumbnail-viewport .thumbnail-scale > span').forEach(host=>{
+  const root=host.shadowRoot;if(!root)return;
+  root.querySelectorAll('[src],[srcset],[poster],[style]').forEach(node=>{
+   ['src','poster'].forEach(attribute=>{const value=node.getAttribute(attribute);if(value)node.setAttribute(attribute,resolveThumbnailAsset(value));});
+   const srcset=node.getAttribute('srcset');if(srcset){node.removeAttribute('srcset');}
+   const style=node.getAttribute('style');
+   if(style&&/url\(/i.test(style))node.setAttribute('style',style.replace(/url\(\s*(["']?)(?!data:|blob:|https?:|\/\/)([^)"']+)\1\s*\)/gi,(match,quote,url)=>'url("'+resolveThumbnailAsset(url.trim())+'")'));
+   if(node.tagName==='IMG'){node.loading='eager';node.decoding='async';if(node.complete&&node.naturalWidth===0)node.dataset.thumbnailAssetState='error';else if(node.complete)node.dataset.thumbnailAssetState='loaded';else{node.addEventListener('load',()=>node.dataset.thumbnailAssetState='loaded',{once:true});node.addEventListener('error',()=>node.dataset.thumbnailAssetState='error',{once:true});}}
+  });
+ });
+}
+function observeThumbnailHydration(){
+ const rail=$('canvas-thumbnails');if(!rail)return;
+ if(thumbnailAssetObserver)thumbnailAssetObserver.disconnect();
+ thumbnailAssetObserver=new MutationObserver(()=>hydrateThumbnailAssets(rail));
+ thumbnailAssetObserver.observe(rail,{childList:true,subtree:true});
+ hydrateThumbnailAssets(rail);
+}
+
 function render(){
  const section=activeSection();if(!section)return;
  $('tabs').innerHTML='';
  $('panel').innerHTML='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+'"><aside class="canvas-tools"><strong>Herramientas</strong><button type="button" data-tool="select" aria-pressed="true">'+uiIcon('select')+'Seleccionar / mover</button><button type="button" data-inspector-toggle aria-expanded="'+(inspectorOpen?'true':'false')+'">'+uiIcon('inspector')+(inspectorOpen?'Ocultar inspector':'Inspector')+'</button><button type="button" data-add="text">'+uiIcon('text')+'Texto</button><button type="button" data-add="image">'+uiIcon('image')+'Imagen</button><button type="button" data-add="background">'+uiIcon('background')+'Fondo</button><button type="button" data-add="video">'+uiIcon('video')+'Vídeo</button><button type="button" data-add="pdf">'+uiIcon('pdf')+'PDF</button><button type="button" data-add="shape">'+uiIcon('shape')+'Forma</button><button type="button" data-add-section>'+uiIcon('section')+'Sección</button><button type="button" data-zoom="out" aria-label="Alejar">'+uiIcon('zoomOut')+'</button><span>'+Math.round(state.zoom*100)+'%</span><button type="button" data-zoom="in" aria-label="Acercar">'+uiIcon('zoomIn')+'</button><button type="button" data-zoom="reset">'+uiIcon('fit')+'Ajustar</button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></aside><section class="canvas-main"><div class="canvas-stage-scroll"><div id="canvas-stage" class="canvas-stage" style="width:960px;height:'+section.height+'px;transform:scale('+state.zoom+');transform-origin:top center">'+section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join('')+'</div></div><div class="canvas-status">Lienzo 960 px · '+esc(SECTION_DEFS.find(x=>x.id===state.activeSectionId)?.label||'Sección personalizada')+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"><div class="inspector-tabs"><strong>Inspector</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div><div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<button class="layer-item '+(state.selectedElementId===item.id?'is-selected':'')+'" data-layer="'+esc(item.id)+'">'+uiIcon(item.visible===false?'eye':'hide')+'<span>'+esc(item.name||item.type)+'</span><span>'+ (item.visible===false?'○':'◉')+'</span></button>').join('')+'</div><div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"></nav></div>';
- renderInspector();bindCanvasInteractions($('canvas-stage'));if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();
+ renderInspector();bindCanvasInteractions($('canvas-stage'));if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();observeThumbnailHydration();
 }
 function addElement(type){const section=activeSection(),isBackground=type==='background',elementType=isBackground?'shape':type;const item={id:'el-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type:elementType,name:isBackground?'Fondo':type==='text'?'Texto nuevo':type==='image'?'Imagen nueva':type==='video'?'Vídeo nuevo':type==='pdf'?'Documento PDF':'Forma nueva',isBackground,content:type==='text'?'Escribe aquí':'',src:'',backgroundImage:'',backgroundSize:'cover',x:isBackground?0:80,y:isBackground?0:80,width:isBackground?960:type==='text'?360:280,height:isBackground?section.height:type==='text'?90:180,rotation:0,zIndex:isBackground?0:Math.max(0,...section.elements.map(x=>x.zIndex||0))+1,opacity:1,visible:true,backgroundColor:type==='shape'?'#18345b':'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:28,fontWeight:'400'};const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);if(customIndex>=0&&type==='image'){item.binding='customSections.'+customIndex+'.image';item.bindingField='src';}if(customIndex>=0&&type==='video'){item.binding='customSections.'+customIndex+'.videoUrl';item.bindingField='src';}section.elements.push(item);state.selectedElementId=item.id;commitSnapshot();render();}
 async function api(action,payload={}){const response=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Error');return data;}
