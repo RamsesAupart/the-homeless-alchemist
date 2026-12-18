@@ -429,7 +429,44 @@ $('panel').addEventListener('input',event=>{
  dirty=true;$('save')?.classList.add('dirty');
 });
 $('panel').addEventListener('change',event=>{if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');return;}if(event.target.dataset.prop||event.target.dataset.path){commitSnapshot();}});
-$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){toast(error.message);}finally{button.disabled=false;}};
+function validateSectionResourcesBeforeSave(content){
+ const errors=[],sections=content?.sectionEditors;
+ if(!sections||typeof sections!=='object'||Array.isArray(sections))return ['La estructura sectionEditors no es válida.'];
+ const allowedData=/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i;
+ const allowedVideo=/^data:video\/(?:mp4|webm);base64,[a-z0-9+/=\s]+$/i;
+ function validateUrl(value,label){
+  const raw=String(value??'').trim();if(!raw)return;
+  if(/[\u0000-\u001f\u007f]/.test(raw)){errors.push(label+': URL con caracteres de control.');return;}
+  if(/^data:/i.test(raw)){if(!allowedData.test(raw)&&!allowedVideo.test(raw))errors.push(label+': solo se permiten datos de imagen o vídeo en base64.');return;}
+  if(/^blob:/i.test(raw)){try{const blob=new URL(raw);if(blob.origin!==location.origin)errors.push(label+': el recurso blob no pertenece a este origen.');}catch(_){errors.push(label+': URL blob inválida.');}return;}
+  try{const url=new URL(raw,location.origin+'/');if(url.protocol!=='https:'||url.username||url.password)errors.push(label+': usa una URL HTTPS segura o una ruta relativa.');}
+  catch(_){errors.push(label+': URL inválida.');}
+ }
+ function validateCss(value,label){
+  if(typeof value!=='string'||!value.trim())return;
+  if(/(?:javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|expression\s*\(|@import)/i.test(value)){errors.push(label+': contiene CSS o un esquema no permitido.');return;}
+  const urls=[...value.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)];
+  for(const match of urls)validateUrl(match[1]??match[2]??match[3]??'',label);
+  if(/url\s*\(/i.test(value)&&!urls.length)errors.push(label+': referencia CSS de recurso mal formada.');
+ }
+ for(const [sectionId,section] of Object.entries(sections)){
+  if(!section||typeof section!=='object'||Array.isArray(section)){errors.push(sectionId+': sección inválida.');continue;}
+  if(section.elements!==undefined&&!Array.isArray(section.elements)){errors.push(sectionId+': elements debe ser un arreglo.');continue;}
+  for(const [index,item] of (section.elements||[]).entries()){
+   const label=sectionId+'.elements['+index+']';
+   if(!item||typeof item!=='object'||Array.isArray(item)){errors.push(label+': elemento inválido.');continue;}
+   if(item.src)validateUrl(item.src,label+'.src');
+   if(item.backgroundImage)validateCss(item.backgroundImage,label+'.backgroundImage');
+   if(item.background)validateCss(item.background,label+'.background');
+   if(item.style&&typeof item.style==='object'){
+    if(item.style.backgroundImage)validateCss(item.style.backgroundImage,label+'.style.backgroundImage');
+    if(item.style.background)validateCss(item.style.background,label+'.style.background');
+   }
+  }
+ }
+ return [...new Set(errors)];
+}
+$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const validationErrors=validateSectionResourcesBeforeSave(C);if(validationErrors.length){throw new Error('Guardado bloqueado por validación de recursos: '+validationErrors.slice(0,4).join(' ')+(validationErrors.length>4?' (y '+(validationErrors.length-4)+' errores más).':''));}const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){toast(error.message);}finally{button.disabled=false;}};
 $('undo').onclick=()=>{applyHistory(undoStack,redoStack);};$('redo').onclick=()=>{applyHistory(redoStack,undoStack);};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock();};
 addEventListener('keydown',event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;if(['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName)||event.target?.isContentEditable)return;if(event.key.toLowerCase()==='z'){event.preventDefault();if(event.shiftKey)applyHistory(redoStack,undoStack);else applyHistory(undoStack,redoStack);}});
