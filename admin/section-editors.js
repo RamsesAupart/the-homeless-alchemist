@@ -11,7 +11,7 @@
     {id:'contact',name:'Contactos',title:'sectionTitles.contact',fields:[['contact.email','Correo de contacto','text'],['contact.displayEmail','Correo visible','text'],['contact.phone','Teléfono','text']]},
   ];
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const assetUrl = value => { const raw=String(value||'').trim(); if(!raw)return ''; if(/^data:image\\/(?:png|jpe?g|gif|webp|avif|svg\\+xml);/i.test(raw)||/^blob:/i.test(raw))return raw; try{const url=new URL(raw,location.origin+'/');return ['http:','https:'].includes(url.protocol)?url.href:'';}catch(_){return '';} };
+  const assetUrl = value => { const raw=String(value||'').trim(); if(!raw)return ''; if(/^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml);/i.test(raw)||/^blob:/i.test(raw))return raw; try{const url=new URL(raw,location.origin+'/');return ['http:','https:'].includes(url.protocol)?url.href:'';}catch(_){return '';} };
   const read = path => path.split('.').reduce((obj,key)=>obj == null ? undefined : obj[key], C);
   const ensure = id => {
     C.sectionEditors = C.sectionEditors && typeof C.sectionEditors === 'object' ? C.sectionEditors : {};
