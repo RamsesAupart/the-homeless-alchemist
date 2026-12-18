@@ -7,13 +7,9 @@
   if (!panel || typeof C === 'undefined') return;
 
   const SECTION_SELECTORS = {
-    home: '#hero',
-    welcome: '#welcome',
-    video: '#video',
-    events: '#events',
-    collection: '#collection',
-    gallery: '#collection',
-    contact: '#contact'
+    navigation: 'header', home: '#hero', welcome: '#welcome', video: '#video',
+    marketing: '#marketing', events: '#events', collection: '#collection',
+    identity: '#identity', play: '#play', subscribe: '#subscribe', contact: '#contact'
   };
   let publicHtmlPromise = null;
   let refreshHandle = null;
@@ -25,6 +21,12 @@
   }
 
   function selectorFor(host) {
+    const publicSection = host.dataset.publicSection || '';
+    if (publicSection === 'custom') {
+      const index = Number(host.dataset.publicIndex);
+      if (Number.isInteger(index) && index >= 0) return '#custom-sections > section:nth-of-type(' + (index + 1) + ')';
+    }
+    if (SECTION_SELECTORS[publicSection]) return SECTION_SELECTORS[publicSection];
     const card = host.closest('[data-independent-editor]');
     if (card) {
       const id = card.dataset.independentEditor || '';
@@ -82,7 +84,7 @@
         '};' +
         'var __alchemistPickMode=false;' +
         'function __alchemistNodePath(node){var parts=[];while(node&&node.nodeType===1&&node!==document.documentElement){var part=node.tagName.toLowerCase();if(node.id){part+="#"+node.id;parts.unshift(part);break;}var parent=node.parentElement;if(parent){var same=Array.from(parent.children).filter(function(el){return el.tagName===node.tagName;});if(same.length>1)part+=":nth-of-type("+(same.indexOf(node)+1)+")";}parts.unshift(part);node=parent;}return parts.join(" > ");}' +
-        'document.addEventListener("click",function(event){if(!__alchemistPickMode)return;var node=event.target&&event.target.closest("a,button,input,textarea,select,img,video,iframe,h1,h2,h3,h4,p,section,article,div");if(!node)return;event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();var rect=node.getBoundingClientRect();var text=(node.innerText||node.getAttribute("aria-label")||node.alt||"").trim().replace(/\\s+/g," ").slice(0,240);parent.postMessage({type:"alchemist-preview-selection",element:{tag:node.tagName.toLowerCase(),id:node.id||"",classes:typeof node.className==="string"?node.className:"",text:text,selector:__alchemistNodePath(node),width:Math.round(rect.width),height:Math.round(rect.height),href:node.getAttribute("href")||"",src:node.getAttribute("src")||""}},"*");},true);' +
+        "function __alchemistBinding(node){\n  var direct=[\n    [\"#hero h1\",\"hero.title\"],[\"#hero .wrap > p:nth-of-type(1)\",\"hero.l1\"],[\"#hero .wrap > p:nth-of-type(2)\",\"hero.l2\"],\n    [\"#welcome h2\",\"welcome.title\"],[\"#welcome .two > div:nth-child(1) h3\",\"welcome.h1\"],[\"#welcome .two > div:nth-child(2) h3\",\"welcome.h2\"],\n    [\"#welcome .two > div:nth-child(1) p\",\"welcome.t1\"],[\"#welcome .two > div:nth-child(2) p\",\"welcome.t2\"],\n    [\"#video h2\",\"sectionTitles.video\"],[\"#events h2\",\"sectionTitles.events\"],[\"#collection h2\",\"sectionTitles.collection\"],\n    [\"#identity h2\",\"sectionTitles.identity\"],[\"#play h2\",\"sectionTitles.play\"],[\"#subscribe h2\",\"subscribe.title\"],\n    [\"#subscribe .lead\",\"subscribe.text\"],[\"#contact h2\",\"sectionTitles.contact\"]\n  ];\n  for(var j=0;j<direct.length;j++)if(node.matches(direct[j][0]))return direct[j][1];\n  var nav=node.closest(\"#nav a\");\n  if(nav){var key=({\"#home\":\"home\",\"#collection\":\"collection\",\"#events\":\"events\",\"#play\":\"play\",\"#contact\":\"contact\"})[nav.getAttribute(\"href\")];if(key)return \"menu.\"+key;}\n  var eventCard=node.closest(\"#events .ev\");\n  if(eventCard){var i=Array.from(document.querySelectorAll(\"#events .ev\")).indexOf(eventCard);if(i>=0){if(node.matches(\"h3\"))return \"events.\"+i+\".title\";if(node.matches(\"p\"))return \"events.\"+i+\".sub\";if(node.matches(\"img\"))return \"events.\"+i+\".img\";}}\n  var identityCard=node.closest(\"#identity .ev\");\n  if(identityCard){var i=Array.from(document.querySelectorAll(\"#identity .ev\")).indexOf(identityCard);if(i>=0){if(node.matches(\"h3\"))return \"identity.\"+i+\".title\";if(node.matches(\"p\"))return \"identity.\"+i+\".sub\";if(node.matches(\"img\"))return \"identity.\"+i+\".img\";}}\n  var galleryImage=node.closest(\"#track img\");\n  if(galleryImage){var i=Array.from(document.querySelectorAll(\"#track img\")).indexOf(galleryImage);if(i>=0)return \"gallery.\"+i;}\n  if(node.matches(\"#contact a[href^=mailto]\"))return \"contact.email\";\n  if(node.matches(\"#contact a[href^=tel]\"))return \"contact.phone\";\n  return \"\";\n}\ndocument.addEventListener(\"click\",function(event){\n  if(!__alchemistPickMode)return;\n  var node=event.target&&event.target.closest(\"a,button,input,textarea,select,img,video,iframe,h1,h2,h3,h4,p,section,article,div\");\n  if(!node)return;\n  event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();\n  var rect=node.getBoundingClientRect(),binding=__alchemistBinding(node);\n  var text=(node.innerText||node.getAttribute(\"aria-label\")||node.alt||\"\").trim().replace(/\\s+/g,\" \").slice(0,240);\n  node.style.outline=\"2px dashed #58b7ff\";\n  if(binding&&/^(H1|H2|H3|H4|P|A)$/.test(node.tagName)){\n    node.contentEditable=\"true\";node.focus();\n    if(node.dataset.alchemistEditBound!==\"1\"){\n      node.dataset.alchemistEditBound=\"1\";\n      node.addEventListener(\"input\",function(){parent.postMessage({type:\"alchemist-preview-text\",path:binding,value:node.innerText},\"*\");});\n    }\n  }\n  parent.postMessage({type:\"alchemist-preview-selection\",element:{tag:node.tagName.toLowerCase(),id:node.id||\"\",classes:typeof node.className===\"string\"?node.className:\"\",text:text,selector:__alchemistNodePath(node),binding:binding,width:Math.round(rect.width),height:Math.round(rect.height),href:node.getAttribute(\"href\")||\"\",src:node.getAttribute(\"src\")||\"\"}},\"*\");\n},true);" +
         'window.addEventListener("message",function(event){' +
           'var data=event.data||{};' +
           'if(data.type==="alchemist-preview-scroll"&&typeof data.selector==="string"){' +
@@ -101,6 +103,7 @@
   }
 
   function isMobile(host) {
+    if (host.classList.contains('is-mobile')) return true;
     const stage = host.closest('.advanced-preview-stage, .live-preview-stage');
     return !!(stage && (stage.classList.contains('mobile') || stage.classList.contains('is-mobile')));
   }
@@ -133,11 +136,19 @@
       picker.textContent = 'Seleccionar elemento';
       picker.setAttribute('aria-pressed','false');
       picker.style.cssText = 'padding:.45rem .7rem;border:1px solid #7c91cb;border-radius:8px;background:#17264b;color:#fff';
+      const desktop = document.createElement('button');
+      desktop.type = 'button'; desktop.className = 'small'; desktop.textContent = 'Escritorio';
+      desktop.setAttribute('aria-pressed','true');
+      const mobile = document.createElement('button');
+      mobile.type = 'button'; mobile.className = 'small'; mobile.textContent = 'Móvil';
+      mobile.setAttribute('aria-pressed','false');
       const status = document.createElement('span');
       status.className = 'public-renderer-selection';
-      status.textContent = 'Activa la selección para inspeccionar elementos del sitio.';
-      status.style.cssText = 'font-size:.76rem;opacity:.9;min-width:0;overflow-wrap:anywhere';
-      controls.append(picker,status);
+      status.textContent = 'Selecciona un elemento para editarlo directamente en este lienzo.';
+      status.style.cssText = 'font-size:.76rem;opacity:.9;min-width:0;overflow-wrap:anywhere;flex:1 1 100%';
+      controls.append(picker,desktop,mobile,status);
+      desktop.addEventListener('click',function(){host.classList.remove('is-mobile');desktop.setAttribute('aria-pressed','true');mobile.setAttribute('aria-pressed','false');sizeFrame(host,frame);});
+      mobile.addEventListener('click',function(){host.classList.add('is-mobile');desktop.setAttribute('aria-pressed','false');mobile.setAttribute('aria-pressed','true');sizeFrame(host,frame);});
       const frame = document.createElement('iframe');
       frame.title = 'Vista real del sitio público';
       frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
@@ -190,7 +201,7 @@
   }
 
   function hosts() {
-    return Array.from(panel.querySelectorAll('[data-advanced-stage], .public-preview[data-preview-content], .public-preview[data-preview-kind="contact"]'));
+    return Array.from(panel.querySelectorAll('[data-public-canvas]'));
   }
 
   function scan() {
@@ -243,12 +254,21 @@
       const candidate = mounted.get(host);
       if (candidate && candidate.frame.contentWindow === event.source) { state = candidate; break; }
     }
-    if (!state || !event.data || event.data.type !== 'alchemist-preview-selection' || !event.data.element) return;
+    if (!state || !event.data) return;
+    if (event.data.type === 'alchemist-preview-text') {
+      const path = String(event.data.path || '');
+      const allowed = /^(hero\\.(title|l1|l2)|welcome\\.(title|h1|h2|t1|t2)|sectionTitles\\.(video|events|collection|identity|play|contact)|events\\.\\d+\\.(title|sub)|identity\\.\\d+\\.(title|sub)|menu\\.(home|collection|events|play|contact)|subscribe\\.(title|text)|contact\\.(email|phone)|gallery\\.\\d+)$/.test(path);
+      if (allowed && typeof event.data.value === 'string' && event.data.value.length <= 5000 && typeof set === 'function') {
+        set(path,event.data.value);
+        if (typeof mark === 'function') mark(true);
+      }
+      return;
+    }
+    if (event.data.type !== 'alchemist-preview-selection' || !event.data.element) return;
     state.selected = event.data.element;
     const item = state.selected;
     state.status.textContent = item.tag.toUpperCase() +
-      (item.id ? ' #' + item.id : '') +
-      (item.classes ? ' · .' + item.classes.trim().split(/\s+/).slice(0,3).join('.') : '') +
+      (item.binding ? ' · ' + item.binding : ' · elemento sin vínculo editable') +
       (item.text ? ' · ' + item.text : '') +
       ' · ' + item.width + '×' + item.height + ' px';
     state.picker.textContent = 'Seleccionar otro elemento';
