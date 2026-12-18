@@ -107,3 +107,51 @@ Antes de modificar código:
 6. Informar con precisión qué se modificó, qué se probó y qué queda pendiente.
 
 Esta especificación reemplaza cualquier instrucción anterior que contradiga los principios de diseño o las restricciones anteriores.
+
+## 10. Fidelidad del lienzo al sitio público
+
+- Cada lienzo de edición debe abrir con el contenido público existente, completo y en su composición real: textos, imágenes, videos, botones, orden, proporciones, alineación, estilos y relaciones entre elementos.
+- No se debe iniciar con un lienzo vacío, una lista de campos que sustituya la composición ni una maqueta aproximada.
+- El lienzo debe reutilizar el mismo modelo de contenido y, siempre que sea viable, el mismo renderer/componentes que producen la página pública. Los controles de edición se superponen sin modificar por sí mismos el diseño.
+- Abrir, cerrar, ocultar o restaurar una ventana no debe reconstruir, duplicar, borrar ni reordenar contenido.
+- Guardar una sección no debe reemplazarla por un subconjunto de campos ni descartar propiedades públicas que el editor no haya modificado. Se requieren identidad estable por elemento, actualización selectiva y validación de cambios.
+- Las distribuciones de escritorio y móvil deben conservar sus reglas responsive propias. La geometría de escritorio no se debe imponer a móvil.
+- Antes de activar guardado de geometría o bloques, se debe resolver la relación entre los modelos heredados `customSections[].editorLayout/blocks` y `sectionEditors[].layout/blocks/closed`, y evitar que dos subsistemas escriban versiones incompatibles.
+
+## 11. Jerarquía real del contenido y navegación
+
+- La jerarquía del editor se deriva del DOM/renderizado público y del modelo de contenido, no de que un elemento aparezca como botón en el menú.
+- Un enlace de navegación no crea por sí mismo una sección ni una ventana de edición.
+- Galería se administra como contenido de la sección pública a la que pertenece; no se debe convertir en un editor independiente solo porque exista un enlace o botón que la mencione.
+- Contacto conserva su ubicación y composición reales en la página pública; no se debe crear una ventana paralela solo por su presencia en la navegación. Sus datos y elementos se editan dentro de su contexto público.
+- La tienda aún no está implementada. No crear una sección, ventana o destino ficticio. El modelo de navegación sí debe permitir añadirla cuando exista contenido y destino reales.
+- Las siete ventanas o editores sugeridos anteriormente son una organización exploratoria, no una arquitectura definitiva. Se conserva el patrón de lienzos flotantes e independientes que el usuario aprobó, pero la cantidad y agrupación de lienzos se determina por la estructura real del sitio.
+
+## 12. Editor de navegación y botones
+
+Debe existir un espacio/herramienta dedicada a administrar navegación y botones, con dos ámbitos diferenciados:
+
+1. **Navegación global:** el botón de menú hamburguesa de la esquina superior derecha, su apertura/cierre y la lista de enlaces que despliega.
+2. **Botones de acción del contenido:** botones y enlaces dentro de Hero y de otras secciones, además de futuros botones en otras zonas del sitio.
+
+La herramienta debe permitir, según el tipo de control:
+- cambiar etiqueta/texto, destino (ancla interna, URL externa u otra ruta real), orden, visibilidad y comportamiento;
+- agregar, duplicar, reordenar y eliminar enlaces o botones;
+- editar posición, alineación, separación, dimensiones, estilos, estados e iconografía cuando corresponda;
+- configurar accesibilidad: nombre accesible, foco/teclado y estados expandidos para el menú;
+- distinguir enlaces de navegación, acciones y botones de interfaz (por ejemplo, controles de carrusel), sin cambiar su semántica;
+- previsualizar el resultado en escritorio y móvil y verificar que los destinos existan.
+
+Los botones deben conservar IDs/identidad estable y referencias a destinos válidos. La herramienta no debe crear anclas vacías ni romper enlaces al renombrar o mover contenido. Agregar una opción de menú para la futura tienda solo se habilitará cuando exista una ruta o sección real. Los botones que ya existen en la página pública deben cargarse en el editor; no se deben volver a crear desde cero.
+
+El modelo de navegación actual (`menu`) y los botones incrustados en el HTML deben auditarse y migrarse de forma compatible antes de sustituirlos. No eliminar ni reescribir los botones actuales durante la introducción de la herramienta.
+
+## 13. Criterios adicionales de aceptación
+
+10. Al abrir cada lienzo, aparece la composición pública existente y se puede editar sin reconstruir la sección.
+11. Guardar cambios limitados conserva intactos los elementos y propiedades no modificados.
+12. La herramienta de navegación edita el menú hamburguesa real y sus enlaces, y no confunde enlaces con secciones.
+13. Los botones de acción ya existentes (incluidos los del Hero) aparecen para edición y conservan sus destinos.
+14. Galería y Contacto no se duplican ni se convierten en editores independientes solo por estar representados en la navegación.
+15. La futura tienda no aparece como destino activo hasta que exista una página o sección real.
+
