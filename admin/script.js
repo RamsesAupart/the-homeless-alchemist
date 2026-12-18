@@ -73,7 +73,7 @@ function defaultElements(id){
  return (map[id]||[]).map((v,i)=>{
   const item={id:id+'-element-'+i,type:v[0],name:v[1],content:v[2],x:v[3],y:v[4],width:v[5],height:v[6],src:v[7]||'',rotation:0,zIndex:i+1,opacity:1,visible:true,backgroundColor:'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:v[0]==='text'?28:16,fontWeight:'400'};
   if(id==='events'&&i>0){item.binding='events.'+(i-1)+'.img';item.bindingField='src';item.contentBinding='events.'+(i-1)+'.title';}
-  else if(id==='collection'&&i>0)item.binding='gallery.'+(i-1);item.bindingField='src';
+  else if(id==='collection'&&i>0){item.binding='gallery.'+(i-1);item.bindingField='src';}
   else if(id==='identity'&&i>0){item.binding='identity.'+(i-1)+'.img';item.bindingField='src';item.contentBinding='identity.'+(i-1)+'.title';}
   else if(bindings[id]?.[i])item.binding=bindings[id][i];
   return item;
