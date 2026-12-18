@@ -127,24 +127,27 @@ function backgroundAsset(item){
  if(!value&&item.type==='shape'&&item.src)value=item.src;
  return resolveAssetUrl(value);
 }
+function elementBodyMarkup(item){
+ if(item.type==='image'){
+  const src=resolveAssetUrl(item.src);
+  let body=src?'<img data-canvas-asset src="'+esc(src)+'" alt="'+esc(item.name||'Imagen')+'" draggable="false" loading="eager" decoding="async"><span class="canvas-asset-error" hidden>No se pudo cargar la imagen</span>':'<span class="canvas-asset-empty">Selecciona una imagen o pega una URL válida</span>';
+  if(item.content)body+='<span class="canvas-image-caption">'+esc(item.content)+'</span>';
+  return body;
+ }
+ if(item.type==='video'){
+  const src=resolveAssetUrl(item.src),embed=src?youtubeEmbed(src):'';
+  return embed?'<iframe class="canvas-video-frame" src="'+esc(embed)+'" title="'+esc(item.name||'Vídeo')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>':src?'<video data-canvas-asset src="'+esc(src)+'" controls playsinline preload="metadata"></video><span class="canvas-asset-error" hidden>No se pudo cargar el vídeo. Comprueba el formato o los permisos del recurso.</span>':'<div class="canvas-video-placeholder">Vídeo<br><small>Añade una URL de YouTube, MP4 o WebM</small></div>';
+ }
+ if(item.type==='pdf'){
+  const src=resolveAssetUrl(item.src);
+  return src?'<iframe class="canvas-pdf-frame" src="'+esc(src)+'" title="'+esc(item.name||'Documento PDF')+'" loading="lazy"></iframe>':'<div class="canvas-video-placeholder">Documento PDF<br><small>Añade la URL del documento</small></div>';
+ }
+ return '<div class="canvas-element-content">'+esc(item.content||item.name||'Texto')+'</div>';
+}
 function elementMarkup(item){
  const bg=backgroundAsset(item),bgColor=safeColor(item.backgroundColor||item.background,'transparent');
  const common='data-el-id="'+esc(item.id)+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||1))+'px;height:'+Math.max(1,Number(item.height||1))+'px;z-index:'+Number(item.zIndex||1)+';opacity:'+Math.max(0,Math.min(1,Number(item.opacity??1)))+';transform:rotate('+Number(item.rotation||0)+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(safeColor(item.color,'#ffffff'))+';background-color:'+esc(bgColor)+';'+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;);background-size:'+esc(item.backgroundSize||'cover')+';background-position:'+esc(item.backgroundPosition||'center')+';background-repeat:'+esc(item.backgroundRepeat||'no-repeat')+';':'')+'font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+'"';
- let body='';
- if(item.type==='image'){
-  const src=resolveAssetUrl(item.src);
-  body=src?'<img data-canvas-asset src="'+esc(src)+'" alt="'+esc(item.name||'Imagen')+'" draggable="false" loading="eager" decoding="async"><span class="canvas-asset-error" hidden>No se pudo cargar la imagen</span>':'<span class="canvas-asset-empty">Selecciona una imagen o pega una URL válida</span>';
-  if(item.content)body+='<span class="canvas-image-caption">'+esc(item.content)+'</span>';
- }else if(item.type==='video'){
-  const src=resolveAssetUrl(item.src),embed=src?youtubeEmbed(src):'';
-  body=embed?'<iframe class="canvas-video-frame" src="'+esc(embed)+'" title="'+esc(item.name||'Vídeo')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>':src?'<video data-canvas-asset src="'+esc(src)+'" controls playsinline preload="metadata"></video><span class="canvas-asset-error" hidden>No se pudo cargar el vídeo. Comprueba el formato o los permisos del recurso.</span>':'<div class="canvas-video-placeholder">Vídeo<br><small>Añade una URL de YouTube, MP4 o WebM</small></div>';
- }else if(item.type==='pdf'){
-  const src=resolveAssetUrl(item.src);
-  body=src?'<iframe class="canvas-pdf-frame" src="'+esc(src)+'" title="'+esc(item.name||'Documento PDF')+'" loading="lazy"></iframe>':'<div class="canvas-video-placeholder">Documento PDF<br><small>Añade la URL del documento</small></div>';
- }else{
-  body='<div class="canvas-element-content">'+esc(item.content||item.name||'Texto')+'</div>';
- }
- return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'>'+body+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
+ return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'><div class="canvas-media-content">'+elementBodyMarkup(item)+'</div>'+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
 }
 function renderInspector(){
  const item=selectedElement();const host=$('inspector-content');if(!host)return;
@@ -175,7 +178,18 @@ function bindCanvasInteractions(stageEl){
  const finish=()=>{if(!drag)return;const changed=drag.changed;drag=null;if(changed)mark();renderInspector();};
  stageEl.addEventListener('pointerup',finish);stageEl.addEventListener('pointercancel',finish);
 }
-function syncElementDom(stageEl,item){const node=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;node.style.display=item.visible===false?'none':'flex';node.style.opacity=String(item.opacity);node.style.zIndex=String(item.zIndex);node.style.transform='rotate('+item.rotation+'deg)';node.style.left=item.x+'px';node.style.top=item.y+'px';node.style.width=item.width+'px';node.style.height=item.height+'px';node.style.color=item.color||'#fff';node.style.background=item.backgroundColor||'transparent';node.style.fontFamily=item.fontFamily||'inherit';node.style.fontSize=Number(item.fontSize||16)+'px';node.style.fontWeight=item.fontWeight||'400';const text=node.querySelector('.canvas-element-content');if(text)text.textContent=item.content||'';const caption=node.querySelector('.canvas-image-caption');if(caption)caption.textContent=item.content||'';const image=node.querySelector('img');if(image)image.src=item.src||'';const video=node.querySelector('.canvas-video-placeholder small');if(video)video.textContent=item.src||item.content||'Añade una URL de vídeo en propiedades';}
+function syncElementDom(stageEl,item){
+ const node=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
+ node.style.display=item.visible===false?'none':'flex';node.style.opacity=String(Math.max(0,Math.min(1,Number(item.opacity??1))));node.style.zIndex=String(Number(item.zIndex||1));
+ node.style.transform='rotate('+Number(item.rotation||0)+'deg)';node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
+ node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
+ node.style.color=safeColor(item.color,'#ffffff');node.style.backgroundColor=safeColor(item.backgroundColor||item.background,'transparent');
+ node.style.fontFamily=item.fontFamily||'inherit';node.style.fontSize=Math.max(1,Number(item.fontSize||16))+'px';node.style.fontWeight=item.fontWeight||'400';
+ const bg=backgroundAsset(item);if(node.dataset.backgroundAsset!==bg){node.dataset.backgroundAsset=bg;node.style.backgroundImage=bg?'url("'+bg.replace(/["\\\\]/g,'\\\\function syncElementDom(stageEl,item){const node=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;node.style.display=item.visible===false?'none':'flex';node.style.opacity=String(item.opacity);node.style.zIndex=String(item.zIndex);node.style.transform='rotate('+item.rotation+'deg)';node.style.left=item.x+'px';node.style.top=item.y+'px';node.style.width=item.width+'px';node.style.height=item.height+'px';node.style.color=item.color||'#fff';node.style.background=item.backgroundColor||'transparent';node.style.fontFamily=item.fontFamily||'inherit';node.style.fontSize=Number(item.fontSize||16)+'px';node.style.fontWeight=item.fontWeight||'400';const text=node.querySelector('.canvas-element-content');if(text)text.textContent=item.content||'';const caption=node.querySelector('.canvas-image-caption');if(caption)caption.textContent=item.content||'';const image=node.querySelector('img');if(image)image.src=item.src||'';const video=node.querySelector('.canvas-video-placeholder small');if(video)video.textContent=item.src||item.content||'Añade una URL de vídeo en propiedades';}
+')+'")':'';node.dataset.backgroundState=bg?'loading':'empty';if(bg){const probe=new Image();probe.onload=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg)node.dataset.backgroundState='loaded';};probe.onerror=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg)node.dataset.backgroundState='error';};probe.src=bg;}}
+ node.style.backgroundSize=item.backgroundSize||'cover';node.style.backgroundPosition=item.backgroundPosition||'center';node.style.backgroundRepeat=item.backgroundRepeat||'no-repeat';
+ const body=node.querySelector('.canvas-media-content');if(body)body.innerHTML=elementBodyMarkup(item);
+}
 function renderContact(){render();}
 async function enter(){$('app').hidden=true;try{const loaded=await api('load');if(!loaded?.content||!loaded.contentSha||!loaded.content.hero||!loaded.content.welcome||!loaded.content.menu)throw new Error('No se recibió contenido íntegro. El editor permanece bloqueado.');C=loaded.content;contentSha=loaded.contentSha;if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];buildSiteSections();lastSnapshot=snapshot();dirty=false;render();$('login').hidden=true;$('app').hidden=false;}catch(error){lock();toast('No se pudo cargar el contenido: '+error.message);}}
 function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};dirty=false;lastSnapshot=null;undoStack.length=0;redoStack.length=0;state.activeSectionId='home';state.selectedElementId=null;state.zoom=1;state.siteSections={};$('save')?.classList.remove('dirty');syncHistoryButtons();try{sessionStorage.removeItem('t');}catch(_){}}
