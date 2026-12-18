@@ -52,6 +52,12 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 .cookie-actions button.secondary{background:transparent;color:var(--gold2)}
 @media(max-width:760px){.date-row{align-items:flex-start}.cookie-bar{padding:14px 17px}.cookie-actions{width:100%}.cookie-actions button{flex:1}.identity-thumbs button{flex-basis:50px;width:50px;height:50px}}
 
+
+.section-editor-public-blocks{display:grid;gap:18px;width:100%;margin:28px auto 0}
+.section-editor-public-blocks img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;margin-inline:auto}
+.section-editor-public-blocks iframe,.section-editor-public-blocks video{display:block;width:100%;max-width:900px;aspect-ratio:16/9;margin-inline:auto;border:0;background:#000}
+.section-editor-public-blocks video{height:auto}
+.section-editor-public-blocks .editor-public-text{max-width:850px;margin:0 auto;color:var(--muted);line-height:1.75}
 </style>
 </head>
 <body>
@@ -73,7 +79,7 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 <section class="video-section" id="video"><div class="wrap"><div class="section-heading"><div class="section-kicker">The call to adventure</div><h2 id="videoTitle">The Hero's Journey</h2><p>Take a look at this amazing video.</p></div><div class="video-frame"><iframe id="heroVideo" src="https://www.youtube-nocookie.com/embed/s8nFACrLxr0" title="The Hero's Journey — Finding Joe" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></div></section>
 <section class="marketing" id="marketing"><div class="wrap"><div class="section-kicker">Explore the concept</div><h2 class="section-title">UNMASK THE GAME</h2><a href="https://img1.wsimg.com/blobby/go/65c21e5d-153e-46c2-9a61-1bb898f4c4bd/documento_x5f_optimizado_x5f_30mb.pdf" target="_blank" rel="noopener">Discover the marketing presentation ↗</a><img src="../../marketing.jpg" alt="UNMASK merchandise and brand presentation" loading="lazy"></div></section>
 
-<section class="marketing" id="marketing"><div class="wrap"><div class="section-kicker">Explore the concept</div><h2 class="section-title">UNMASK THE GAME</h2><a href="https://img1.wsimg.com/blobby/go/65c21e5d-153e-46c2-9a61-1bb898f4c4bd/documento_x5f_optimizado_x5f_30mb.pdf" target="_blank" rel="noopener">Marketing presentation ↗</a><div class="marketing-carousel" id="marketingCarousel"><div class="marketing-slides"><img class="active" src="../../logo-hearts.jpg" alt="UNMASK — the real you"><img src="../../marketing.jpg" alt="UNMASK marketing and merchandise"></div><div class="marketing-controls"><span id="marketingCount">1/2</span><span aria-hidden="true">|</span><button type="button" id="marketingNext">Next ›</button></div></div></div></section>
+<section class="marketing" id="marketing-carousel-section"><div class="wrap"><div class="section-kicker">Explore the concept</div><h2 class="section-title">UNMASK THE GAME</h2><a href="https://img1.wsimg.com/blobby/go/65c21e5d-153e-46c2-9a61-1bb898f4c4bd/documento_x5f_optimizado_x5f_30mb.pdf" target="_blank" rel="noopener">Marketing presentation ↗</a><div class="marketing-carousel" id="marketingCarousel"><div class="marketing-slides"><img class="active" src="../../logo-hearts.jpg" alt="UNMASK — the real you"><img src="../../marketing.jpg" alt="UNMASK marketing and merchandise"></div><div class="marketing-controls"><span id="marketingCount">1/2</span><span aria-hidden="true">|</span><button type="button" id="marketingNext">Next ›</button></div></div></div></section>
 
 <section id="events"><div class="wrap"><div class="section-heading"><div class="section-kicker">Moments and encounters</div><h2 id="eventsTitle">Information</h2></div><div class="story-list" id="eventsList">
 <article class="story-row"><div class="story-image"><img src="../../event-1.jpg" alt="UNMASK campaign posters" loading="lazy"></div><div class="story-copy"><div class="number">01 / EVENTS</div><h3>Grand commemoration!</h3><p>High Impact Event - Playa del Carmen 2023</p></div></article>
@@ -103,7 +109,7 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 <script>
 (function(){
 const $=id=>document.getElementById(id);
-const asset=name=>'../../'+String(name||'').replace(/^\/+/, '');
+const asset=name=>{const value=String(name||'').trim();if(/^(?:https?:|data:|blob:|\/)/i.test(value))return value;return '../../'+value.replace(/^\.\//,'').replace(/^\/+/, '');};
 const menu=$('menuToggle'),nav=$('siteNav');
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰'});
 nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰'}));
@@ -142,6 +148,7 @@ if(data.subscribe){safeText('subscribeTitle',data.subscribe.title);safeText('sub
 if(data.contact){const email=data.contact.email||'',display=data.contact.displayEmail||email,phone=data.contact.phone||'';safeText('displayEmail',display);if(email){$('contactEmail').href='mailto:'+email;$('contactEmail').textContent=email}if(phone){$('contactPhone').href='tel:'+phone.replace(/[^+\d]/g,'');$('contactPhone').textContent=phone;$('whatsapp').href='https://wa.me/'+phone.replace(/\D/g,'')}}
 if(data.menu&&data.menu.order){const labels={home:'Home',collection:'Collection',events:'Events',play:'How to play',contact:'Contact'};const order=String(data.menu.order).split(',').map(s=>s.trim());order.forEach(key=>{const a=nav.querySelector('a[href="#'+key+'"]');if(a){if(data.menu[key])a.textContent=data.menu[key];nav.appendChild(a)}})}
 renderCustom(data.customSections);
+renderSectionEditorBlocks(data.sectionEditors);
 }).catch(error=>console.warn('Preview is using the bundled content because content.json could not be loaded.',error));
 })();
 </script>
