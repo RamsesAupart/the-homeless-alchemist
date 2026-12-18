@@ -118,9 +118,14 @@ function unwrapAssetUrl(value){
  return raw;
 }
 function resolveAssetUrl(value){
- const raw=unwrapAssetUrl(value);if(!raw)return '';
+ let raw=unwrapAssetUrl(value);if(!raw)return '';
  if(/^data:(?:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)|video\/(?:mp4|webm));/i.test(raw)||/^blob:/i.test(raw))return raw;
- try{const url=new URL(raw,location.origin+'/');return ['http:','https:'].includes(url.protocol)?url.href:'';}catch(_){return '';}
+ // Las rutas relativas del contenido se resuelven desde la raíz pública, no desde /admin/.
+ try{
+  const url=new URL(raw,location.origin+'/');
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return '';
+  return url.href;
+ }catch(_){return '';}
 }
 function youtubeEmbed(value){
  try{const url=new URL(value);const host=url.hostname.replace(/^www\./,'').toLowerCase();let id='';
@@ -136,11 +141,17 @@ function safeColor(value,fallback='transparent'){
  return fallback;
 }
 function backgroundAsset(item){
- let value=item.backgroundImage||'';
+ const explicit=resolveAssetUrl(item.backgroundImage);
+ if(explicit)return explicit;
  const legacy=String(item.background||'');
- if(!value){const match=legacy.match(/^\s*url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)\s*$/i);if(match)value=match[1]??match[2]??match[3]??'';}
- if(!value&&item.type==='shape'&&item.src)value=item.src;
- return resolveAssetUrl(value);
+ // Acepta url(...) dentro de fondos compuestos (gradiente + imagen).
+ const matches=legacy.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi);
+ for(const match of matches){
+  const resolved=resolveAssetUrl(match[1]??match[2]??match[3]??'');
+  if(resolved)return resolved;
+ }
+ if(item.type==='shape'&&item.src)return resolveAssetUrl(item.src);
+ return '';
 }
 function elementBodyMarkup(item){
  if(item.type==='image'){
@@ -192,7 +203,9 @@ function probeBackgroundAsset(node,bg){
  const fallback=node.querySelector('.canvas-background-error');
  if(fallback)fallback.hidden=true;
  if(!bg)return;
- const probe=new Image();
+ // No se fuerza CORS: los recursos remotos públicos pueden mostrarse en img/CSS
+ // sin permiso CORS; exigirlo aquí provocaría falsos errores en el preview.
+ const probe=new Image();probe.decoding='async';
  probe.onload=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg){node.dataset.backgroundState='loaded';if(fallback)fallback.hidden=true;}};
  probe.onerror=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg){node.dataset.backgroundState='error';if(fallback)fallback.hidden=false;}};
  probe.src=bg;
@@ -238,7 +251,8 @@ function syncElementDom(stageEl,item){
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.color=safeColor(item.color,'#ffffff');
- node.style.background=safeBackground(item.background)||'none';
+ const cssBackground=safeBackground(item.background);
+ node.style.background=cssBackground||'none';
  node.style.backgroundColor=safeColor(item.backgroundColor,'transparent');
  node.style.fontFamily=item.fontFamily||'inherit';
  node.style.fontSize=Math.max(1,Number(item.fontSize||16))+'px';
@@ -246,8 +260,13 @@ function syncElementDom(stageEl,item){
  node.style.fontStyle=item.fontStyle==='italic'?'italic':'normal';
  node.style.textAlign=['left','center','right','justify'].includes(item.textAlign)?item.textAlign:'left';
  const bg=backgroundAsset(item);
- // Mantener la imagen aplicada aunque cambien otras propiedades del objeto.
- node.style.backgroundImage=bg?'url("'+bg.replaceAll('"','%22')+'")':'';
+ // No sobrescribir un background shorthand con gradientes/capas si no hay
+ // backgroundImage independiente configurada en el inspector.
+ if(item.backgroundImage){
+  node.style.backgroundImage=bg?'url("'+bg.replaceAll('"','%22')+'")':'none';
+ }else if(!cssBackground&&bg){
+  node.style.backgroundImage='url("'+bg.replaceAll('"','%22')+'")';
+ }
  node.style.backgroundSize=item.backgroundSize||'cover';
  node.style.backgroundPosition=item.backgroundPosition||'center';
  node.style.backgroundRepeat=item.backgroundRepeat||'no-repeat';
@@ -281,12 +300,26 @@ $('panel').addEventListener('input',event=>{
  set(path,value);
  // Mantener en memoria los elementos que publican este mismo campo enlazado.
  Object.values(state.siteSections).forEach(section=>(section.elements||[]).forEach(item=>{
-  if(item.binding===path){if(item.bindingField==='src')item.src=value;else item.content=value;}
-  if(item.contentBinding===path)item.content=value;
+  let changed=false;
+  if(item.binding===path){if(item.bindingField==='src')item.src=value;else item.content=value;changed=true;}
+  if(item.contentBinding===path){item.content=value;changed=true;}
+  if(changed)syncElementDom($('canvas-stage'),item);
  }));
  dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();
 });
-$('panel').addEventListener('input',event=>{const prop=event.target.dataset.prop;if(!prop)return;const item=selectedElement();if(!item)return;item[prop]=['x','y','width','height','rotation','opacity','fontSize'].includes(prop)?Number(event.target.value):event.target.value;syncElementDom($('canvas-stage'),item);syncSectionsToContent();schedulePublicPreviewRefresh();dirty=true;$('save').classList.add('dirty');});
+$('panel').addEventListener('input',event=>{
+ const prop=event.target.dataset.prop;if(!prop)return;
+ const item=selectedElement();if(!item)return;
+ const numeric=['x','y','width','height','rotation','opacity','fontSize'];
+ const next=numeric.includes(prop)?(event.target.value===''?0:Number(event.target.value)):event.target.value;
+ if(numeric.includes(prop)&&!Number.isFinite(next))return;
+ item[prop]=next;
+ syncElementDom($('canvas-stage'),item);
+ // La serialización conserva los demás campos del elemento y del bloque.
+ syncSectionsToContent();
+ schedulePublicPreviewRefresh();
+ dirty=true;$('save')?.classList.add('dirty');
+});
 $('panel').addEventListener('change',event=>{if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');return;}if(event.target.dataset.prop||event.target.dataset.path){commitSnapshot();}});
 $('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){toast(error.message);}finally{button.disabled=false;}};
 $('undo').onclick=()=>{applyHistory(undoStack,redoStack);};$('redo').onclick=()=>{applyHistory(redoStack,undoStack);};
