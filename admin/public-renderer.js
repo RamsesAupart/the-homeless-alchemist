@@ -89,7 +89,7 @@
           'var data=event.data||{};' +
           'if(data.type==="alchemist-preview-scroll"&&typeof data.selector==="string"){' +
             'requestAnimationFrame(function(){var target=document.querySelector(data.selector);' +
-              'if(target)target.scrollIntoView({block:"start",behavior:"auto"});});' +
+              'if(target){if(data.selector==="header"){var nav=document.getElementById("nav"),menu=document.getElementById("menu");if(nav)nav.classList.add("open");if(menu)menu.setAttribute("aria-expanded","true");}target.scrollIntoView({block:"start",behavior:"auto"});}});' +
           '}else if(data.type==="alchemist-preview-pick-mode"){__alchemistPickMode=!!data.enabled;document.documentElement.style.cursor=__alchemistPickMode?"crosshair":"";}' +
         '});' +
         '</script>';
