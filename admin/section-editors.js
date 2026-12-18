@@ -65,7 +65,7 @@
     });
     if(Number.isInteger(definition.customIndex)){
       const item=C.customSections&&C.customSections[definition.customIndex];
-      if(item&&item.image){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*18)+'px;width:'+g.w+'%;height:150px"><img src="'+esc(item.image)+'" alt=""></div>');}
+      if(item&&item.image){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*18)+'px;width:'+g.w+'%;height:150px"><img src="'+esc(assetUrl(item.image))+'" alt=""></div>');}
       if(item&&item.videoUrl){const video=youtubeId(item.videoUrl);if(video){const g=geom(state,'content');nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+(g.y+nodes.length*24)+'px;width:'+g.w+'%;height:180px"><div class="editor-video-player"><iframe data-youtube-preview data-src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1&rel=0" title="Vista previa de '+esc(item.title||'video')+'" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div></div>');}}
     }
     state.blocks.forEach((b,i)=>{
