@@ -43,7 +43,7 @@
  }
  function sectionEntries(){
   const entries=PUBLIC_SECTIONS.map(([id,label])=>({id,label,index:null}));
-  const custom=Array.isArray(window.C?.customSections)?window.C.customSections:[];
+  const model=window.AlchemistEditorData?window.AlchemistEditorData():{};const custom=Array.isArray(model.customSections)?model.customSections:[];
   custom.forEach((item,index)=>entries.push({id:'custom-'+String(item.id||index),label:item.title||'Sección personalizada '+(index+1),index}));
   return entries;
  }
@@ -54,16 +54,16 @@
    const entries=sectionEntries();
    rail.replaceChildren();
    entries.forEach(entry=>{
-    const button=document.createElement('button');button.type='button';button.className='canvas-thumbnail'+(window.AlchemistEditorState?.activeSectionId===entry.id?' is-active':'');button.dataset.sectionId=entry.id;
+    const button=document.createElement('button');button.type='button';button.className='canvas-thumbnail'+(window.AlchemistEditorState?.activeSectionId===entry.id?' is-active':'');button.dataset.sectionId=entry.id;if(window.AlchemistEditorState?.activeSectionId===entry.id)button.classList.add('is-active');
     const viewport=document.createElement('span');viewport.className='canvas-thumbnail-viewport';
-    const scale=document.createElement('span');scale.className='thumbnail-scale';scale.style.width='960px';scale.style.transform='scale(.145)';
+    const scale=document.createElement('span');scale.className='thumbnail-scale';scale.style.display='block';scale.style.width='960px';scale.style.height='620px';scale.style.transform='scale(.145)';
     const source=findSection(doc,entry.id,entry.index);
     if(source){
      const shadowHost=document.createElement('span');shadowHost.style.display='block';shadowHost.style.width='960px';shadowHost.style.minHeight='500px';
      const root=shadowHost.attachShadow({mode:'open'});addStyles(root);
      const clone=source.cloneNode(true);clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
      root.append(clone);scale.append(shadowHost);
-     const measured=Math.max(1,source.getBoundingClientRect?.().height||entryHeight(entry.id));
+     const measured=entryHeight(entry.id);
      viewport.style.height=Math.max(58,Math.min(90,measured*.145))+'px';
     }else{
      scale.innerHTML='<span style="display:block;width:960px;height:420px;padding:40px;background:#111b30;color:#dce7f7;font:36px Arial">Esta sección aún no aparece en el sitio público</span>';
