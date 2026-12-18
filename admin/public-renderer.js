@@ -257,7 +257,7 @@
     if (!state || !event.data) return;
     if (event.data.type === 'alchemist-preview-text') {
       const path = String(event.data.path || '');
-      const allowed = /^(hero\\.(title|l1|l2)|welcome\\.(title|h1|h2|t1|t2)|sectionTitles\\.(video|events|collection|identity|play|contact)|events\\.\\d+\\.(title|sub)|identity\\.\\d+\\.(title|sub)|menu\\.(home|collection|events|play|contact)|subscribe\\.(title|text)|contact\\.(email|phone)|gallery\\.\\d+)$/.test(path);
+      const allowed = /^(hero\.(title|l1|l2)|welcome\.(title|h1|h2|t1|t2)|sectionTitles\.(video|events|collection|identity|play|contact)|events\.\d+\.(title|sub)|identity\.\d+\.(title|sub)|menu\.(home|collection|events|play|contact)|subscribe\.(title|text)|contact\.(email|phone)|gallery\.\d+)$/.test(path);
       if (allowed && typeof event.data.value === 'string' && event.data.value.length <= 5000 && typeof set === 'function') {
         set(path,event.data.value);
         if (typeof mark === 'function') mark(true);
