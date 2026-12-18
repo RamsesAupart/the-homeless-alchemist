@@ -275,8 +275,19 @@ $('panel').addEventListener('click',event=>{
  const action=event.target.closest('[data-element-action]');if(action){const item=selectedElement();if(!item)return;const op=action.dataset.elementAction;if(op==='delete')activeSection().elements=activeSection().elements.filter(x=>x.id!==item.id);if(op==='hide')item.visible=item.visible===false?true:false; if(op==='front')item.zIndex=Math.max(...activeSection().elements.map(x=>x.zIndex||0))+1;if(op==='duplicate'){const copy={...item,id:'el-'+Date.now(),name:(item.name||'Elemento')+' copia',x:item.x+24,y:item.y+24,zIndex:item.zIndex+1};activeSection().elements.push(copy);state.selectedElementId=copy.id;}commitSnapshot();render();return;}
  const align=event.target.closest('[data-align]');if(align){const item=selectedElement(),section=activeSection();if(!item)return;const a=align.dataset.align;if(a==='left')item.x=0;if(a==='center')item.x=Math.round((960-item.width)/2);if(a==='right')item.x=960-item.width;if(a==='top')item.y=0;if(a==='middle')item.y=Math.round((section.height-item.height)/2);if(a==='bottom')item.y=section.height-item.height;commitSnapshot();render();}
 });
+$('panel').addEventListener('input',event=>{
+ const path=event.target.dataset.path;if(!path)return;
+ const value=event.target.type==='checkbox'?event.target.checked:event.target.value;
+ set(path,value);
+ // Mantener en memoria los elementos que publican este mismo campo enlazado.
+ Object.values(state.siteSections).forEach(section=>(section.elements||[]).forEach(item=>{
+  if(item.binding===path){if(item.bindingField==='src')item.src=value;else item.content=value;}
+  if(item.contentBinding===path)item.content=value;
+ }));
+ dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();
+});
 $('panel').addEventListener('input',event=>{const prop=event.target.dataset.prop;if(!prop)return;const item=selectedElement();if(!item)return;item[prop]=['x','y','width','height','rotation','opacity','fontSize'].includes(prop)?Number(event.target.value):event.target.value;syncElementDom($('canvas-stage'),item);syncSectionsToContent();schedulePublicPreviewRefresh();dirty=true;$('save').classList.add('dirty');});
-$('panel').addEventListener('change',event=>{if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');return;}if(event.target.dataset.prop){commitSnapshot();}});
+$('panel').addEventListener('change',event=>{if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');return;}if(event.target.dataset.prop||event.target.dataset.path){commitSnapshot();}});
 $('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){toast(error.message);}finally{button.disabled=false;}};
 $('undo').onclick=()=>{applyHistory(undoStack,redoStack);};$('redo').onclick=()=>{applyHistory(redoStack,undoStack);};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock();};
