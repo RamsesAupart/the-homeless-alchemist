@@ -176,12 +176,10 @@
     refreshHandle = setTimeout(refresh, delay);
   }
 
-  const observer = new MutationObserver(scan);
-  observer.observe(panel, { childList: true, subtree: true });
-  scan();
-
+  let lazyObserver = null;
+  const observedHosts = new WeakSet();
   if ('IntersectionObserver' in window) {
-    const lazyObserver = new IntersectionObserver(entries => {
+    lazyObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const host = entry.target;
@@ -190,18 +188,20 @@
         }
       });
     }, { rootMargin: '300px' });
-    observer.disconnect();
-    const watch = new MutationObserver(() => {
-      hosts().forEach(host => {
-        if (!mounted.has(host) && !host.dataset.publicRendererObserved) {
-          host.dataset.publicRendererObserved = 'true';
-          lazyObserver.observe(host);
-        }
-      });
-    });
-    watch.observe(panel, { childList: true, subtree: true });
-    watch();
   }
+
+  function registerHosts() {
+    hosts().forEach(host => {
+      if (observedHosts.has(host)) return;
+      observedHosts.add(host);
+      if (lazyObserver) lazyObserver.observe(host);
+      else render(host, true);
+    });
+  }
+
+  const observer = new MutationObserver(registerHosts);
+  observer.observe(panel, { childList: true, subtree: true });
+  registerHosts();
 
   panel.addEventListener('input', () => scheduleRefresh(650));
   panel.addEventListener('change', () => scheduleRefresh(180));
