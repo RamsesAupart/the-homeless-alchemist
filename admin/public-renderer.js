@@ -255,6 +255,17 @@
       if (candidate && candidate.frame.contentWindow === event.source) { state = candidate; break; }
     }
     if (!state || !event.data) return;
+    if (event.data.type === 'alchemist-preview-size') {
+      const path = String(event.data.path || '');
+      const allowed = /^(hero\.(title|l1|l2)|welcome\.(title|h1|h2|t1|t2)|sectionTitles\.(video|events|collection|identity|play|contact)|events\.\d+\.(title|sub)|identity\.\d+\.(title|sub)|menu\.(home|collection|events|play|contact)|subscribe\.(title|text)|contact\.(email|phone))$/.test(path);
+      const width = Number(event.data.widthPercent), height = Number(event.data.height);
+      if (allowed && Number.isFinite(width) && width >= 5 && width <= 100 && Number.isFinite(height) && height >= 30 && height <= 2000) {
+        C.editorStyles = C.editorStyles && typeof C.editorStyles === 'object' ? C.editorStyles : {};
+        C.editorStyles[path] = { widthPercent: Math.round(width * 100) / 100, height: Math.round(height) };
+        if (typeof mark === 'function') mark(true);
+      }
+      return;
+    }
     if (event.data.type === 'alchemist-preview-text') {
       const path = String(event.data.path || '');
       const allowed = /^(hero\.(title|l1|l2)|welcome\.(title|h1|h2|t1|t2)|sectionTitles\.(video|events|collection|identity|play|contact)|events\.\d+\.(title|sub)|identity\.\d+\.(title|sub)|menu\.(home|collection|events|play|contact)|subscribe\.(title|text)|contact\.(email|phone)|gallery\.\d+)$/.test(path);
