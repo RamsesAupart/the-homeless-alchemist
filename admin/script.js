@@ -212,6 +212,11 @@ function bindCanvasInteractions(stageEl){
  stageEl.addEventListener('loadedmetadata',event=>updateMediaState(event,true),true);
  stageEl.addEventListener('canplay',event=>updateMediaState(event,true),true);
  stageEl.addEventListener('error',event=>updateMediaState(event,false),true);
+ // Los recursos en caché pueden terminar antes de registrar los listeners delegados.
+ stageEl.querySelectorAll('[data-canvas-asset]').forEach(media=>{
+  if(media.tagName==='IMG'&&media.complete)updateMediaState({target:media},media.naturalWidth>0);
+  else if(media.tagName==='VIDEO'&&media.readyState>0)updateMediaState({target:media},true);
+ });
  stageEl.addEventListener('pointerdown',event=>{
   const node=event.target.closest('[data-el-id]');if(!node){state.selectedElementId=null;renderInspector();stageEl.querySelectorAll('.is-selected').forEach(x=>x.classList.remove('is-selected'));return;}
   const item=activeSection().elements.find(x=>x.id===node.dataset.elId);if(!item)return;
