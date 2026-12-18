@@ -71,22 +71,29 @@ async function githubJson(url, options = {}) {
   return payload;
 }
 
-async function saveFile(path, base64, message) {
-  let sha;
+async function saveFile(path, base64, message, expectedSha) {
+  let existing;
   try {
-    const existing = await githubJson(contentsUrl(path) + '?ref=' + encodeURIComponent(BRANCH));
-    sha = existing.sha;
+    existing = await githubJson(contentsUrl(path) + '?ref=' + encodeURIComponent(BRANCH));
   } catch (error) {
-    if (error.status !== 404) throw error;
+    if (error.status === 404) {
+      const conflict = new Error('No existe el contenido original en la rama de trabajo. Se bloqueó el guardado para evitar crear un archivo incompleto.');
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
   }
 
-  const payload = { message, content: base64, branch: BRANCH };
-  if (sha) payload.sha = sha;
+  if (!expectedSha || existing.sha !== expectedSha) {
+    const conflict = new Error('El contenido cambió en GitHub desde que abriste el editor. Recarga el panel antes de guardar para evitar sobrescribir cambios.');
+    conflict.status = 409;
+    throw conflict;
+  }
 
   return githubJson(contentsUrl(path), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({ message, content: base64, branch: BRANCH, sha: existing.sha })
   });
 }
 
@@ -119,16 +126,36 @@ module.exports = async function handler(req, res) {
     const token = body.token || authorization.replace(/^Bearer\s+/i, '');
     if (!isValidSession(token)) return res.status(401).json({ error: 'Sesión expirada. Vuelve a iniciar sesión.' });
 
+    if (action === 'load') {
+      const file = await githubJson(contentsUrl('content.json') + '?ref=' + encodeURIComponent(BRANCH));
+      if (file.type !== 'file' || file.encoding !== 'base64' || typeof file.content !== 'string' || !file.sha) {
+        return res.status(502).json({ error: 'GitHub no devolvió un archivo content.json íntegro. No se habilitó el editor.' });
+      }
+      let content;
+      try {
+        content = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+      } catch (_) {
+        return res.status(502).json({ error: 'content.json no contiene JSON válido. Se bloqueó la edición para proteger los datos.' });
+      }
+      if (!content || typeof content !== 'object' || Array.isArray(content) || Object.keys(content).length === 0) {
+        return res.status(502).json({ error: 'content.json está vacío o tiene una estructura inválida. Se bloqueó la edición.' });
+      }
+      return res.status(200).json({ content, contentSha: file.sha, branch: BRANCH });
+    }
+
     if (action === 'save') {
-      if (!body.content || typeof body.content !== 'object' || Array.isArray(body.content)) {
-        return res.status(400).json({ error: 'El contenido enviado no es válido.' });
+      if (!body.content || typeof body.content !== 'object' || Array.isArray(body.content) || Object.keys(body.content).length === 0) {
+        return res.status(400).json({ error: 'El contenido enviado está vacío o no es válido. No se guardó ningún cambio.' });
+      }
+      if (typeof body.expectedSha !== 'string' || !/^[a-f0-9]{40}$/i.test(body.expectedSha)) {
+        return res.status(400).json({ error: 'Falta la versión original del contenido. Recarga el panel antes de guardar.' });
       }
       const serialized = JSON.stringify(body.content, null, 2);
       if (Buffer.byteLength(serialized, 'utf8') > 200000) {
         return res.status(413).json({ error: 'El contenido supera el límite permitido.' });
       }
-      const result = await saveFile('content.json', Buffer.from(serialized, 'utf8').toString('base64'), 'Actualizar contenido desde el panel');
-      return res.status(200).json({ ok: true, commit: result.commit?.sha || null, branch: BRANCH });
+      const result = await saveFile('content.json', Buffer.from(serialized, 'utf8').toString('base64'), 'Actualizar contenido desde el panel', body.expectedSha);
+      return res.status(200).json({ ok: true, commit: result.commit?.sha || null, contentSha: result.content?.sha || null, branch: BRANCH });
     }
 
     if (action === 'upload') {
@@ -213,6 +240,6 @@ module.exports = async function handler(req, res) {
     return res.status(404).json({ error: 'Acción desconocida.' });
   } catch (error) {
     console.error('Admin API error:', error.message);
-    return res.status(500).json({ error: 'No se pudo completar la operación. ' + error.message });
+    return res.status(error.status === 409 ? 409 : 500).json({ error: 'No se pudo completar la operación. ' + error.message });
   }
 };
