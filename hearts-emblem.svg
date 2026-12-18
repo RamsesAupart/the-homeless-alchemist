@@ -1,15 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 681">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="108 84 486 510" role="img" aria-labelledby="title">
+  <title id="title">Emblema de cuatro corazones</title>
   <defs>
-    <filter id="remove-dark-background" color-interpolation-filters="sRGB">
+    <filter id="transparent-navy" color-interpolation-filters="sRGB">
       <feColorMatrix type="matrix" values="
         1 0 0 0 0
         0 1 0 0 0
         0 0 1 0 0
-        .4252 1.4304 .1444 0 -.12"/>
+        .4252 1.4304 .1444 0 -.115"/>
     </filter>
-    <clipPath id="emblem-crop"><rect width="764" height="681"/></clipPath>
   </defs>
-  <g clip-path="url(#emblem-crop)" filter="url(#remove-dark-background)">
-    <image href="/logo-hearts.jpg" x="-127.3" y="-113.5" width="1018.6" height="908" preserveAspectRatio="xMidYMid slice"/>
-  </g>
+  <image href="/logo-hearts.jpg" x="0" y="0" width="700" height="700" filter="url(#transparent-navy)"/>
 </svg>
