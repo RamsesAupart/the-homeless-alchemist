@@ -396,6 +396,23 @@ body{height:100dvh;overflow:hidden}
  .canvas-tools [data-inspector-toggle]{font-size:.61rem;padding:.4rem .1rem;white-space:normal}
 }
 
+
+/* Estados de recursos y áreas seguras del editor unificado */
+.canvas-background-error{position:absolute;z-index:3;left:7px;right:7px;bottom:7px;padding:6px 8px;border:1px solid #b94b57;border-radius:7px;background:rgba(50,27,41,.94);color:#ffe1e5;font-size:11px;pointer-events:none}
+.canvas-background-error[hidden],.canvas-asset-error[hidden]{display:none!important}
+.canvas-element[data-background-state="loading"]::after{content:"Cargando fondo…";position:absolute;right:6px;bottom:6px;padding:3px 6px;border-radius:5px;background:rgba(5,15,31,.72);color:#d8e4f6;font-size:10px;pointer-events:none;opacity:.85}
+.canvas-element[data-background-state="loaded"]::after,.canvas-element[data-background-state="error"]::after{display:none}
+@media(max-width:900px){
+ .canvas-editor-grid.inspector-open .canvas-inspector{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ .canvas-editor-grid.inspector-open .inspector-tabs{position:sticky;top:0;z-index:4;padding-top:4px;background:rgba(7,23,49,.98)}
+ .canvas-tools [data-inspector-toggle]{flex:none;min-height:42px}
+}
+@media(max-width:560px){
+ .canvas-editor-grid.inspector-open{grid-template-rows:minmax(180px,1fr) minmax(130px,36dvh) 96px}
+ .canvas-editor-grid.inspector-open .canvas-inspector{max-height:36dvh;overscroll-behavior:contain}
+ .canvas-editor-grid.inspector-collapsed .canvas-tools{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+}
+
 </style>
 </head>
 <body>
