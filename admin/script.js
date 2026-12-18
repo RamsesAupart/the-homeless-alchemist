@@ -35,6 +35,7 @@ function presetForSection(sectionId,override){
  return SECTION_PRESETS[key]||SECTION_PRESETS.editorial;
 }
 function applyPresetFallback(sectionId,elements,override){
+ if(sectionId==='navigation')return Array.isArray(elements)?elements:[];
  const preset=presetForSection(sectionId,override),used=Object.create(null),has=value=>value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value));
  const normalized=(Array.isArray(elements)?elements:[]).map((element,index)=>{
   const item=element&&typeof element==='object'?element:{},role=item.role||'';
@@ -52,12 +53,11 @@ function applyPresetFallback(sectionId,elements,override){
    zIndex:has(item.zIndex)?Number(item.zIndex):has(item.z)?Number(item.z):fallback.zIndex,
    rotation:has(item.rotation)?Number(item.rotation):0,opacity:has(item.opacity)?Number(item.opacity):1,
    visible:item.visible!==false,backgroundColor:item.backgroundColor??fallback.backgroundColor??'transparent',
-   backgroundImage:item.backgroundImage??fallback.backgroundImage??''
+   backgroundImage:item.backgroundImage??fallback.backgroundImage??'',isBackground:item.isBackground===true||role==='background'||fallback.role==='background'
   };
  });
  // Completa únicamente tipos de caja ausentes; nunca sustituye ni reubica las cajas guardadas.
  const counts=normalized.reduce((map,item)=>{map[item.type]=(map[item.type]||0)+1;return map;},Object.create(null));
- const templateCounts=preset.boxes.reduce((map,item)=>{map[item.type]=(map[item.type]||0)+1;return map;},Object.create(null));
  const roleCounts=Object.create(null);
  preset.boxes.forEach((box,index)=>{
   roleCounts[box.role]=(roleCounts[box.role]||0)+1;
@@ -212,6 +212,7 @@ function backgroundAsset(item){
  return '';
 }
 function elementBodyMarkup(item){
+ if(item.isBackground)return '<div class="canvas-element-content" aria-hidden="true"></div>';
  if(item.type==='image'){
   const src=resolveAssetUrl(item.src);
   let body=src?'<img data-canvas-asset src="'+esc(src)+'" alt="'+esc(item.name||'Imagen')+'" draggable="false" loading="eager" decoding="async"><span class="canvas-asset-error" hidden>No se pudo cargar la imagen</span>':'<span class="canvas-asset-empty">Selecciona una imagen o pega una URL válida</span>';
