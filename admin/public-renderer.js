@@ -70,6 +70,11 @@
     return publicDocument().then(html => {
       const data = JSON.stringify(content).replace(/</g, '\\u003c');
       const base = '<base href="' + location.origin + '/">';
+      const isolatedSelector = selector === 'header'
+        ? 'body>header{display:block!important;position:relative!important;top:auto!important}body>main{display:none!important}'
+        : 'body>main{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}body>main>*{display:none!important}body>main>' + selector + '{display:block!important;visibility:visible!important}' +
+          (selector.indexOf('#custom-sections >') === 0 ? 'body>main>#custom-sections{display:block!important}' : '');
+      const isolation = '<style id="alchemist-section-isolation">html,body{margin:0!important;padding:0!important;min-height:0!important}body>*{display:none!important}body>main,body>header{box-sizing:border-box!important}' + isolatedSelector + '</style>';
       const bootstrap = '<script>' +
         'window.__ALCHEMIST_EDITOR_CONTENT__=' + data + ';' +
         'var __alchemistFetch=window.fetch.bind(window);' +
@@ -94,9 +99,9 @@
         '});' +
         '</script>';
       if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head([^>]*)>/i, function (match) { return match + base + bootstrap; });
+        html = html.replace(/<head([^>]*)>/i, function (match) { return match + base + isolation + bootstrap; });
       } else {
-        html = base + bootstrap + html;
+        html = base + isolation + bootstrap + html;
       }
       return { html, selector };
     });
