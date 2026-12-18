@@ -58,6 +58,8 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 .section-editor-public-blocks iframe,.section-editor-public-blocks video{display:block;width:100%;max-width:900px;aspect-ratio:16/9;margin-inline:auto;border:0;background:#000}
 .section-editor-public-blocks video{height:auto}
 .section-editor-public-blocks .editor-public-text{max-width:850px;margin:0 auto;color:var(--muted);line-height:1.75}
+
+.language-control{position:relative;display:flex;align-items:center;flex:none}.language-trigger{display:flex;align-items:center;gap:7px;height:40px;padding:0 11px;border:1px solid var(--line);background:#111;color:var(--gold2);cursor:pointer;font-size:10px;letter-spacing:.12em}.language-trigger svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}.language-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:60;min-width:145px;padding:6px;background:#17120f;border:1px solid var(--gold);box-shadow:0 12px 30px #0009}.language-menu[hidden]{display:none}.language-menu button{display:block;width:100%;padding:10px 12px;text-align:left;border:0;background:transparent;color:var(--cream);cursor:pointer;font-size:12px}.language-menu button:hover,.language-menu button[aria-checked=true]{background:#302416;color:var(--gold2)}@media(max-width:760px){.header-inner{gap:10px}.language-control{margin-left:auto}.language-menu{right:0}}
 </style>
 </head>
 <body>
@@ -67,7 +69,7 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
 <nav class="nav" id="siteNav" aria-label="Main navigation">
 <a href="#home">Home</a><a href="#collection">Collection</a><a href="#events">Events</a><a href="#play">How to play</a><a href="#dating">Online dating</a><a href="#contact">Contact</a>
-</nav></div></header>
+</nav><div class="language-control"><button class="language-trigger" id="languageTrigger" type="button" aria-label="Select language" aria-expanded="false" title="Select language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>EN</span></button><div class="language-menu" id="languageMenu" hidden role="menu" aria-label="Language"><button type="button" data-language="en" role="menuitem">English</button><button type="button" data-language="es" role="menuitem">Español</button><button type="button" data-language="fr" role="menuitem">Français</button></div></div></div></header>
 <main id="home">
 <section class="hero" aria-label="Introduction"><div class="hero-media" id="heroMedia">
 <img class="active" src="../../hero-1.jpg" alt=""><img src="../../hero-2.jpg" alt=""><img src="../../hero-3.jpg" alt=""><img src="../../hero-4.jpg" alt=""><img src="../../hero-6.jpg" alt="">
@@ -106,6 +108,7 @@ footer{border-top:1px solid var(--line);padding:35px 0 48px;text-align:center;co
 
 <div class="cookie-bar" id="cookieBar" hidden><span>This website uses cookies to analyze website traffic and optimize your site experience.</span><div class="cookie-actions"><button type="button" class="secondary" id="cookieDecline">Decline</button><button type="button" id="cookieAccept">Accept</button></div></div>
 <button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+<script src="./i18n.js" defer></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
