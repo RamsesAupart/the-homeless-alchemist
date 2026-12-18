@@ -162,15 +162,18 @@ function elementBodyMarkup(item){
 function elementMarkup(item){
  const bg=backgroundAsset(item),bgColor=safeColor(item.backgroundColor,'transparent'),legacyBackground=safeBackground(item.background);
  const common='data-el-id="'+esc(item.id)+'" data-background-asset="'+esc(bg)+'" data-background-state="'+(bg?'loading':'empty')+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||1))+'px;height:'+Math.max(1,Number(item.height||1))+'px;z-index:'+Number(item.zIndex||1)+';opacity:'+Math.max(0,Math.min(1,Number(item.opacity??1)))+';transform:rotate('+Number(item.rotation||0)+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(safeColor(item.color,'#ffffff'))+';background-color:'+esc(bgColor)+';'+(legacyBackground?'background:'+esc(legacyBackground)+';':'')+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;);background-size:'+esc(item.backgroundSize||'cover')+';background-position:'+esc(item.backgroundPosition||'center')+';background-repeat:'+esc(item.backgroundRepeat||'no-repeat')+';':'')+'font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+'"';
- return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'><div class="canvas-media-content">'+elementBodyMarkup(item)+'</div>'+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
+ return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'><div class="canvas-media-content">'+elementBodyMarkup(item)+'</div><span class="canvas-background-error" hidden>No se pudo cargar la imagen de fondo</span>'+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
 }
 function renderInspector(){
  const item=selectedElement(),host=$('inspector-content');if(!host)return;
  if(!item){host.innerHTML='<p class="inspector-empty">Selecciona un elemento del lienzo para editar sus propiedades.</p>';return;}
+ const weights=[['400','Regular'],['500','Medio'],['600','Seminegrita'],['700','Negrita'],['800','Extra negrita']];
+ const weightOptions=weights.map(([value,label])=>'<option value="'+value+'" '+(String(item.fontWeight||'400')===value?'selected':'')+'>'+label+'</option>').join('');
+ const alignOptions=['left','center','right','justify'].map(value=>'<option value="'+value+'" '+((item.textAlign||'left')===value?'selected':'')+'>'+value+'</option>').join('');
  host.innerHTML='<label>Nombre<input data-prop="name" value="'+esc(item.name||'')+'"></label><label>Contenido<textarea data-prop="content">'+esc(item.content||'')+'</textarea></label>'+
  (['image','video','pdf'].includes(item.type)?'<label>Archivo o URL<input data-prop="src" value="'+esc(item.src||'')+'" placeholder="/assets/imagen.webp o URL pública"></label>':'')+
  '<div class="property-grid"><label>X<input type="number" data-prop="x" value="'+Number(item.x||0)+'"></label><label>Y<input type="number" data-prop="y" value="'+Number(item.y||0)+'"></label><label>Ancho<input type="number" min="1" data-prop="width" value="'+Number(item.width||1)+'"></label><label>Alto<input type="number" min="1" data-prop="height" value="'+Number(item.height||1)+'"></label><label>Rotación<input type="number" data-prop="rotation" value="'+Number(item.rotation||0)+'"></label><label>Opacidad<input type="number" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'"></label><label>Tamaño texto<input type="number" min="8" max="120" data-prop="fontSize" value="'+Number(item.fontSize||16)+'"></label><label>Color<input type="color" data-prop="color" value="'+(/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#ffffff')+'"></label></div>'+
- '<label>Color de fondo<input data-prop="backgroundColor" value="'+esc(item.backgroundColor||'transparent')+'" placeholder="transparent o #hex"></label><label>Imagen de fondo (URL)<input data-prop="backgroundImage" value="'+esc(item.backgroundImage||'')+'" placeholder="/assets/fondo.webp"></label><label>Estilo de fondo (opcional)<input data-prop="background" value="'+esc(item.background||'')+'" placeholder="linear-gradient(...)"></label><label>Tipografía<input data-prop="fontFamily" value="'+esc(item.fontFamily||'inherit')+'"></label>'+
+ '<label>Color de fondo<input data-prop="backgroundColor" value="'+esc(item.backgroundColor||'transparent')+'" placeholder="transparent o #hex"></label><label>Imagen de fondo (URL)<input data-prop="backgroundImage" value="'+esc(item.backgroundImage||'')+'" placeholder="/assets/fondo.webp"></label><label>Estilo de fondo (opcional)<input data-prop="background" value="'+esc(item.background||'')+'" placeholder="linear-gradient(...)"></label><label>Familia tipográfica<input data-prop="fontFamily" value="'+esc(item.fontFamily||'inherit')+'"></label><label>Peso tipográfico<select data-prop="fontWeight">'+weightOptions+'</select></label><label>Alineación del texto<select data-prop="textAlign">'+alignOptions+'</select></label><label>Estilo tipográfico<select data-prop="fontStyle"><option value="normal" '+((item.fontStyle||'normal')==='normal'?'selected':'')+'>Normal</option><option value="italic" '+(item.fontStyle==='italic'?'selected':'')+'>Cursiva</option></select></label>'+
  '<div class="inspector-actions"><button class="small" data-element-action="duplicate">Duplicar</button><button class="small" data-element-action="front">Traer al frente</button><button class="small" data-element-action="hide">'+(item.visible===false?'Mostrar':'Ocultar')+'</button><button class="small danger" data-element-action="delete">Eliminar</button></div>';
 }
 function render(){
@@ -186,12 +189,15 @@ function probeBackgroundAsset(node,bg){
  if(!node)return;
  node.dataset.backgroundAsset=bg||'';
  node.dataset.backgroundState=bg?'loading':'empty';
+ const fallback=node.querySelector('.canvas-background-error');
+ if(fallback)fallback.hidden=true;
  if(!bg)return;
  const probe=new Image();
- probe.onload=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg)node.dataset.backgroundState='loaded';};
- probe.onerror=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg)node.dataset.backgroundState='error';};
+ probe.onload=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg){node.dataset.backgroundState='loaded';if(fallback)fallback.hidden=true;}};
+ probe.onerror=()=>{if(node.isConnected&&node.dataset.backgroundAsset===bg){node.dataset.backgroundState='error';if(fallback)fallback.hidden=false;}};
  probe.src=bg;
 }
+
 function bindCanvasInteractions(stageEl){
  let drag=null;
  stageEl.querySelectorAll('[data-el-id]').forEach(node=>probeBackgroundAsset(node,node.dataset.backgroundAsset||''));
@@ -219,7 +225,7 @@ function bindCanvasInteractions(stageEl){
  stageEl.addEventListener('pointerup',finish);stageEl.addEventListener('pointercancel',finish);
 }
 function syncElementDom(stageEl,item){
- const node=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
+ const node=stageEl?.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
  node.style.display=item.visible===false?'none':'flex';
  node.style.opacity=String(Math.max(0,Math.min(1,Number(item.opacity??1))));
  node.style.zIndex=String(Number(item.zIndex||1));
@@ -227,23 +233,27 @@ function syncElementDom(stageEl,item){
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.color=safeColor(item.color,'#ffffff');
- const legacyBackground=safeBackground(item.background);
- node.style.background='none';
  node.style.backgroundColor=safeColor(item.backgroundColor,'transparent');
- if(legacyBackground)node.style.background=legacyBackground;
- node.style.backgroundColor=safeColor(item.backgroundColor,'transparent');
- node.style.fontFamily=item.fontFamily||'inherit';node.style.fontSize=Math.max(1,Number(item.fontSize||16))+'px';node.style.fontWeight=item.fontWeight||'400';
+ node.style.background=safeBackground(item.background)||'';
+ node.style.fontFamily=item.fontFamily||'inherit';
+ node.style.fontSize=Math.max(1,Number(item.fontSize||16))+'px';
+ node.style.fontWeight=String(item.fontWeight||'400');
+ node.style.fontStyle=item.fontStyle==='italic'?'italic':'normal';
+ node.style.textAlign=['left','center','right','justify'].includes(item.textAlign)?item.textAlign:'left';
  const bg=backgroundAsset(item);
- if(node.dataset.backgroundAsset!==bg){
-  node.style.backgroundImage=bg?'url("'+bg.replaceAll('"','%22')+'")':'';
-  probeBackgroundAsset(node,bg);
- }
- node.style.backgroundSize=item.backgroundSize||'cover';node.style.backgroundPosition=item.backgroundPosition||'center';node.style.backgroundRepeat=item.backgroundRepeat||'no-repeat';
+ // Mantener la imagen aplicada aunque cambien otras propiedades del objeto.
+ node.style.backgroundImage=bg?'url("'+bg.replaceAll('"','%22')+'")':'';
+ node.style.backgroundSize=item.backgroundSize||'cover';
+ node.style.backgroundPosition=item.backgroundPosition||'center';
+ node.style.backgroundRepeat=item.backgroundRepeat||'no-repeat';
+ if(node.dataset.backgroundAsset!==bg)probeBackgroundAsset(node,bg);
+ else if(!bg){node.dataset.backgroundState='empty';const fallback=node.querySelector('.canvas-background-error');if(fallback)fallback.hidden=true;}
  const body=node.querySelector('.canvas-media-content');
- const mediaSignature=[item.type,item.src,item.content,item.name].map(value=>String(value??'')).join('\u001f');
+ const mediaSignature=[item.type,item.src,item.content,item.name].map(value=>String(value??'')).join('\\u001f');
  if(body&&node.dataset.mediaSignature!==mediaSignature){
   node.dataset.mediaSignature=mediaSignature;
   body.innerHTML=elementBodyMarkup(item);
+  node.dataset.assetState='loading';
  }
 }
 function renderContact(){render();}
