@@ -80,12 +80,15 @@
           '}}catch(e){}' +
           'return __alchemistFetch(input,init);' +
         '};' +
+        'var __alchemistPickMode=false;' +
+        'function __alchemistNodePath(node){var parts=[];while(node&&node.nodeType===1&&node!==document.documentElement){var part=node.tagName.toLowerCase();if(node.id){part+="#"+node.id;parts.unshift(part);break;}var parent=node.parentElement;if(parent){var same=Array.from(parent.children).filter(function(el){return el.tagName===node.tagName;});if(same.length>1)part+=":nth-of-type("+(same.indexOf(node)+1)+")";}parts.unshift(part);node=parent;}return parts.join(" > ");}' +
+        'document.addEventListener("click",function(event){if(!__alchemistPickMode)return;var node=event.target&&event.target.closest("a,button,input,textarea,select,img,video,iframe,h1,h2,h3,h4,p,section,article,div");if(!node)return;event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();var rect=node.getBoundingClientRect();var text=(node.innerText||node.getAttribute("aria-label")||node.alt||"").trim().replace(/\\s+/g," ").slice(0,240);parent.postMessage({type:"alchemist-preview-selection",element:{tag:node.tagName.toLowerCase(),id:node.id||"",classes:typeof node.className==="string"?node.className:"",text:text,selector:__alchemistNodePath(node),width:Math.round(rect.width),height:Math.round(rect.height),href:node.getAttribute("href")||"",src:node.getAttribute("src")||""}},"*");},true);' +
         'window.addEventListener("message",function(event){' +
           'var data=event.data||{};' +
           'if(data.type==="alchemist-preview-scroll"&&typeof data.selector==="string"){' +
             'requestAnimationFrame(function(){var target=document.querySelector(data.selector);' +
               'if(target)target.scrollIntoView({block:"start",behavior:"auto"});});' +
-          '}' +
+          '}else if(data.type==="alchemist-preview-pick-mode"){__alchemistPickMode=!!data.enabled;document.documentElement.style.cursor=__alchemistPickMode?"crosshair":"";}' +
         '});' +
         '</script>';
       if (/<head[^>]*>/i.test(html)) {
@@ -121,6 +124,20 @@
       host.style.overflow = 'auto';
       host.style.minHeight = '300px';
       host.innerHTML = '<div class="public-renderer-loading" role="status" style="padding:1rem;color:inherit">Cargando composición pública…</div>';
+      const controls = document.createElement('div');
+      controls.className = 'public-renderer-controls';
+      controls.style.cssText = 'position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.55rem;background:rgba(8,13,30,.94);color:#f5f6fb;border-bottom:1px solid rgba(151,169,255,.3)';
+      const picker = document.createElement('button');
+      picker.type = 'button';
+      picker.className = 'small';
+      picker.textContent = 'Seleccionar elemento';
+      picker.setAttribute('aria-pressed','false');
+      picker.style.cssText = 'padding:.45rem .7rem;border:1px solid #7c91cb;border-radius:8px;background:#17264b;color:#fff';
+      const status = document.createElement('span');
+      status.className = 'public-renderer-selection';
+      status.textContent = 'Activa la selección para inspeccionar elementos del sitio.';
+      status.style.cssText = 'font-size:.76rem;opacity:.9;min-width:0;overflow-wrap:anywhere';
+      controls.append(picker,status);
       const frame = document.createElement('iframe');
       frame.title = 'Vista real del sitio público';
       frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
@@ -131,12 +148,22 @@
       frame.style.border = '0';
       frame.style.background = '#1c1c1c';
       host.textContent = '';
-      host.appendChild(frame);
-      state = { frame, selector: selectorFor(host), busy: false, requestId: 0 };
+      host.append(controls,frame);
+      state = { frame, controls, picker, status, selector: selectorFor(host), busy: false, requestId: 0, pickMode: false, selected: null };
+      picker.addEventListener('click', function () {
+        state.pickMode = !state.pickMode;
+        picker.setAttribute('aria-pressed',String(state.pickMode));
+        picker.textContent = state.pickMode ? 'Cancelar selección' : 'Seleccionar elemento';
+        status.textContent = state.pickMode ? 'Haz clic en un elemento dentro de la página.' : 'Selección desactivada.';
+        try { frame.contentWindow.postMessage({ type: 'alchemist-preview-pick-mode', enabled: state.pickMode }, '*'); } catch (_) {}
+      });
       mounted.set(host, state);
       frame.addEventListener('load', function () {
         sizeFrame(host, frame);
-        try { frame.contentWindow.postMessage({ type: 'alchemist-preview-scroll', selector: state.selector }, '*'); } catch (_) {}
+        try {
+          frame.contentWindow.postMessage({ type: 'alchemist-preview-scroll', selector: state.selector }, '*');
+          frame.contentWindow.postMessage({ type: 'alchemist-preview-pick-mode', enabled: state.pickMode }, '*');
+        } catch (_) {}
       });
     } else if (!force && state.busy) {
       return;
@@ -209,6 +236,27 @@
   const observer = new MutationObserver(registerHosts);
   observer.observe(panel, { childList: true, subtree: true });
   registerHosts();
+
+  window.addEventListener('message', function (event) {
+    let state = null;
+    for (const host of hosts()) {
+      const candidate = mounted.get(host);
+      if (candidate && candidate.frame.contentWindow === event.source) { state = candidate; break; }
+    }
+    if (!state || !event.data || event.data.type !== 'alchemist-preview-selection' || !event.data.element) return;
+    state.selected = event.data.element;
+    const item = state.selected;
+    state.status.textContent = item.tag.toUpperCase() +
+      (item.id ? ' #' + item.id : '') +
+      (item.classes ? ' · .' + item.classes.trim().split(/\s+/).slice(0,3).join('.') : '') +
+      (item.text ? ' · ' + item.text : '') +
+      ' · ' + item.width + '×' + item.height + ' px';
+    state.picker.textContent = 'Seleccionar otro elemento';
+    state.picker.setAttribute('aria-pressed','false');
+    state.pickMode = false;
+    try { state.frame.contentWindow.postMessage({ type: 'alchemist-preview-pick-mode', enabled: false }, '*'); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('alchemist:public-element-selected', { detail: item }));
+  });
 
   panel.addEventListener('input', () => scheduleRefresh(650));
   panel.addEventListener('change', () => scheduleRefresh(180));
