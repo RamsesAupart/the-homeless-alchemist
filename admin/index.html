@@ -413,6 +413,19 @@ body{height:100dvh;overflow:hidden}
  .canvas-editor-grid.inspector-collapsed .canvas-tools{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
 }
 
+
+/* Iconografía y acceso directo al sitio público del panel */
+.ui-icon{display:inline-block;width:1.05rem;height:1.05rem;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.canvas-tools button,.align-tools button,.inspector-actions .small,.layer-item{display:flex;align-items:center;justify-content:center;gap:.38rem}
+.layer-item{justify-content:space-between}
+.canvas-tools button .ui-icon,.align-tools button .ui-icon{width:1rem;height:1rem}
+.inspector-actions .small .ui-icon,.layer-item .ui-icon{width:.9rem;height:.9rem}
+.public-site-link{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:38px;padding:.5rem .75rem;border:1px solid rgba(237,189,76,.58);border-radius:11px;background:rgba(20,43,78,.82);color:#f4d17a;text-decoration:none;font-size:.78rem;font-weight:650;white-space:nowrap;transition:background .16s,border-color .16s}
+.public-site-link:hover,.public-site-link:focus-visible{background:rgba(47,74,121,.95);border-color:#f5d77e;outline:2px solid transparent}
+.public-site-link:focus-visible{box-shadow:0 0 0 2px rgba(237,189,76,.4)}
+@media(max-width:900px){.public-site-link{margin-left:auto;min-height:34px;padding:.4rem .55rem;font-size:.72rem}.public-site-link .ui-icon{width:.95rem;height:.95rem}}
+@media(max-width:560px){.public-site-link{gap:.25rem;padding:.38rem .42rem;font-size:.65rem}.public-site-link .ui-icon{width:.82rem;height:.82rem}}
+
 </style>
 </head>
 <body>
@@ -430,7 +443,7 @@ body{height:100dvh;overflow:hidden}
   <header><div class="in">
     <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><img class="unmask-wordmark" src="/logo-unmask.png" alt="UNMASK — The real you"><small>Panel del Alquimista</small></div>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
-    <button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button><button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
+    <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg></button><button class="btn ghost" id="out" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
   </div></header>
   <main><div id="panel"></div></main>
 </div>
