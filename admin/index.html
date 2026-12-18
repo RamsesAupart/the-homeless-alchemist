@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -279,7 +279,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 .hearts-emblem-login{width:142px;height:142px;margin:0 auto .1rem}
 .brand-lockup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;min-width:145px;text-align:center}
 .brand-lockup .logo{font-family:Georgia,serif;font-size:1.55rem;letter-spacing:-.035em;color:#f2c45b;line-height:1;margin-top:-.05rem}
-.brand-lockup small{display:block;color:#edbd4c;font-size:.72rem;line-height:1.2}\n#login .login-wordmark{font-family:Georgia,serif;font-size:2rem;letter-spacing:-.035em;color:#f2c45b;line-height:1;margin:.05rem 0 .2rem;text-align:center}\n#login .login-subbrand{color:#edbd4c;font-size:.9rem;font-weight:600;letter-spacing:.02em;margin:0 0 .8rem;text-align:center}
+.brand-lockup small{display:block;color:#edbd4c;font-size:.72rem;line-height:1.2}\n.unmask-wordmark{display:block;width:128px;height:auto;max-width:100%;object-fit:contain}.login-unmask-wordmark{width:min(220px,68vw);margin:-.12rem auto .15rem}.brand-lockup .unmask-wordmark{width:116px;max-height:48px}.brand-lockup{gap:.25rem}\n#login .login-subbrand{color:#edbd4c;font-size:.9rem;font-weight:600;letter-spacing:.02em;margin:0 0 .8rem;text-align:center}
 @media(max-width:560px){.brand-lockup .hearts-emblem{width:60px;height:60px}.brand-lockup .logo{font-size:1.35rem}.brand-lockup small{font-size:.66rem}}
 #login #go,#login #go.login-submit,#login #go.login-submit:visited,#login .box>#go{background:linear-gradient(180deg,#f6d47a 0%,#edbd4c 52%,#dca936 100%)!important;background-color:#edbd4c!important;color:#171b25!important;border:1px solid #f8dc91!important;box-shadow:0 5px 18px rgba(237,189,76,.28)!important;}
 #login #go:hover,#login #go:active,#login #go:focus,#login #go:focus-visible,#login #go.login-submit:hover,#login #go.login-submit:active,#login #go.login-submit:focus-visible{background:linear-gradient(180deg,#ffe39a 0%,#f3ca68 55%,#e7b849 100%)!important;background-color:#f3ca68!important;color:#171b25!important;border-color:#fff0bd!important;}
@@ -292,15 +292,15 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 <symbol id="cl" viewBox="0 0 60 60"><g><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#d63f39"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#f8f9fb" transform="rotate(90 30 30)"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#4260f0" transform="rotate(180 30 30)"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#d1b56a" transform="rotate(270 30 30)"/></g></symbol></defs></svg>
 
 <section id="login">
-  <div class="hearts-emblem hearts-emblem-login" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.svg" alt=""></div>
-  <div class="logo login-wordmark">UN<i>MASK</i></div><div class="login-subbrand">Panel del Alquimista</div>
+  <div class="hearts-emblem hearts-emblem-login" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div>
+  <img class="unmask-wordmark login-unmask-wordmark" src="/logo-unmask.png" alt="UNMASK — The real you"><div class="login-subbrand">Panel del Alquimista</div>
   <p>Entra con tu contraseña para editar tu página.</p>
   <div class="box"><div class="password-wrap"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="password-toggle" id="togglePw" type="button" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button class="btn login-submit" id="go" style="background:linear-gradient(180deg,#f6d47a 0%,#edbd4c 52%,#dca936 100%)!important;background-color:#edbd4c!important;color:#171b25!important;border:1px solid #f8dc91!important;box-shadow:0 5px 18px rgba(237,189,76,.28)!important">Entrar</button></div>
 </section>
 
 <div id="app" hidden>
   <header><div class="in">
-    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.svg" alt=""></div><div><div class="logo">UN<i>MASK</i></div><small>Panel del Alquimista</small></div></div>
+    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><img class="unmask-wordmark" src="/logo-unmask.png" alt="UNMASK — The real you"><small>Panel del Alquimista</small></div>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled>↷</button><button class="btn ghost" id="out" type="button">Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba">▣ Guardar</button>
   </div></header>
@@ -310,8 +310,9 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 
 <script src="/admin/i18n.js" defer></script>
 <script src="/admin/script.js" defer></script>
-<script src="/admin/canvas-editor.js" defer></script>
 <script src="/admin/public-renderer.js" defer></script>
+<script src="/admin/workspace.js" defer></script>
+<script src="/admin/section-editors.js" defer></script>
 <script>const passwordField=document.getElementById("pw");const passwordToggle=document.getElementById("togglePw");passwordToggle.addEventListener("click",()=>{const showing=passwordField.type==="password";passwordField.type=showing?"text":"password";passwordToggle.setAttribute("aria-pressed",String(showing));passwordToggle.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");passwordToggle.title=showing?"Ocultar contraseña":"Mostrar contraseña";});</script>
 </body>
 </html>

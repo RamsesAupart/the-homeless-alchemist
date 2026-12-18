@@ -60,13 +60,9 @@ async function upload(file,path){
  toast(isPdf?'Preparando PDF…':isVideo?'Preparando video…':'Preparando imagen…');
  try{
   let data,mimeType=file.type;
-  if(isImage){
-   const bmp=await createImageBitmap(file),scale=Math.min(1,1800/bmp.width),canvas=document.createElement('canvas');
-   canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
-   data=canvas.toDataURL('image/jpeg',.86).split(',')[1];mimeType='image/jpeg';
-  }else{
+  {
    const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
-   for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+   for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
    data=btoa(binary);
   }
   const result=await api('upload',{name:file.name.replace(/\.[^.]+$/,''),data,mimeType});
