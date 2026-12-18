@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 681">
+  <defs>
+    <filter id="remove-dark-background" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="identity"/>
+        <feFuncG type="identity"/>
+        <feFuncB type="identity"/>
+        <feFuncA type="table" tableValues="0 0 0 0.02 0.12 0.45 0.85 1 1"/>
+      </feComponentTransfer>
+    </filter>
+    <clipPath id="emblem-crop"><rect width="764" height="681"/></clipPath>
+  </defs>
+  <g clip-path="url(#emblem-crop)" filter="url(#remove-dark-background)">
+    <image href="/logo-hearts.jpg" x="-127.3" y="-113.5" width="1018.6" height="908" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+</svg>
