@@ -13,7 +13,7 @@ const SECTION_DEFS = [
 ];
 let C={}, token='', dirty=false, contentSha='', blobFiles=[];
 const undoStack=[], redoStack=[];
-let lastSnapshot=null, historyApplying=false;
+let lastSnapshot=null, historyApplying=false, inspectorOpen=true;
 const state={activeSectionId:'home',selectedElementId:null,zoom:1,siteSections:{}};
 window.AlchemistEditorState=state;
 window.AlchemistEditorData=()=>C;
@@ -103,7 +103,49 @@ function applyHistory(from,to){if(!from.length)return;to.push(snapshot());const 
 function toast(message){const el=$('toast');if(!el)return;el.textContent=message;el.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.hidden=true,3500);}
 function activeSection(){return state.siteSections[state.activeSectionId];}
 function selectedElement(){return activeSection()?.elements.find(item=>item.id===state.selectedElementId)||null;}
-function elementMarkup(item){const common='data-el-id="'+esc(item.id)+'" style="left:'+item.x+'px;top:'+item.y+'px;width:'+item.width+'px;height:'+item.height+'px;z-index:'+item.zIndex+';opacity:'+item.opacity+';transform:rotate('+item.rotation+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(item.color)+';background:'+esc(item.backgroundColor)+';font-family:'+esc(item.fontFamily)+';font-size:'+Number(item.fontSize||16)+'px;font-weight:'+esc(item.fontWeight||'400')+'"';let body=item.type==='image'?'<img src="'+esc(item.src)+'" alt="" draggable="false">'+(item.content?'<span class="canvas-image-caption">'+esc(item.content)+'</span>':''):item.type==='video'?'<div class="canvas-video-placeholder">Vídeo<br><small>'+esc(item.src||item.content||'Añade una URL de vídeo en propiedades')+'</small></div>':item.type==='pdf'?'<div class="canvas-video-placeholder">Documento PDF<br><small>'+esc(item.src||'Añade un archivo PDF en propiedades')+'</small></div>':'<div class="canvas-element-content">'+esc(item.content||item.name||'Texto')+'</div>';return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'>'+body+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';}
+function resolveAssetUrl(value){
+ const raw=String(value??'').trim();if(!raw)return '';
+ if(/^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml);/i.test(raw)||/^blob:/i.test(raw))return raw;
+ try{const url=new URL(raw,location.origin+'/');return ['http:','https:'].includes(url.protocol)?url.href:'';}catch(_){return '';}
+}
+function youtubeEmbed(value){
+ try{const url=new URL(value);const host=url.hostname.replace(/^www\./,'').toLowerCase();let id='';
+  if(host==='youtu.be')id=url.pathname.split('/').filter(Boolean)[0]||'';
+  else if(['youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host))id=url.searchParams.get('v')||((url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)||[])[1]||'');
+  return /^[A-Za-z0-9_-]{6,20}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0':'';
+ }catch(_){return '';}
+}
+function safeColor(value,fallback='transparent'){
+ const candidate=String(value??'').trim();if(!candidate||/^url\s*\(/i.test(candidate))return fallback;
+ if(typeof CSS!=='undefined'&&CSS.supports?.('background-color',candidate))return candidate;
+ return fallback;
+}
+function backgroundAsset(item){
+ let value=item.backgroundImage||'';
+ const legacy=String(item.background||item.backgroundColor||'');
+ if(!value){const match=legacy.match(/^\s*url\((['"]?)(.*?)\1\)\s*$/i);if(match)value=match[2];}
+ if(!value&&item.type==='shape'&&item.src)value=item.src;
+ return resolveAssetUrl(value);
+}
+function elementMarkup(item){
+ const bg=backgroundAsset(item),bgColor=safeColor(item.backgroundColor||item.background,'transparent');
+ const common='data-el-id="'+esc(item.id)+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||1))+'px;height:'+Math.max(1,Number(item.height||1))+'px;z-index:'+Number(item.zIndex||1)+';opacity:'+Math.max(0,Math.min(1,Number(item.opacity??1)))+';transform:rotate('+Number(item.rotation||0)+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(safeColor(item.color,'#ffffff'))+';background-color:'+esc(bgColor)+';'+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;);background-size:'+esc(item.backgroundSize||'cover')+';background-position:'+esc(item.backgroundPosition||'center')+';background-repeat:'+esc(item.backgroundRepeat||'no-repeat')+';':'')+'font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+'"';
+ let body='';
+ if(item.type==='image'){
+  const src=resolveAssetUrl(item.src);
+  body=src?'<img data-canvas-asset src="'+esc(src)+'" alt="'+esc(item.name||'Imagen')+'" draggable="false" loading="eager" decoding="async"><span class="canvas-asset-error" hidden>No se pudo cargar la imagen</span>':'<span class="canvas-asset-empty">Selecciona una imagen o pega una URL válida</span>';
+  if(item.content)body+='<span class="canvas-image-caption">'+esc(item.content)+'</span>';
+ }else if(item.type==='video'){
+  const src=resolveAssetUrl(item.src),embed=src?youtubeEmbed(src):'';
+  body=embed?'<iframe class="canvas-video-frame" src="'+esc(embed)+'" title="'+esc(item.name||'Vídeo')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>':src?'<video data-canvas-asset src="'+esc(src)+'" controls playsinline preload="metadata"></video><span class="canvas-asset-error" hidden>No se pudo cargar el vídeo. Comprueba el formato o los permisos del recurso.</span>':'<div class="canvas-video-placeholder">Vídeo<br><small>Añade una URL de YouTube, MP4 o WebM</small></div>';
+ }else if(item.type==='pdf'){
+  const src=resolveAssetUrl(item.src);
+  body=src?'<iframe class="canvas-pdf-frame" src="'+esc(src)+'" title="'+esc(item.name||'Documento PDF')+'" loading="lazy"></iframe>':'<div class="canvas-video-placeholder">Documento PDF<br><small>Añade la URL del documento</small></div>';
+ }else{
+  body='<div class="canvas-element-content">'+esc(item.content||item.name||'Texto')+'</div>';
+ }
+ return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'>'+body+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
+}
 function renderInspector(){
  const item=selectedElement();const host=$('inspector-content');if(!host)return;
  if(!item){host.innerHTML='<p class="inspector-empty">Selecciona un elemento del lienzo para editar sus propiedades.</p>';return;}
