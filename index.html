@@ -414,8 +414,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
           };
           Object.keys(data.editorStyles).forEach(function(path){
             var selector=editorStyleTargets[path],match;
-            if(!selector&&(match=path.match(/^events\\.(\\d+)\\.(title|sub)$/)))selector='#events .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
-            if(!selector&&(match=path.match(/^identity\\.(\\d+)\\.(title|sub)$/)))selector='#identity .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
+            if(!selector&&(match=path.match(/^events\.(\d+)\.(title|sub)$/)))selector='#events .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
+            if(!selector&&(match=path.match(/^identity\.(\d+)\.(title|sub)$/)))selector='#identity .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
             var el=selector&&document.querySelector(selector),style=data.editorStyles[path]||{};
             var width=Number(style.widthPercent),height=Number(style.height);
             if(!el||!Number.isFinite(width)||width<5||width>100||!Number.isFinite(height)||height<30||height>2000)return;
