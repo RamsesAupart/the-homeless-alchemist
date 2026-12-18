@@ -161,7 +161,7 @@ function elementBodyMarkup(item){
 }
 function elementMarkup(item){
  const bg=backgroundAsset(item),bgColor=safeColor(item.backgroundColor,'transparent'),legacyBackground=safeBackground(item.background);
- const common='data-el-id="'+esc(item.id)+'" data-background-asset="'+esc(bg)+'" data-background-state="'+(bg?'loading':'empty')+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||1))+'px;height:'+Math.max(1,Number(item.height||1))+'px;z-index:'+Number(item.zIndex||1)+';opacity:'+Math.max(0,Math.min(1,Number(item.opacity??1)))+';transform:rotate('+Number(item.rotation||0)+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(safeColor(item.color,'#ffffff'))+';background-color:'+esc(bgColor)+';'+(legacyBackground?'background:'+esc(legacyBackground)+';':'')+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;);background-size:'+esc(item.backgroundSize||'cover')+';background-position:'+esc(item.backgroundPosition||'center')+';background-repeat:'+esc(item.backgroundRepeat||'no-repeat')+';':'')+'font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+'"';
+ const common='data-el-id="'+esc(item.id)+'" data-background-asset="'+esc(bg)+'" data-background-state="'+(bg?'loading':'empty')+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||1))+'px;height:'+Math.max(1,Number(item.height||1))+'px;z-index:'+Number(item.zIndex||1)+';opacity:'+Math.max(0,Math.min(1,Number(item.opacity??1)))+';transform:rotate('+Number(item.rotation||0)+'deg);display:'+(item.visible===false?'none':'flex')+';color:'+esc(safeColor(item.color,'#ffffff'))+';background-color:'+esc(bgColor)+';'+(legacyBackground?'background:'+esc(legacyBackground)+';':'')+(bg?'background-image:url(&quot;'+esc(bg)+'&quot;);background-size:'+esc(item.backgroundSize||'cover')+';background-position:'+esc(item.backgroundPosition||'center')+';background-repeat:'+esc(item.backgroundRepeat||'no-repeat')+';':'')+'font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+';font-style:'+esc(item.fontStyle==='italic'?'italic':'normal')+';text-align:'+esc(['left','center','right','justify'].includes(item.textAlign)?item.textAlign:'left')+'"';
  return '<div class="canvas-element '+(state.selectedElementId===item.id?'is-selected':'')+'" '+common+'><div class="canvas-media-content">'+elementBodyMarkup(item)+'</div><span class="canvas-background-error" hidden>No se pudo cargar la imagen de fondo</span>'+(state.selectedElementId===item.id?'<button class="canvas-handle" data-handle="resize" type="button" aria-label="Redimensionar"></button><button class="canvas-rotate" data-handle="rotate" type="button" aria-label="Rotar">↻</button>':'')+'</div>';
 }
 function renderInspector(){
@@ -238,8 +238,8 @@ function syncElementDom(stageEl,item){
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.color=safeColor(item.color,'#ffffff');
+ node.style.background=safeBackground(item.background)||'none';
  node.style.backgroundColor=safeColor(item.backgroundColor,'transparent');
- node.style.background=safeBackground(item.background)||'';
  node.style.fontFamily=item.fontFamily||'inherit';
  node.style.fontSize=Math.max(1,Number(item.fontSize||16))+'px';
  node.style.fontWeight=String(item.fontWeight||'400');
