@@ -64,7 +64,7 @@
     const button=document.createElement('button');button.type='button';button.className='canvas-thumbnail';button.dataset.sectionId=entry.id;
     if(window.AlchemistEditorState?.activeSectionId===entry.id)button.classList.add('is-active');
     const viewport=document.createElement('span');viewport.className='canvas-thumbnail-viewport';viewport.style.height=Math.max(58,Math.min(90,sectionHeight(entry.id)*.145))+'px';
-    const scale=document.createElement('span');scale.className='thumbnail-scale';scale.style.cssText='display:block;position:relative;width:960px;height:'+sectionHeight(entry.id)+'px;transform:scale(.145);transform-origin:top left';
+    const scale=document.createElement('span');scale.className='thumbnail-scale';scale.style.cssText='display:block;position:absolute;left:0;top:0;width:960px;height:'+sectionHeight(entry.id)+'px;transform:scale(.145);transform-origin:top left';
     const source=findSection(doc,entry.id,entry.index);
     if(source){
      const host=document.createElement('span');host.style.cssText='display:block;width:960px;min-height:400px';
