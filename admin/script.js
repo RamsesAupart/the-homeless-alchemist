@@ -262,8 +262,9 @@ function syncElementDom(stageEl,item){
  const bg=backgroundAsset(item);
  // No sobrescribir un background shorthand con gradientes/capas si no hay
  // backgroundImage independiente configurada en el inspector.
- if(item.backgroundImage){
-  node.style.backgroundImage=bg?'url("'+bg.replaceAll('"','%22')+'")':'none';
+ const explicitBackground=resolveAssetUrl(item.backgroundImage);
+ if(explicitBackground){
+  node.style.backgroundImage='url("'+explicitBackground.replaceAll('"','%22')+'")';
  }else if(!cssBackground&&bg){
   node.style.backgroundImage='url("'+bg.replaceAll('"','%22')+'")';
  }
