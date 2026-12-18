@@ -55,6 +55,10 @@
         .then(response => {
           if (!response.ok) throw new Error('No se pudo cargar la página pública (' + response.status + ').');
           return response.text();
+        })
+        .catch(error => {
+          publicHtmlPromise = null;
+          throw error;
         });
     }
     return publicHtmlPromise;
@@ -128,7 +132,7 @@
       frame.style.background = '#1c1c1c';
       host.textContent = '';
       host.appendChild(frame);
-      state = { frame, selector: selectorFor(host), busy: false };
+      state = { frame, selector: selectorFor(host), busy: false, requestId: 0 };
       mounted.set(host, state);
       frame.addEventListener('load', function () {
         sizeFrame(host, frame);
@@ -140,13 +144,16 @@
 
     state.selector = selectorFor(host);
     state.busy = true;
+    state.requestId += 1;
+    const requestId = state.requestId;
     const frame = state.frame;
     sizeFrame(host, frame);
     buildDocument(snapshot(), state.selector).then(result => {
-      if (!host.isConnected || mounted.get(host) !== state) return;
+      if (!host.isConnected || mounted.get(host) !== state || requestId !== state.requestId) return;
       frame.srcdoc = result.html;
       state.busy = false;
     }).catch(error => {
+      if (requestId !== state.requestId) return;
       state.busy = false;
       host.innerHTML = '<div role="status" style="padding:1rem;color:#f2b8b5">No se pudo construir la vista pública: ' +
         String(error.message || error).replace(/[&<>"]/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[char])) +
