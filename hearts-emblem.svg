@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 681">
   <defs>
     <filter id="remove-dark-background" color-interpolation-filters="sRGB">
-      <feComponentTransfer>
-        <feFuncR type="identity"/>
-        <feFuncG type="identity"/>
-        <feFuncB type="identity"/>
-        <feFuncA type="table" tableValues="0 0 0 0.02 0.12 0.45 0.85 1 1"/>
-      </feComponentTransfer>
+      <feColorMatrix type="matrix" values="
+        1 0 0 0 0
+        0 1 0 0 0
+        0 0 1 0 0
+        .4252 1.4304 .1444 0 -.12"/>
     </filter>
     <clipPath id="emblem-crop"><rect width="764" height="681"/></clipPath>
   </defs>
