@@ -276,6 +276,23 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 #login .login-submit{background:linear-gradient(180deg,#f3ca68,#dca936);color:#1a1a24;border:1px solid #f5d67e;box-shadow:0 4px 14px #0003}#login .login-submit:hover,#login .login-submit:focus-visible{background:linear-gradient(180deg,#f8d77d,#e7b849);color:#1a1a24}#login .login-submit:focus-visible{outline:2px solid #fff;outline-offset:3px}/* Ajuste del emblema y logotipo del acceso, sin modificar el resto del panel */
 #login .clover{display:block;width:76px;height:76px;overflow:visible}
 #login .login-logo{display:block;width:min(190px,58vw);height:auto;max-height:64px;object-fit:contain;margin:-.15rem auto .2rem}
+
+/* Lienzo público único por sección: acordeón y herramientas integradas */
+.canvas-sections{display:grid;gap:1rem;width:100%;max-width:1800px;margin:0 auto}
+.canvas-section{overflow:hidden;border:1px solid rgba(112,145,199,.42);border-radius:16px;background:linear-gradient(145deg,rgba(15,34,68,.96),rgba(7,20,43,.96));box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.canvas-section-heading{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;background:rgba(22,43,78,.72);border-bottom:1px solid rgba(112,145,199,.25)}
+.canvas-section-title{min-width:0;display:grid;gap:.2rem}
+.canvas-section-title strong{font-size:1rem;color:#f4f6fb}
+.canvas-section-title small{font-size:.78rem;color:#b8c4da}
+.canvas-collapse{flex:none;margin-left:auto;width:36px;height:36px;border:1px solid rgba(142,170,214,.42);border-radius:10px;background:rgba(12,28,55,.72);color:#e9f1ff;font-size:1.35rem;display:grid;place-items:center;transition:transform .18s ease,background .18s ease}
+.canvas-section:not(.is-open) .canvas-collapse span{transform:rotate(-90deg)}
+.canvas-section-body{padding:.75rem}
+.public-canvas{min-height:360px;overflow:auto;border:1px solid rgba(112,145,199,.32);border-radius:12px;background:#171b22}
+.public-canvas.is-mobile{max-width:430px;margin-inline:auto}
+.public-renderer-controls{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.6rem;background:rgba(7,18,38,.96);border-bottom:1px solid rgba(112,145,199,.3)}
+.public-renderer-controls button[aria-pressed="true"]{border-color:#edbd4c;color:#ffd36c;background:rgba(237,189,76,.1)}
+.public-renderer-selection{color:#d7e1f2}
+@media(max-width:640px){.canvas-section-heading{padding:.8rem}.canvas-section-body{padding:.45rem}.public-canvas{min-height:320px}.canvas-section-title small{font-size:.72rem}}
 </style>
 </head>
 <body>
@@ -301,8 +318,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 <div id="toast" hidden></div>
 
 <script src="/admin/script.js" defer></script>
-<script src="/admin/workspace.js" defer></script>
-<script src="/admin/section-editors.js" defer></script>
+<script src="/admin/canvas-editor.js" defer></script>
 <script src="/admin/public-renderer.js" defer></script>
 <script>const passwordField=document.getElementById("pw");const passwordToggle=document.getElementById("togglePw");passwordToggle.addEventListener("click",()=>{const showing=passwordField.type==="password";passwordField.type=showing?"text":"password";passwordToggle.setAttribute("aria-pressed",String(showing));passwordToggle.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");passwordToggle.title=showing?"Ocultar contraseña":"Mostrar contraseña";});</script>
 </body>
