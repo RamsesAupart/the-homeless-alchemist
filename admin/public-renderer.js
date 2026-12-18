@@ -32,11 +32,11 @@
   if(serialized===lastContent&&target.contentDocument&&target.contentDocument.readyState==='complete')return Promise.resolve(target.contentDocument);
   lastContent=serialized;
   return loadPublicHtml().then(html=>new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>{try{if(target.contentDocument)resolve(target.contentDocument);else reject(new Error('El sitio público no terminó de cargar.'));}catch(error){reject(error);}},1400);
-   target.onload=()=>setTimeout(()=>{clearTimeout(timeout);try{resolve(target.contentDocument);}catch(error){reject(error);}},450);
+   const timeout=setTimeout(()=>{try{if(target.contentDocument?.readyState==='complete')resolve(target.contentDocument);else reject(new Error('El sitio público no terminó de cargar.'));}catch(error){reject(error);}},7000);
+   target.onload=()=>setTimeout(()=>{clearTimeout(timeout);try{resolve(target.contentDocument);}catch(error){reject(error);}},900);
    target.onerror=()=>{clearTimeout(timeout);reject(new Error('Falló la carga del sitio público.'));};
    target.srcdoc=injectContent(html,content);
-  }));
+  })).catch(error=>{lastContent='';throw error;});
  }
  function sectionEntries(){
   const model=getContent(),custom=Array.isArray(model.customSections)?model.customSections:[];
