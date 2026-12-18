@@ -90,8 +90,18 @@ $('panel').onclick=e=>{
 };
 async function loadBlobs(){try{const r=await api('list-blobs');blobFiles=r.blobs||[];if(cur===1)render()}catch(e){toast('No se pudo cargar la biblioteca: '+e.message)}}
 function lock(){$('app').hidden=true;$('login').hidden=false;token='';try{sessionStorage.removeItem('t')}catch(e){}}
-async function enter(){$('login').hidden=true;$('app').hidden=false;try{const r=await fetch('/content.json',{cache:'no-store'});C=await r.json()}catch(e){C={}}if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];mark(false);render()}
-async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';enter()}catch(e){toast(e.message)}}
+async function enter(){
+ const response=await fetch('/content.json',{cache:'no-store'});
+ if(!response.ok)throw new Error('No se pudo cargar content.json ('+response.status+'). El editor permanece bloqueado para evitar guardar un contenido vacío.');
+ const loaded=await response.json();
+ if(!loaded||typeof loaded!=='object'||Array.isArray(loaded)||!('hero'in loaded)||!('welcome'in loaded)||!('menu'in loaded))throw new Error('El contenido recibido no tiene la estructura esperada. No se abrió el editor ni se habilitó el guardado.');
+ C=loaded;
+ if(!Array.isArray(C.gallery))C.gallery=[];
+ if(!Array.isArray(C.customSections))C.customSections=[];
+ mark(false);render();
+ $('login').hidden=true;$('app').hidden=false;
+}
+async function login(){const password=$('pw').value;if(!password)return;try{const r=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Contraseña incorrecta');token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}$('pw').value='';await enter()}catch(e){lock();toast(e.message)}}
 $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
 $('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes por guardar.');return}if(!confirm('Vas a guardar los cambios del sitio de PRUEBA en la rama cleanup/admin-api. Esto no modifica producción. ¿Deseas continuar?'))return;const button=$('save');button.disabled=true;button.textContent='Guardando…';try{const saved=await api('save',{content:C});mark(false);const commit=saved.commit?String(saved.commit).slice(0,7):'confirmado';const target=saved.branch||'cleanup/admin-api';toast('Contenido del sitio guardado en content.json · rama '+target+' · commit '+commit+'. Solo Preview.')}catch(e){toast(e.message)}finally{button.disabled=false;button.textContent='Guardar cambios'}};
@@ -107,4 +117,4 @@ addEventListener('keydown',e=>{
  }
 });
 syncHistoryButtons();
-try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
+try{token=sessionStorage.getItem('t')||'';if(token)enter().catch(e=>{lock();toast(e.message)})}catch(e){}
