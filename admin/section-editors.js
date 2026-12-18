@@ -11,6 +11,7 @@
     {id:'contact',name:'Contactos',title:'sectionTitles.contact',fields:[['contact.email','Correo de contacto','text'],['contact.displayEmail','Correo visible','text'],['contact.phone','Teléfono','text']]},
   ];
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const assetUrl = value => { const raw=String(value||'').trim(); if(!raw)return ''; if(/^data:image\\/(?:png|jpe?g|gif|webp|avif|svg\\+xml);/i.test(raw)||/^blob:/i.test(raw))return raw; try{const url=new URL(raw,location.origin+'/');return ['http:','https:'].includes(url.protocol)?url.href:'';}catch(_){return '';} };
   const read = path => path.split('.').reduce((obj,key)=>obj == null ? undefined : obj[key], C);
   const ensure = id => {
     C.sectionEditors = C.sectionEditors && typeof C.sectionEditors === 'object' ? C.sectionEditors : {};
@@ -45,7 +46,7 @@
   }
   const blockBody = (id,block,index) => {
     const base='sectionEditors.'+id+'.blocks.'+index;
-    if(block.type==='image') return '<label class="upload-button">▧ Subir imagen<input type="file" accept="image/*" data-upload="'+base+'.image" hidden></label>'+(block.image?'<div class="preview" style="background-image:url(&quot;'+esc(block.image)+'&quot;)"></div>':'');
+    if(block.type==='image') return '<label class="upload-button">▧ Subir imagen<input type="file" accept="image/*" data-upload="'+base+'.image" hidden></label>'+(block.image?'<div class="preview" style="background-image:url(&quot;'+esc(assetUrl(block.image))+'&quot;)"></div>':'');
     if(block.type==='video') return '<label>Enlace de video<input data-path="'+base+'.url" value="'+esc(block.url||'')+'" placeholder="Enlace de YouTube"></label><label class="upload-button">▧ Subir MP4 / WebM (máx. 3 MB)<input type="file" accept="video/mp4,video/webm" data-upload="'+base+'.url" hidden></label>';
     if(block.type==='pdf') return '<label class="upload-button">▤ Agregar archivo PDF (máx. 3 MB)<input type="file" accept="application/pdf,.pdf" data-upload="'+base+'.url" hidden></label>'+(block.url?'<p class="muted">PDF cargado. <a href="'+esc(block.url)+'" target="_blank" rel="noopener">Abrir documento</a></p>':'<p class="muted">Selecciona un PDF para mostrarlo en la página pública.</p>');
     return '<label>Texto<textarea data-path="'+base+'.text">'+esc(block.text||'')+'</textarea></label>'+typography(base+'.style',block.style||{});
@@ -69,12 +70,12 @@
     }
     state.blocks.forEach((b,i)=>{
       const g=geom(state,'block-'+i);
-      let content=b.type==='image'&&b.image?'<img src="'+esc(b.image)+'" alt="">':'<p>'+esc(b.text||'')+'</p>';
-      if(b.type==='pdf'&&b.url)content='<div class="editor-video-player"><iframe src="'+esc(b.url)+'" title="Vista previa del PDF" loading="lazy"></iframe></div>';
+      let content=b.type==='image'&&b.image?'<img src="'+esc(assetUrl(b.image))+'" alt="">':'<p>'+esc(b.text||'')+'</p>';
+      if(b.type==='pdf'&&b.url)content='<div class="editor-video-player"><iframe src="'+esc(assetUrl(b.url))+'" title="Vista previa del PDF" loading="lazy"></iframe></div>';
       if(b.type==='video'&&b.url){
-        const yt=youtubeId(b.url),isFile=/\.(mp4|webm)(?:[?#].*)?$/i.test(b.url);
+        const resolvedVideo=assetUrl(b.url),yt=youtubeId(b.url),isFile=/\.(mp4|webm)(?:[?#].*)?$/i.test(b.url);
         if(yt)content='<div class="editor-video-player"><iframe data-youtube-preview data-src="https://www.youtube-nocookie.com/embed/'+yt+'?playsinline=1&rel=0" title="Vista previa de video" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
-        else if(isFile)content='<div class="editor-video-player"><video src="'+esc(b.url)+'" controls muted playsinline preload="metadata"></video></div>';
+        else if(isFile)content='<div class="editor-video-player"><video src="'+esc(resolvedVideo)+'" controls muted playsinline preload="metadata"></video></div>';
         else content='<div class="preview-video-frame"><span>Enlace no reconocido</span><small>Usa una URL de YouTube o un MP4/WebM</small></div>';
       }
       nodes.push('<div class="advanced-preview-block" style="left:'+g.x+'%;top:'+g.y/2+'px;width:'+g.w+'%;height:'+Math.max(60,g.h/2)+'px">'+content+'</div>');
