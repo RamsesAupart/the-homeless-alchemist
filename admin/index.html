@@ -285,6 +285,17 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 #login #go:hover,#login #go:active,#login #go:focus,#login #go:focus-visible,#login #go.login-submit:hover,#login #go.login-submit:active,#login #go.login-submit:focus-visible{background:#e0b600!important;background-image:none!important;background-color:#e0b600!important;color:#171b25!important;border-color:#f0cf42!important;}
 #login #go:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .language-control{position:fixed;top:14px;right:16px;z-index:1000}.language-trigger{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 11px;border:1px solid rgba(237,200,91,.55);border-radius:12px;background:rgba(7,19,41,.94);color:#f3ca68;cursor:pointer;font-size:11px;letter-spacing:.12em;box-shadow:0 6px 18px #0005;backdrop-filter:blur(12px)}.language-trigger svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}.language-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:145px;padding:6px;border:1px solid #52678f;border-radius:12px;background:#0d1d3a;box-shadow:0 12px 30px #0009}.language-menu[hidden]{display:none}.language-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;text-align:left;background:transparent;color:#f5f6fb;cursor:pointer;font-size:13px}.language-menu button:hover{background:#203b69;color:#f3ca68}@media(max-width:560px){.language-control{top:8px;right:8px}.language-trigger{min-height:36px;padding:0 8px}}
+
+/* Lienzo público aislado por sección; el iframe conserva el renderer real del sitio. */
+.section-public-canvas-shell{display:grid;gap:.65rem;margin-top:1rem;padding:.85rem;border:1px solid rgba(137,157,245,.38);border-radius:16px;background:rgba(8,13,42,.28)}
+.section-public-canvas-heading{display:flex;align-items:baseline;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+.section-public-canvas-heading strong{font-size:.9rem;color:#f3ca68}
+.section-public-canvas-heading span{font-size:.75rem;color:var(--mut)}
+.section-public-canvas{width:100%;min-height:340px;max-height:760px;overflow:auto;border:1px solid rgba(137,157,245,.35);border-radius:12px;background:#1c1c1c}
+.section-public-canvas iframe{display:block;min-height:620px}
+.section-public-canvas .public-renderer-controls{position:sticky;top:0}
+@media(max-width:560px){.section-public-canvas-shell{padding:.55rem}.section-public-canvas{min-height:320px;max-height:620px}}
+
 </style>
 </head>
 <body>
