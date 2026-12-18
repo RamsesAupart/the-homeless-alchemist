@@ -95,7 +95,7 @@ function bindCanvasInteractions(stageEl){
  stageEl.addEventListener('pointerdown',event=>{
   const node=event.target.closest('[data-el-id]');if(!node){state.selectedElementId=null;renderInspector();stageEl.querySelectorAll('.is-selected').forEach(x=>x.classList.remove('is-selected'));return;}
   const item=activeSection().elements.find(x=>x.id===node.dataset.elId);if(!item)return;
-  state.selectedElementId=item.id;stageEl.querySelectorAll('[data-el-id]').forEach(element=>element.classList.toggle('is-selected',element.dataset.elId===item.id));renderInspector();
+  state.selectedElementId=item.id;stageEl.querySelectorAll('[data-el-id]').forEach(element=>element.classList.toggle('is-selected',element.dataset.elId===item.id));$('panel').querySelectorAll('[data-layer]').forEach(layer=>layer.classList.toggle('is-selected',layer.dataset.layer===item.id));renderInspector();
   const handle=event.target.closest('[data-handle]');node.setPointerCapture?.(event.pointerId);
   drag={mode:handle?.dataset.handle||'move',id:item.id,startX:event.clientX,startY:event.clientY,origin:{...item},pointerId:event.pointerId};
   event.preventDefault();
@@ -111,7 +111,7 @@ function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha
 async function login(){const password=$('pw').value;if(!password)return;try{const response=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Contraseña incorrecta');token=data.token;try{sessionStorage.setItem('t',token);}catch(_){}$('pw').value='';await enter();}catch(error){lock();toast(error.message);}}
 $('go').onclick=login;$('pw').onkeydown=event=>{if(event.key==='Enter')login();};
 $('panel').addEventListener('click',event=>{
- const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='image'){$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
+ const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='image'){addElement('image');$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
  const thumb=event.target.closest('[data-section-id]');if(thumb){state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;render();return;}
  const layer=event.target.closest('[data-layer]');if(layer){state.selectedElementId=layer.dataset.layer;render();return;}
  const zoom=event.target.closest('[data-zoom]');if(zoom){state.zoom=zoom.dataset.zoom==='in'?Math.min(2,state.zoom+.1):zoom.dataset.zoom==='out'?Math.max(.25,state.zoom-.1):1;render();return;}
