@@ -366,6 +366,36 @@ body{height:100dvh;overflow:hidden}
  .canvas-thumbnail{flex-basis:124px;min-width:124px}.canvas-thumbnail-viewport .thumbnail-scale{transform:scale(.12)}
 }
 
+
+/* Asset rendering and non-blocking inspector behavior */
+.canvas-media-content{position:relative;display:flex;align-items:stretch;justify-content:stretch;width:100%;height:100%;min-width:0;min-height:0}
+.canvas-media-content>img,.canvas-media-content>video,.canvas-media-content>.canvas-video-frame,.canvas-media-content>.canvas-pdf-frame{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;border:0;object-fit:contain;background:rgba(2,8,18,.55)}
+.canvas-media-content>.canvas-video-frame,.canvas-media-content>.canvas-pdf-frame{pointer-events:auto}
+.canvas-media-content>.canvas-asset-empty,.canvas-media-content>.canvas-video-placeholder{display:grid;place-content:center;width:100%;height:100%;padding:12px;text-align:center;color:#d8e4f6;background:rgba(5,15,31,.8);font-size:12px}
+.canvas-asset-error{position:absolute;inset:auto 6px 6px;padding:6px 8px;border:1px solid #b94b57;border-radius:7px;background:#321b29;color:#ffe1e5;font-size:11px;z-index:2}
+.canvas-element[data-background-state="error"]{outline:1px dashed #bd6471}
+.canvas-tools [data-inspector-toggle],.inspector-close{min-height:36px;border:1px solid rgba(124,160,215,.45);border-radius:9px;background:rgba(22,46,82,.92);color:#f0d17a;padding:.45rem .55rem;cursor:pointer}
+.inspector-tabs{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.inspector-tabs span{grid-column:1/-1}
+.inspector-close{width:34px;height:34px;padding:0;font-size:1.2rem;line-height:1}
+.canvas-editor-grid.inspector-collapsed{grid-template-columns:76px minmax(0,1fr);grid-template-areas:"tools stage" "thumbs thumbs"}
+.canvas-editor-grid.inspector-collapsed .canvas-inspector{display:none}
+.canvas-editor-grid.inspector-open .canvas-inspector{display:flex}
+#app>header .in{padding-top:calc(.45rem + env(safe-area-inset-top,0px))}
+@media(max-width:900px){
+ .canvas-editor-grid.inspector-open{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(150px,min(34dvh,260px)) 112px;grid-template-areas:"tools stage" "inspector inspector" "thumbs thumbs"}
+ .canvas-editor-grid.inspector-open .canvas-inspector{position:relative;inset:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:none;min-height:0;overflow:auto;grid-area:inspector}
+ .canvas-editor-grid.inspector-collapsed{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 112px;grid-template-areas:"tools stage" "thumbs thumbs"}
+ .canvas-editor-grid.inspector-collapsed .canvas-inspector{display:none}
+}
+@media(max-width:560px){
+ #app>header .in{padding-top:calc(.35rem + env(safe-area-inset-top,0px))}
+ .canvas-editor-grid.inspector-open{grid-template-rows:minmax(0,1fr) minmax(140px,min(36dvh,250px)) 96px}
+ .canvas-editor-grid.inspector-collapsed{grid-template-rows:minmax(0,1fr) 96px}
+ .canvas-editor-grid{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ .canvas-tools [data-inspector-toggle]{font-size:.61rem;padding:.4rem .1rem;white-space:normal}
+}
+
 </style>
 </head>
 <body>
