@@ -398,6 +398,30 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
             section.appendChild(wrap);customRoot.appendChild(section);
           });
         }
+
+        // Tamaño persistente de cuadros de texto editados desde el lienzo del administrador.
+        if(data.editorStyles&&typeof data.editorStyles==='object'){
+          var editorStyleTargets={
+            'hero.title':'#hero h1','hero.l1':'#hero .wrap > p:nth-of-type(1)','hero.l2':'#hero .wrap > p:nth-of-type(2)',
+            'welcome.title':'#welcome h2','welcome.h1':'#welcome .two > div:nth-child(1) h3','welcome.h2':'#welcome .two > div:nth-child(2) h3',
+            'welcome.t1':'#welcome .two > div:nth-child(1) p','welcome.t2':'#welcome .two > div:nth-child(2) p',
+            'sectionTitles.video':'#video h2','sectionTitles.events':'#events h2','sectionTitles.collection':'#collection h2',
+            'sectionTitles.identity':'#identity h2','sectionTitles.play':'#play h2','sectionTitles.contact':'#contact h2',
+            'subscribe.title':'#subscribe h2','subscribe.text':'#subscribe .lead',
+            'menu.home':'#nav a[href="#home"]','menu.collection':'#nav a[href="#collection"]',
+            'menu.events':'#nav a[href="#events"]','menu.play':'#nav a[href="#play"]','menu.contact':'#nav a[href="#contact"]',
+            'contact.email':'#contact a[href^="mailto"]','contact.phone':'#contact a[href^="tel"]'
+          };
+          Object.keys(data.editorStyles).forEach(function(path){
+            var selector=editorStyleTargets[path],match;
+            if(!selector&&(match=path.match(/^events\\.(\\d+)\\.(title|sub)$/)))selector='#events .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
+            if(!selector&&(match=path.match(/^identity\\.(\\d+)\\.(title|sub)$/)))selector='#identity .ev:nth-of-type('+(Number(match[1])+1)+') '+(match[2]==='title'?'h3':'p');
+            var el=selector&&document.querySelector(selector),style=data.editorStyles[path]||{};
+            var width=Number(style.widthPercent),height=Number(style.height);
+            if(!el||!Number.isFinite(width)||width<5||width>100||!Number.isFinite(height)||height<30||height>2000)return;
+            el.style.width=width+'%';el.style.height=height+'px';el.style.boxSizing='border-box';el.style.maxWidth='100%';el.style.overflow='auto';
+          });
+        }
       })
       .catch(function(error){console.error('Error al cargar el contenido editable:',error)});
 
