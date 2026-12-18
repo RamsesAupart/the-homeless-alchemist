@@ -456,7 +456,7 @@ function validateSectionResourcesBeforeSave(content){
    const label=sectionId+'.elements['+index+']';
    if(!item||typeof item!=='object'||Array.isArray(item)){errors.push(label+': elemento inválido.');continue;}
    if(item.src)validateUrl(item.src,label+'.src');
-   if(item.backgroundImage)validateCss(item.backgroundImage,label+'.backgroundImage');
+   if(item.backgroundImage){const bg=String(item.backgroundImage).trim();if(/^(?:data:|blob:|https?:|\/|\.\.?\/)/i.test(bg))validateUrl(bg,label+'.backgroundImage');else validateCss(bg,label+'.backgroundImage');}
    if(item.background)validateCss(item.background,label+'.background');
    if(item.style&&typeof item.style==='object'){
     if(item.style.backgroundImage)validateCss(item.style.backgroundImage,label+'.style.backgroundImage');
