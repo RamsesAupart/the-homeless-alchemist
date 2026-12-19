@@ -316,7 +316,8 @@ body{height:100dvh;overflow:hidden}
 .canvas-tools span{text-align:center;color:#d6e1f3;font-size:.78rem}
 .canvas-main{grid-area:stage;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .canvas-stage-scroll{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:24px;background-color:#0a1b35;background-image:linear-gradient(rgba(130,165,215,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(130,165,215,.07) 1px,transparent 1px);background-size:22px 22px;border:1px solid rgba(120,157,213,.35);border-radius:14px}
-.canvas-stage{position:relative;flex:none;overflow:hidden;background:#101a2c;box-shadow:0 18px 50px #0008;transform-origin:top center}
+.canvas-public-shadow-host{position:relative;width:960px;min-height:400px;background:#fff;overflow:hidden}.canvas-public-missing{width:960px;min-height:420px;padding:40px;background:#111b30;color:#f2f5fb;font:20px/1.5 Arial;box-sizing:border-box}
+ .canvas-stage{position:relative;flex:none;overflow:hidden;background:#101a2c;box-shadow:0 18px 50px #0008;transform-origin:top center}
 .canvas-element{position:absolute;display:flex;align-items:flex-start;justify-content:flex-start;box-sizing:border-box;overflow:visible;padding:8px;border:1px solid transparent;cursor:move;touch-action:none;user-select:none;white-space:pre-wrap;overflow-wrap:anywhere}
 .canvas-element:hover{border-color:rgba(130,180,255,.75)}
 .canvas-element.is-selected{border:1px solid #edbd4c;outline:1px solid rgba(237,189,76,.35);box-shadow:0 0 0 3px rgba(237,189,76,.12)}
