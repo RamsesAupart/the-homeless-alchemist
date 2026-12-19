@@ -11,6 +11,112 @@ const sha256 = value => crypto.createHash('sha256').update(String(value)).digest
 const safeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
 const sign = value => crypto.createHmac('sha256', SESSION_SECRET).update(value).digest('hex');
 
+/**
+ * Valida recursos del modelo visual antes de persistirlos.
+ * Se aceptan rutas relativas y HTTPS; los data: solo pueden contener imágenes
+ * raster válidas en base64. Nunca se admiten data: en enlaces.
+ */
+function isValidImageDataUri(value) {
+  const match = String(value || '').trim().match(/^data:image\/(?:png|jpeg|jpg|gif|webp|avif);base64,([A-Za-z0-9+/]+={0,2})$/i);
+  if (!match || match[1].length % 4 !== 0) return false;
+  try {
+    const bytes = Buffer.from(match[1], 'base64');
+    return bytes.length > 0 && bytes.toString('base64') === match[1];
+  } catch (_) {
+    return false;
+  }
+}
+
+function isSafeResourceUrl(value, options = {}) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return true;
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return false;
+  if (/^data:/i.test(raw)) return options.allowDataImage === true && isValidImageDataUri(raw);
+  if (/^(?:mailto:|tel:)/i.test(raw)) return options.allowContactLink === true && !/[<>]/.test(raw);
+  try {
+    const url = new URL(raw, 'https://editor.invalid/');
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch (_) {
+    return false;
+  }
+}
+
+function validateCssResource(value, label, errors) {
+  if (typeof value !== 'string' || !value.trim()) return;
+  if (/(?:javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|expression\s*\(|@import)/i.test(value)) {
+    errors.push(label + ': contiene CSS o un esquema no permitido.');
+    return;
+  }
+  const matches = [...value.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)];
+  for (const match of matches) {
+    const url = String(match[1] ?? match[2] ?? match[3] ?? '').trim();
+    if (!isSafeResourceUrl(url, { allowDataImage: true })) errors.push(label + ': URL de recurso no permitida.');
+  }
+  if (/url\s*\(/i.test(value) && matches.length === 0) errors.push(label + ': referencia CSS de recurso mal formada.');
+}
+
+function validateVisualSections(content) {
+  const errors = [];
+  const collections = [];
+  if (content.sectionEditors !== undefined) {
+    if (!content.sectionEditors || typeof content.sectionEditors !== 'object' || Array.isArray(content.sectionEditors)) {
+      errors.push('sectionEditors debe ser un objeto.');
+    } else {
+      collections.push(['sectionEditors', Object.entries(content.sectionEditors)]);
+    }
+  }
+  if (content.sections !== undefined) {
+    if (!Array.isArray(content.sections)) errors.push('sections debe ser un arreglo.');
+    else collections.push(['sections', content.sections.map((section, index) => [String(section?.id || index), section])]);
+  }
+
+  for (const [collectionName, entries] of collections) {
+    for (const [sectionId, section] of entries) {
+      const label = collectionName + '.' + sectionId;
+      if (!section || typeof section !== 'object' || Array.isArray(section)) {
+        errors.push(label + ': sección inválida.');
+        continue;
+      }
+      if (section.elements !== undefined && !Array.isArray(section.elements)) {
+        errors.push(label + '.elements debe ser un arreglo.');
+        continue;
+      }
+      const elements = section.elements || [];
+      if (elements.length > 1000) {
+        errors.push(label + ': supera el máximo de 1000 elementos.');
+        continue;
+      }
+      elements.forEach((item, index) => {
+        const itemLabel = label + '.elements[' + index + ']';
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          errors.push(itemLabel + ': elemento inválido.');
+          return;
+        }
+        if (item.src != null && !isSafeResourceUrl(item.src, { allowDataImage: true })) {
+          errors.push(itemLabel + '.src: URL no permitida; data: solo admite imágenes base64 válidas.');
+        }
+        if (item.link != null && !isSafeResourceUrl(item.link, { allowContactLink: true })) {
+          errors.push(itemLabel + '.link: enlace no permitido.');
+        }
+        if (item.backgroundImage != null) {
+          const backgroundImage = String(item.backgroundImage).trim();
+          if (/^url\s*\(/i.test(backgroundImage) || /url\s*\(/i.test(backgroundImage)) {
+            validateCssResource(backgroundImage, itemLabel + '.backgroundImage', errors);
+          } else if (!isSafeResourceUrl(backgroundImage, { allowDataImage: true })) {
+            errors.push(itemLabel + '.backgroundImage: URL no permitida.');
+          }
+        }
+        if (item.background != null) validateCssResource(item.background, itemLabel + '.background', errors);
+        if (item.style && typeof item.style === 'object') {
+          if (item.style.backgroundImage != null) validateCssResource(item.style.backgroundImage, itemLabel + '.style.backgroundImage', errors);
+          if (item.style.background != null) validateCssResource(item.style.background, itemLabel + '.style.background', errors);
+        }
+      });
+    }
+  }
+  return [...new Set(errors)];
+}
+
 function isValidSession(token) {
   const [expires, signature, extra] = String(token || '').split('.');
   if (!expires || !signature || extra || !/^\d+$/.test(expires) || Number(expires) <= Date.now()) return false;
@@ -149,6 +255,13 @@ module.exports = async function handler(req, res) {
       }
       if (typeof body.expectedSha !== 'string' || !/^[a-f0-9]{40}$/i.test(body.expectedSha)) {
         return res.status(400).json({ error: 'Falta la versión original del contenido. Recarga el panel antes de guardar.' });
+      }
+      const validationErrors = validateVisualSections(body.content);
+      if (validationErrors.length) {
+        return res.status(400).json({
+          error: 'Validación de seguridad: ' + validationErrors.slice(0, 5).join(' ') +
+            (validationErrors.length > 5 ? ' (y ' + (validationErrors.length - 5) + ' errores más).' : '')
+        });
       }
       const serialized = JSON.stringify(body.content, null, 2);
       if (Buffer.byteLength(serialized, 'utf8') > 200000) {
