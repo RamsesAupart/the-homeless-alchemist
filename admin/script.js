@@ -493,7 +493,7 @@ function validateSectionResourcesBeforeSave(content){
   const raw=String(value??'').trim();if(!raw)return;
   if(/[\u0000-\u001f\u007f]/.test(raw)){errors.push(label+': URL con caracteres de control.');return;}
   if(/^data:/i.test(raw)){if(!validImageDataUri(raw))errors.push(label+': solo se permiten imágenes base64 válidas en data:.');return;}
-  if(/^blob:/i.test(raw)){try{const blob=new URL(raw);if(blob.origin!==location.origin)errors.push(label+': el recurso blob no pertenece a este origen.');}catch(_){errors.push(label+': URL blob inválida.');}return;}
+  if(/^blob:/i.test(raw)){errors.push(label+': los recursos blob temporales no se pueden guardar; sube el archivo a la biblioteca.');return;}
   try{const url=new URL(raw,location.origin+'/');if(url.protocol!=='https:'||url.username||url.password)errors.push(label+': usa una URL HTTPS segura o una ruta relativa.');}
   catch(_){errors.push(label+': URL inválida.');}
  }
@@ -520,6 +520,27 @@ function validateSectionResourcesBeforeSave(content){
    }
   }
  }
+ // El esquema v2 almacena las secciones en content.sections; se valida también
+ // ese formato aunque el editor siga manteniendo sectionEditors por compatibilidad.
+ if(Array.isArray(content.sections)){
+  for(const [sectionIndex,section] of content.sections.entries()){
+   const sectionId=String(section?.id||sectionIndex);
+   if(!section||typeof section!=='object'||Array.isArray(section)){errors.push('sections['+sectionIndex+']: sección inválida.');continue;}
+   if(section.elements!==undefined&&!Array.isArray(section.elements)){errors.push('sections.'+sectionId+': elements debe ser un arreglo.');continue;}
+   for(const [index,item] of (section.elements||[]).entries()){
+    const label='sections.'+sectionId+'.elements['+index+']';
+    if(!item||typeof item!=='object'||Array.isArray(item)){errors.push(label+': elemento inválido.');continue;}
+    if(item.src)validateUrl(item.src,label+'.src');
+    if(item.link)validateUrl(item.link,label+'.link');
+    if(item.backgroundImage){const bg=String(item.backgroundImage).trim();if(/^(?:data:|blob:|https?:|\\/|\\.\\.?\\/)/i.test(bg))validateUrl(bg,label+'.backgroundImage');else validateCss(bg,label+'.backgroundImage');}
+    if(item.background)validateCss(item.background,label+'.background');
+    if(item.style&&typeof item.style==='object'){
+     if(item.style.backgroundImage)validateCss(item.style.backgroundImage,label+'.style.backgroundImage');
+     if(item.style.background)validateCss(item.style.background,label+'.style.background');
+    }
+   }
+  }
+ }else if(content.sections!==undefined){errors.push('sections debe ser un arreglo.');}
  return [...new Set(errors)];
 }
 $('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const validationErrors=validateSectionResourcesBeforeSave(C);if(validationErrors.length){throw new Error('Guardado bloqueado por validación de recursos: '+validationErrors.slice(0,4).join(' ')+(validationErrors.length>4?' (y '+(validationErrors.length-4)+' errores más).':''));}const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){toast(error.message);}finally{button.disabled=false;}};
