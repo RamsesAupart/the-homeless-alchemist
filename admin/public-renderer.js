@@ -94,12 +94,18 @@
  function normalizeSrcset(value){
   const input=String(value||''),items=[];let index=0;
   while(index<input.length){
-   while(index<input.length&&(input[index]===','||/\s/.test(input[index])))index++;
+   while(index<input.length&&(input[index]===','||/\\s/.test(input[index])))index++;
    if(index>=input.length)break;
-   const start=index;while(index<input.length&&!/\s/.test(input[index]))index++;
-   const candidate=input.slice(start,index);
+   const isData=input.slice(index,index+5).toLowerCase()==='data:';
+   const start=index;
+   while(index<input.length&&!/\\s/.test(input[index])&&(isData||input[index]!==','))index++;
+   let candidate=input.slice(start,index);
+   // A data URL may contain its own comma; strip only a trailing candidate separator.
+   if(isData&&candidate.endsWith(','))candidate=candidate.slice(0,-1);
+   while(index<input.length&&/\\s/.test(input[index]))index++;
+   const descriptorStart=index;
    while(index<input.length&&input[index]!==',')index++;
-   const descriptor=input.slice(start+candidate.length,index).trim();
+   const descriptor=input.slice(descriptorStart,index).trim();
    const resolved=resolvePublicAssetUrl(candidate);
    if(resolved)items.push(resolved+(descriptor?' '+descriptor:''));
    if(index<input.length)index++;
