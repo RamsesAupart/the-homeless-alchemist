@@ -462,7 +462,9 @@ body{height:100dvh;overflow:hidden}
 .canvas-toolbar button:hover{border-color:var(--gold);color:#f6d77f}
 .canvas-toolbar #zoomLabel{min-width:52px;text-align:center;color:#f3ca68;font-size:.8rem;font-variant-numeric:tabular-nums}
 .canvas-stage-scroll{align-items:center}
-#canvasInner{transform-origin:center center;transition:transform .12s ease-out}
+.canvas-zoom-inner{position:relative;flex:none;transform-origin:center center;transition:transform .12s ease-out}
+#canvas-stage{transform:none!important;transform-origin:initial}
+#canvasInner{transform-origin:center center}
 .canvas-thumbnail-viewport{aspect-ratio:16/9}
 .canvas-thumbnail-viewport img{object-fit:contain}
 #app.is-mobile-view .canvas-editor-grid{grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 96px;grid-template-areas:"tools stage" "thumbs thumbs"}
