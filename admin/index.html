@@ -489,8 +489,8 @@ body{height:100dvh;overflow:hidden}
 .background-image-fields{min-width:0}
 .background-image-actions{align-items:center}
 .background-image-actions .upload-button{flex:1 1 130px;min-height:36px;font-size:.74rem}
-.section-template-label{display:grid;gap:5px;color:#cbd8ec;font-size:.68rem;text-align:left}
-.section-template-label select{min-width:0;width:100%;padding:.48rem .35rem;font-size:.68rem;border-radius:8px;background:#0b1b35}
+.canvas-template-control{display:flex;align-items:center;gap:6px;min-width:0;color:#cbd8ec;font-size:.68rem;white-space:nowrap}
+.canvas-template-control select{width:auto;max-width:190px;min-width:130px;padding:.42rem .5rem;font-size:.68rem;border-radius:8px;background:#0b1b35}
 .canvas-tools [data-add-section]{justify-content:center;gap:6px;border-color:rgba(237,189,76,.7);background:linear-gradient(180deg,rgba(237,189,76,.18),rgba(22,46,82,.92));color:#ffda80;font-weight:750}
 .add-section-plus{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--gold);color:#15233a;font-size:1.05rem;font-weight:800;line-height:1}
 .canvas-tools,.canvas-inspector{max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
@@ -515,7 +515,7 @@ body{height:100dvh;overflow:hidden}
  .canvas-inspector,.canvas-editor-grid.inspector-open .canvas-inspector{max-height:34dvh;min-height:0;padding:8px;overflow-y:auto;grid-area:inspector}
  .canvas-main{min-width:0}
  .canvas-stage-scroll{padding:8px;justify-content:flex-start}
- .canvas-toolbar{padding:5px;gap:5px}
+ .canvas-toolbar{padding:5px;gap:5px;flex-wrap:wrap}.canvas-template-control{flex:1 1 100%;justify-content:center}.canvas-template-control select{max-width:min(100%,260px);flex:1 1 auto}
  .canvas-toolbar button{min-width:32px;padding:5px 7px;font-size:.75rem}
  .canvas-thumbnail{flex-basis:112px;min-width:112px}
  .background-palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
