@@ -83,6 +83,24 @@
   }).catch(error=>{if(rail.isConnected)rail.innerHTML='<span class="canvas-thumbnail-label">No se pudieron generar miniaturas: '+esc(error.message)+'</span>';});
  }
  function sectionHeight(id){return ({navigation:180,home:620,welcome:540,video:540,marketing:460,events:620,collection:620,identity:620,play:540,subscribe:420,contact:420})[id]||480;}
- function refresh(){lastContent='';renderThumbnails();}
- window.AlchemistPublicRenderer={renderThumbnails,refresh,version:'central-hydrated-public-dom-v3'};
+ function renderCanvas(stage,id,fallbackHeight){
+  if(!stage)return;
+  publicDocument().then(doc=>{
+   if(!stage.isConnected)return;
+   const entry=sectionEntries().find(item=>item.id===id);
+   const source=entry?findSection(doc,id,entry.index):null;
+   stage.replaceChildren();
+   if(!source){const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='Esta sección no tiene una composición pública disponible.';stage.append(missing);return;}
+   const host=document.createElement('div');host.className='canvas-public-shadow-host';
+   host.style.cssText='display:block;position:relative;width:960px;min-height:'+Number(fallbackHeight||sectionHeight(id))+'px;overflow:hidden;background:transparent';
+   const root=host.attachShadow({mode:'open'});copyPublicStyles(root,doc);
+   const clone=source.cloneNode(true);
+   clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{const placeholder=doc.createElement('div');placeholder.textContent=media.tagName==='IFRAME'?'Vista previa del reproductor':'Contenido multimedia';placeholder.style.cssText='display:grid;place-items:center;min-height:100px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';media.replaceWith(placeholder);});
+   clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('min-height','0','important');clone.style.setProperty('margin','0','important');
+   root.append(clone);stage.append(host);
+   requestAnimationFrame(()=>{if(!stage.isConnected||!host.isConnected)return;const height=Math.max(Number(fallbackHeight||0),Math.ceil(clone.getBoundingClientRect().height),Math.ceil(host.scrollHeight));if(height>0){stage.style.height=height+'px';host.style.minHeight=height+'px';}});
+  }).catch(error=>{if(!stage.isConnected)return;const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='No se pudo cargar la composición pública: '+error.message;stage.replaceChildren(missing);});
+ }
+ function refresh(){lastContent='';renderThumbnails();if(window.AlchemistEditorState?.canvasMode==='public'){const stage=document.getElementById('canvas-stage');if(stage)renderCanvas(stage,window.AlchemistEditorState.activeSectionId,stage.offsetHeight);}}
+ window.AlchemistPublicRenderer={renderThumbnails,renderCanvas,refresh,version:'central-hydrated-public-dom-v4'};
 })();
