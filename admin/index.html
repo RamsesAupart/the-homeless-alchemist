@@ -454,6 +454,30 @@ body{height:100dvh;overflow:hidden}
 .background-editor .background-image-actions{display:flex;flex-wrap:wrap;gap:7px}
 .background-editor .background-image-actions button{flex:1 1 auto}
 
+
+/* Vista y zoom del lienzo: controles fuera del área desplazable */
+.view-toggle-btn{white-space:nowrap;flex:none;padding:.62rem .85rem}
+.canvas-toolbar{position:sticky;top:0;z-index:25;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 12px;border:1px solid rgba(120,157,213,.35);border-radius:11px;background:rgba(5,15,34,.97);backdrop-filter:blur(14px)}
+.canvas-toolbar button{min-width:38px;border:1px solid rgba(124,160,215,.4);border-radius:8px;background:#162e52;color:#edf3ff;padding:6px 10px}
+.canvas-toolbar button:hover{border-color:var(--gold);color:#f6d77f}
+.canvas-toolbar #zoomLabel{min-width:52px;text-align:center;color:#f3ca68;font-size:.8rem;font-variant-numeric:tabular-nums}
+.canvas-stage-scroll{align-items:center}
+#canvasInner{transform-origin:center center;transition:transform .12s ease-out}
+.canvas-thumbnail-viewport{aspect-ratio:16/9}
+.canvas-thumbnail-viewport img{object-fit:contain}
+#app.is-mobile-view .canvas-editor-grid{grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 96px;grid-template-areas:"tools stage" "thumbs thumbs"}
+#app.is-mobile-view .canvas-tools{padding:5px;gap:5px}
+#app.is-mobile-view .canvas-stage-scroll{padding:8px}
+#app.is-mobile-view .canvas-editor-grid.inspector-open{grid-template-rows:minmax(0,1fr) minmax(140px,min(36dvh,250px)) 96px;grid-template-areas:"tools stage" "inspector inspector" "thumbs thumbs"}
+#app.is-mobile-view .canvas-editor-grid.inspector-open .canvas-inspector{position:relative;inset:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:none;min-height:0;overflow:auto;grid-area:inspector}
+#app.is-mobile-view .canvas-editor-grid.inspector-collapsed .canvas-inspector{display:none}
+@media(max-width:560px){
+ #app>header .in{flex-wrap:wrap;gap:.4rem}
+ #app>header .view-toggle-btn{padding:.48rem .55rem;font-size:.7rem}
+ #app>header .public-site-link span{display:none}
+ #app>header #undo,#app>header #redo{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -470,6 +494,7 @@ body{height:100dvh;overflow:hidden}
 <div id="app" hidden>
   <header><div class="in">
     <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><img class="unmask-wordmark" src="/logo-unmask.png" alt="UNMASK — The real you"><small>Panel del Alquimista</small></div>
+    <button class="btn ghost view-toggle-btn" id="viewToggle" type="button" aria-pressed="false">Vista móvil</button>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg></button><button class="btn ghost" id="out" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
   </div></header>
