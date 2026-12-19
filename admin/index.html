@@ -437,6 +437,23 @@ body{height:100dvh;overflow:hidden}
 @media(max-width:900px){.public-site-link{margin-left:auto;min-height:34px;padding:.4rem .55rem;font-size:.72rem}.public-site-link .ui-icon{width:.95rem;height:.95rem}}
 @media(max-width:560px){.public-site-link{gap:.25rem;padding:.38rem .42rem;font-size:.65rem}.public-site-link .ui-icon{width:.82rem;height:.82rem}}
 
+
+/* Selector de fondos: color sólido e imagen son propiedades independientes. */
+.background-editor{display:grid;gap:10px;padding:11px;border:1px solid rgba(112,145,199,.34);border-radius:12px;background:rgba(8,22,46,.62)}
+.background-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.background-editor-head strong{font-size:.78rem;color:#f1d17d}.background-editor-note{font-size:.68rem;color:#aebed5}
+.background-palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.background-swatch{width:100%;aspect-ratio:1;border:2px solid rgba(210,224,246,.35);border-radius:8px;cursor:pointer;box-shadow:inset 0 0 0 1px #0003}
+.background-swatch[aria-pressed="true"]{outline:2px solid #f3ca68;outline-offset:2px;border-color:#fff}
+.background-color-row{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px}
+.background-color-row input[type=color]{width:42px;height:38px;padding:3px;border:1px solid #526d99;border-radius:9px;background:#091a35;cursor:pointer}
+.background-color-row input[data-prop="backgroundColor"]{min-width:0;width:100%;font-family:ui-monospace,monospace}
+.background-editor .background-image-fields{display:grid;gap:7px;padding-top:8px;border-top:1px solid rgba(112,145,199,.25)}
+.background-editor .background-image-fields label{display:grid;gap:4px}
+.background-editor .background-image-fields input,.background-editor .background-image-fields select{width:100%;min-width:0}
+.background-editor .background-image-actions{display:flex;flex-wrap:wrap;gap:7px}
+.background-editor .background-image-actions button{flex:1 1 auto}
+
 </style>
 </head>
 <body>
