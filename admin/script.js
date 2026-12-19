@@ -1,4 +1,3 @@
-// 1. Importar el SDK modular de Firebase y Cloud Firestore
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
@@ -107,11 +106,11 @@ const $ = id => document.getElementById(id);
 
 const esc = s =>
   String(s == null ? '' : s)
-    .replace(/&/g, '&amp;')
+    .replace(/&/g, '&')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 
 const src = p => !p ? '' : (/^data:|^https?:\/\//.test(p) ? p : '/' + p.replace(/^\/+/, ''));
 
@@ -483,7 +482,6 @@ if ($('panel')) {
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
       const dataUrl = c.toDataURL('image/jpeg', 0.78);
 
-      // Si existe endpoint /api/admin?a=upload lo usa; si no, guarda el DataURL comprimido en Firestore
       if (!demo && token) {
         try {
           const cleanName = f.name.replace(/\.[^.]+$/, '') + '.jpg';
@@ -631,6 +629,68 @@ function lock() {
 }
 
 /**
+ * Revisa recursivamente el objeto de contenido para bloquear URLs peligrosas
+ * (javascript:, vbscript:, data:text/html, etc.) antes de guardar en Firestore.
+ */
+function validarUrlsEnObjeto(obj, ruta = '') {
+  const ESQUEMA_PELIGROSO = /^\s*(javascript|vbscript|file):/i;
+  const DATA_NO_IMAGEN = /^\s*data:(?!image\/(png|jpe?g|webp|gif);base64,)/i;
+
+  if (typeof obj === 'string') {
+    if (ESQUEMA_PELIGROSO.test(obj) || DATA_NO_IMAGEN.test(obj)) {
+      return { ok: false, ruta: ruta || 'campo desconocido', valor: obj.slice(0, 40) };
+    }
+    return { ok: true };
+  }
+
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) {
+      const res = validarUrlsEnObjeto(obj[i], `${ruta}[${i}]`);
+      if (!res.ok) return res;
+    }
+    return { ok: true };
+  }
+
+  if (obj && typeof obj === 'object') {
+    for (const [k, v] of Object.entries(obj)) {
+      if (FORBIDDEN_KEYS.has(k) && k !== '_sections') continue;
+      const res = validarUrlsEnObjeto(v, ruta ? `${ruta}.${k}` : k);
+      if (!res.ok) return res;
+    }
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Guarda el contenido en Firestore previa validación de seguridad de URLs.
+ */
+async function save() {
+  const saveBtn = $('save');
+  if (saveBtn) saveBtn.disabled = true;
+
+  try {
+    const check = validarUrlsEnObjeto(C);
+    if (!check.ok) {
+      toast(`Guardado bloqueado: enlace no permitido en "${check.ruta}".`);
+      return false;
+    }
+
+    toast('Guardando cambios…');
+    await setDoc(contenidoRef, C);
+    mark(false);
+    toast('Cambios guardados correctamente en Firestore.');
+    return true;
+  } catch (err) {
+    console.error('Error al guardar en Firestore:', err);
+    toast(err.message || 'No se pudo guardar en Firestore.');
+    return false;
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
+}
+
+/**
  * Carga inicial del panel leyendo directamente doc(db, "sitio", "contenido") en Firestore
  */
 async function enter() {
@@ -647,8 +707,47 @@ async function enter() {
       hydrateContent({});
     }
   } catch (err) {
-    console.error('E
+    console.error('Error al cargar desde Firestore:', err);
+    toast('No se pudo leer Firestore; se cargó la estructura base.');
+    hydrateContent({});
+  }
+
+  render();
+}
+
 async function login() {
   demo = false;
   token = 'firestore-direct';
-  try { sessionStorage.setItem('t', token);
+  try {
+    sessionStorage.setItem('t', token);
+  } catch (_) {}
+  await enter();
+}
+
+// Eventos de barra superior y modal
+if ($('save')) $('save').onclick = save;
+if ($('logout')) $('logout').onclick = lock;
+if ($('go')) $('go').onclick = login;
+if ($('close')) {
+  $('close').onclick = () => {
+    if ($('modal')) $('modal').hidden = true;
+  };
+}
+
+// Aviso antes de salir si hay cambios sin guardar
+window.addEventListener('beforeunload', e => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// Arranque automático si ya había sesión activa en esta pestaña
+try {
+  const savedToken = sessionStorage.getItem('t');
+  if (savedToken) {
+    token = savedToken;
+    enter();
+  }
+} catch (_) {
+};
