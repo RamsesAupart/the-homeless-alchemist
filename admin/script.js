@@ -353,17 +353,15 @@ function bindCanvasInteractions(stageEl){
   renderInspector();
   const handle=event.target.closest('[data-handle]');
   if(item.locked===true)return;
-  const stageRect=stageEl.getBoundingClientRect();
-  const localX=(event.clientX-stageRect.left)/Math.max(.01,state.zoom);
-  const localY=(event.clientY-stageRect.top)/Math.max(.01,state.zoom);
-  const centerX=Number(item.x||0)+Number(item.width||1)/2;
-  const centerY=Number(item.y||0)+Number(item.height||1)/2;
-  const startAngle=Math.atan2(localY-centerY,localX-centerX);
+  const nodeRect=node.getBoundingClientRect();
+  const centerClientX=nodeRect.left+nodeRect.width/2;
+  const centerClientY=nodeRect.top+nodeRect.height/2;
+  const startAngle=Math.atan2(event.clientY-centerClientY,event.clientX-centerClientX);
   try{node.setPointerCapture(event.pointerId);}catch(_){}
   drag={
    mode:handle?.dataset.handle||'move',id:item.id,
    startX:event.clientX,startY:event.clientY,
-   startAngle,centerX,centerY,origin:{...item},
+   startAngle,centerClientX,centerClientY,origin:{...item},
    pointerId:event.pointerId,changed:false
   };
   event.preventDefault();
@@ -388,10 +386,7 @@ function bindCanvasInteractions(stageEl){
    item.x=Math.round(x);item.y=Math.round(y);
    item.width=Math.round(width);item.height=Math.round(height);
   }else if(drag.mode==='rotate'){
-   const rect=stageEl.getBoundingClientRect();
-   const localX=(event.clientX-rect.left)/Math.max(.01,state.zoom);
-   const localY=(event.clientY-rect.top)/Math.max(.01,state.zoom);
-   const angle=Math.atan2(localY-drag.centerY,localX-drag.centerX);
+   const angle=Math.atan2(event.clientY-drag.centerClientY,event.clientX-drag.centerClientX);
    const delta=(angle-drag.startAngle)*180/Math.PI;
    item.rotation=Math.round(drag.origin.rotation+delta);
   }
