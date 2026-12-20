@@ -105,8 +105,15 @@ const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],C);
 
 function applyCanvasZoom(next){
  state.zoom=Math.min(2.5,Math.max(.25,Number(Number(next).toFixed(2))));
- const canvas=$('canvasInner');
- if(canvas)canvas.style.transform='scale('+state.zoom+')';
+ const inner=$('canvasInner'),stage=$('canvas-stage'),scroll=inner?.parentElement;
+ if(inner&&stage){
+  const available=Math.max(1,inner.clientWidth||scroll?.clientWidth||960);
+  const fit=Math.min(1,available/960);
+  const scale=fit*state.zoom;
+  stage.style.transform='scale('+scale+')';
+  stage.dataset.renderScale=String(scale);
+  inner.style.height=(Number(stage.dataset.logicalHeight||stage.style.height||540)*fit)+'px';
+ }
  const label=$('zoomLabel');
  if(label)label.textContent=Math.round(state.zoom*100)+'%';
 }
@@ -412,8 +419,8 @@ function observePublicCanvasImages(stage){
 function render(){
  const section=activeSection();if(!section)return;
  $('tabs').innerHTML='';
- $('panel').innerHTML='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+'"><aside class="canvas-tools"><strong>Herramientas</strong><button type="button" data-canvas-mode-toggle>'+(state.canvasMode==='public'?'Editar capas':'Vista pública')+'</button><button type="button" data-tool="select" aria-pressed="true">'+uiIcon('select')+'Seleccionar / mover</button><button type="button" data-inspector-toggle aria-expanded="'+(inspectorOpen?'true':'false')+'">'+uiIcon('inspector')+(inspectorOpen?'Ocultar inspector':'Inspector')+'</button><button type="button" data-add="text">'+uiIcon('text')+'Texto</button><button type="button" data-add="image">'+uiIcon('image')+'Imagen</button><button type="button" data-add="background">'+uiIcon('background')+'Fondo</button><button type="button" data-add="video">'+uiIcon('video')+'Vídeo</button><button type="button" data-add="pdf">'+uiIcon('pdf')+'PDF</button><button type="button" data-add="shape">'+uiIcon('shape')+'Forma</button><button type="button" data-add-section><span class="add-section-plus" aria-hidden="true">+</span>Nueva sección</button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="split">Texto + imagen (50/50)</option><option value="hero">Imagen completa + texto</option><option value="fullBleed">Fondo visual completo</option><option value="gallery">Galería de imágenes</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset">Ajustar</button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" style="width:960px;height:'+section.height+'px">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status">Lienzo 960 px · '+esc(SECTION_DEFS.find(x=>x.id===state.activeSectionId)?.label||'Sección personalizada')+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"><div class="inspector-tabs"><strong>Inspector</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div><div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<button class="layer-item '+(state.selectedElementId===item.id?'is-selected':'')+'" data-layer="'+esc(item.id)+'">'+uiIcon(item.visible===false?'eye':'hide')+'<span>'+esc(item.name||item.type)+'</span><span>'+ (item.visible===false?'○':'◉')+'</span></button>').join('')+'</div><div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"></nav></div>';
- applyCanvasZoom(state.zoom);renderInspector();if(state.canvasMode==='public'){observePublicCanvasImages($('canvas-stage'));window.AlchemistPublicRenderer?.renderCanvas($('canvas-stage'),state.activeSectionId,section.height);}else{if(publicCanvasObserver)publicCanvasObserver.disconnect();bindCanvasInteractions($('canvas-stage'));}if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();observeThumbnailHydration();
+ $('panel').innerHTML='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+'"><aside class="canvas-tools"><strong>Herramientas</strong><button type="button" data-canvas-mode-toggle>'+(state.canvasMode==='public'?'Editar capas':'Vista pública')+'</button><button type="button" data-tool="select" aria-pressed="true">'+uiIcon('select')+'Seleccionar / mover</button><button type="button" data-inspector-toggle aria-expanded="'+(inspectorOpen?'true':'false')+'">'+uiIcon('inspector')+(inspectorOpen?'Ocultar inspector':'Inspector')+'</button><button type="button" data-add="text">'+uiIcon('text')+'Texto</button><button type="button" data-add="image">'+uiIcon('image')+'Imagen</button><button type="button" data-add="background">'+uiIcon('background')+'Fondo</button><button type="button" data-add="video">'+uiIcon('video')+'Vídeo</button><button type="button" data-add="pdf">'+uiIcon('pdf')+'PDF</button><button type="button" data-add="shape">'+uiIcon('shape')+'Forma</button><button type="button" data-add-section><span class="add-section-plus" aria-hidden="true">+</span>Nueva sección</button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="split">Texto + imagen (50/50)</option><option value="hero">Imagen completa + texto</option><option value="fullBleed">Fondo visual completo</option><option value="gallery">Galería de imágenes</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset">Ajustar</button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:100%;max-width:960px;aspect-ratio:960 / '+section.height+'"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status">Lienzo 960 px · '+esc(SECTION_DEFS.find(x=>x.id===state.activeSectionId)?.label||'Sección personalizada')+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"><div class="inspector-tabs"><strong>Inspector</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div><div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<button class="layer-item '+(state.selectedElementId===item.id?'is-selected':'')+'" data-layer="'+esc(item.id)+'">'+uiIcon(item.visible===false?'eye':'hide')+'<span>'+esc(item.name||item.type)+'</span><span>'+ (item.visible===false?'○':'◉')+'</span></button>').join('')+'</div><div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"></nav></div>';
+ applyCanvasZoom(state.zoom);const canvasScroll=$('canvasInner')?.parentElement;if(canvasScroll&&window.ResizeObserver){if(window.canvasFitObserver)window.canvasFitObserver.disconnect();window.canvasFitObserver=new ResizeObserver(()=>applyCanvasZoom(state.zoom));window.canvasFitObserver.observe(canvasScroll);}renderInspector();if(state.canvasMode==='public'){observePublicCanvasImages($('canvas-stage'));window.AlchemistPublicRenderer?.renderCanvas($('canvas-stage'),state.activeSectionId,section.height);}else{if(publicCanvasObserver)publicCanvasObserver.disconnect();bindCanvasInteractions($('canvas-stage'));}if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();observeThumbnailHydration();
 }
 function addElement(type){const section=activeSection(),isBackground=type==='background',elementType=isBackground?'shape':type;const item={id:'el-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type:elementType,name:isBackground?'Fondo':type==='text'?'Texto nuevo':type==='image'?'Imagen nueva':type==='video'?'Vídeo nuevo':type==='pdf'?'Documento PDF':'Forma nueva',isBackground,content:type==='text'?'Escribe aquí':'',src:'',backgroundImage:'',backgroundSize:isBackground?'contain':'cover',backgroundMode:isBackground?'color':undefined,x:isBackground?0:80,y:isBackground?0:80,width:isBackground?960:type==='text'?360:280,height:isBackground?section.height:type==='text'?90:180,rotation:0,zIndex:isBackground?0:Math.max(0,...section.elements.map(x=>x.zIndex||0))+1,opacity:1,visible:true,backgroundColor:isBackground?'#071329':type==='shape'?'#18345b':'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:28,fontWeight:'400'};const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);if(customIndex>=0&&type==='image'){item.binding='customSections.'+customIndex+'.image';item.bindingField='src';}if(customIndex>=0&&type==='video'){item.binding='customSections.'+customIndex+'.videoUrl';item.bindingField='src';}section.elements.push(item);state.selectedElementId=item.id;commitSnapshot();render();}
 async function api(action,payload={}){const response=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Error');return data;}
@@ -472,7 +479,7 @@ function addCanvasSelectionControls(stageEl,node,item){
 function bindCanvasInteractions(stageEl){
  if(!stageEl||stageEl.dataset.bound==='true')return;
  stageEl.dataset.bound='true';
- let drag=null;
+ let drag=null,pendingPointer=null,moveFrame=0;
  stageEl.querySelectorAll('[data-el-id]').forEach(node=>probeBackgroundAsset(node,node.dataset.backgroundAsset||''));
  const updateMediaState=(event,loaded)=>{
   const media=event.target;if(!media.matches?.('[data-canvas-asset]'))return;
@@ -495,57 +502,25 @@ function bindCanvasInteractions(stageEl){
    stageEl.querySelectorAll('.is-selected').forEach(el=>el.classList.remove('is-selected'));
    stageEl.querySelectorAll('.canvas-selection-controls').forEach(el=>el.remove());
    $('panel').querySelectorAll('[data-layer]').forEach(layer=>layer.classList.remove('is-selected'));
-   renderInspector();
-   return;
+   renderInspector();return;
   }
   const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
   state.selectedElementId=item.id;
   stageEl.querySelectorAll('[data-el-id]').forEach(el=>el.classList.toggle('is-selected',el===node));
   stageEl.querySelectorAll('.canvas-selection-controls').forEach(el=>el.remove());
   $('panel').querySelectorAll('[data-layer]').forEach(layer=>layer.classList.toggle('is-selected',layer.dataset.layer===item.id));
-  addCanvasSelectionControls(stageEl,node,item);
-  renderInspector();
+  addCanvasSelectionControls(stageEl,node,item);renderInspector();
  };
- stageEl.addEventListener('pointerdown',event=>{
-  if(event.button!==undefined&&event.button!==0)return;
-  const target=event.target;
-  const node=target.closest?.('[data-el-id]');
-  if(!node){
-   if(!target.closest?.('.canvas-selection-controls'))selectNode(null);
-   return;
-  }
-  const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
-  const handle=target.closest?.('[data-handle]');
-  if(state.selectedElementId!==item.id||!node.classList.contains('is-selected'))selectNode(node);
-  event.preventDefault();
-  event.stopPropagation();
-  if(item.locked===true)return;
-  const nodeRect=node.getBoundingClientRect();
-  const centerClientX=nodeRect.left+nodeRect.width/2,centerClientY=nodeRect.top+nodeRect.height/2;
-  const startAngle=Math.atan2(event.clientY-centerClientY,event.clientX-centerClientX);
-  drag={
-   mode:handle?.dataset.handle||'move',
-   id:item.id,
-   startX:event.clientX,
-   startY:event.clientY,
-   startAngle,
-   centerClientX,
-   centerClientY,
-   origin:{...item},
-   pointerId:event.pointerId,
-   changed:false
-  };
-  try{stageEl.setPointerCapture(event.pointerId);}catch(_){}
- });
- stageEl.addEventListener('pointermove',event=>{
-  if(!drag||event.pointerId!==drag.pointerId)return;
-  event.preventDefault();
+ const applyPointerMove=()=>{
+  moveFrame=0;
+  const point=pendingPointer;pendingPointer=null;
+  if(!drag||!point||point.pointerId!==drag.pointerId)return;
   const item=activeSection()?.elements.find(element=>element.id===drag.id);if(!item)return;
-  const screenDx=event.clientX-drag.startX,screenDy=event.clientY-drag.startY;
-  // Un toque breve selecciona; no modifica geometría ni historial.
+  const screenDx=point.clientX-drag.startX,screenDy=point.clientY-drag.startY;
   if(!drag.changed&&Math.hypot(screenDx,screenDy)<5)return;
   drag.changed=true;
-  const dx=screenDx/Math.max(.01,state.zoom),dy=screenDy/Math.max(.01,state.zoom);
+  const scale=Math.max(.01,Number(stageEl.dataset.renderScale)||state.zoom||1);
+  const dx=screenDx/scale,dy=screenDy/scale;
   if(drag.mode==='move'){item.x=Math.round(drag.origin.x+dx);item.y=Math.round(drag.origin.y+dy);}
   else if(drag.mode.startsWith('resize-')){
    const direction=drag.mode.slice(7),origin=drag.origin;let x=origin.x,y=origin.y,width=origin.width,height=origin.height;
@@ -555,35 +530,48 @@ function bindCanvasInteractions(stageEl){
    if(direction.includes('n')){height=Math.max(24,origin.height-dy);y=origin.y+(origin.height-height);}
    item.x=Math.round(x);item.y=Math.round(y);item.width=Math.round(width);item.height=Math.round(height);
   }else if(drag.mode==='rotate'){
-   const angle=Math.atan2(event.clientY-drag.centerClientY,event.clientX-drag.centerClientX);
+   const angle=Math.atan2(point.clientY-drag.centerClientY,point.clientX-drag.centerClientX);
    item.rotation=Math.round(drag.origin.rotation+(angle-drag.startAngle)*180/Math.PI);
   }
   syncElementDom(stageEl,item);
-  const selected=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');
-  if(selected){stageEl.querySelector('.canvas-selection-controls')?.remove();addCanvasSelectionControls(stageEl,selected,item);}
+ };
+ stageEl.addEventListener('pointerdown',event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  const target=event.target,node=target.closest?.('[data-el-id]');
+  if(!node){if(!target.closest?.('.canvas-selection-controls'))selectNode(null);return;}
+  const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
+  const handle=target.closest?.('[data-handle]');
+  if(state.selectedElementId!==item.id||!node.classList.contains('is-selected'))selectNode(node);
+  event.preventDefault();event.stopPropagation();
+  if(item.locked===true)return;
+  const rect=node.getBoundingClientRect();
+  drag={mode:handle?.dataset.handle||'move',id:item.id,startX:event.clientX,startY:event.clientY,
+   startAngle:Math.atan2(event.clientY-(rect.top+rect.height/2),event.clientX-(rect.left+rect.width/2)),
+   centerClientX:rect.left+rect.width/2,centerClientY:rect.top+rect.height/2,
+   origin:{...item},pointerId:event.pointerId,changed:false};
+  try{stageEl.setPointerCapture(event.pointerId);}catch(_){}
  });
- const finish=(event)=>{
+ stageEl.addEventListener('pointermove',event=>{
   if(!drag||event.pointerId!==drag.pointerId)return;
-  const active=drag;drag=null;
+  event.preventDefault();
+  pendingPointer={clientX:event.clientX,clientY:event.clientY,pointerId:event.pointerId};
+  if(!moveFrame)moveFrame=requestAnimationFrame(applyPointerMove);
+ });
+ const finish=event=>{
+  if(!drag||event.pointerId!==drag.pointerId)return;
+  if(moveFrame){cancelAnimationFrame(moveFrame);moveFrame=0;applyPointerMove();}
+  const active=drag;drag=null;pendingPointer=null;
   try{if(stageEl.hasPointerCapture(active.pointerId))stageEl.releasePointerCapture(active.pointerId);}catch(_){}
   const item=activeSection()?.elements.find(element=>element.id===active.id);
   if(event.type==='pointercancel'){
    if(item){Object.assign(item,active.origin);syncElementDom(stageEl,item);}
-  }else if(active.changed){
-   syncSectionsToContent();
-   mark();
-  }
-  if(item){
-   const selected=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');
-   if(selected){stageEl.querySelector('.canvas-selection-controls')?.remove();addCanvasSelectionControls(stageEl,selected,item);}
-  }
+  }else if(active.changed){syncSectionsToContent();mark();}
  };
  stageEl.addEventListener('pointerup',finish);
  stageEl.addEventListener('pointercancel',finish);
  stageEl.addEventListener('contextmenu',event=>{if(event.target.closest?.('[data-el-id],.canvas-selection-controls'))event.preventDefault();});
  stageEl.addEventListener('dragstart',event=>{if(event.target.closest?.('[data-el-id]'))event.preventDefault();});
 }
-
 function syncElementDom(stageEl,item){
  const node=stageEl?.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
  node.style.display=item.visible===false?'none':'flex';
