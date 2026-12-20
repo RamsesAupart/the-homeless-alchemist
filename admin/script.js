@@ -96,7 +96,7 @@ const SECTION_DEFS = [
 let C={}, token='', dirty=false, contentSha='', blobFiles=[];
 const undoStack=[], redoStack=[];
 let lastSnapshot=null, historyApplying=false, inspectorOpen=false, publicPreviewTimer=null;
-const state={activeSectionId:'home',selectedElementId:null,zoom:1,canvasMode:'public',siteSections:{}};
+const state={activeSectionId:'home',selectedElementId:null,zoom:1,canvasMode:'public',sectionModel:{schemaVersion:1,sections:{},views:{}}};
 window.AlchemistEditorState=state;
 window.AlchemistEditorData=()=>C;
 const $=id=>document.getElementById(id);
@@ -175,30 +175,85 @@ function defaultElements(id){
   return item;
  });
 }
+function canvasViewFromCanonical(sectionId,canonical,presetOverride){
+ const legacy=canonical?.legacy&&typeof canonical.legacy==='object'?canonical.legacy:{};
+ const view={...legacy,id:sectionId,height:Number(canonical?.height||legacy.height||540),elements:(canonical?.elements||[]).map(item=>AlchemistSectionModel.toCanvasElement(item))};
+ return normalizeSectionToCanvas(sectionId,view,presetOverride);
+}
+function storeCanonicalSection(sectionId,view,presetOverride){
+ const previous=state.sectionModel.sections[sectionId];
+ const legacy=previous?.legacy&&typeof previous.legacy==='object'?previous.legacy:{};
+ state.sectionModel.sections[sectionId]=AlchemistSectionModel.fromLegacySection(sectionId,{
+  ...legacy,id:sectionId,height:view.height,elements:view.elements
+ },{height:view.height,preset:presetOverride});
+ state.sectionModel.views[sectionId]=view;
+}
+function restoreSectionViewsFromModel(){
+ state.sectionModel=state.sectionModel&&typeof state.sectionModel==='object'?state.sectionModel:{schemaVersion:1,sections:{}};
+ state.sectionModel.views={};
+ Object.entries(state.sectionModel.sections||{}).forEach(([id,canonical])=>{
+  const custom=(C.customSections||[]).find((entry,index)=>'custom-'+String(entry.id||index)===id);
+  const preset=custom?.preset||custom?.template;
+  const view=canvasViewFromCanonical(id,canonical,preset);
+  view.elements=applyPresetFallback(id,view.elements,preset);
+  state.sectionModel.views[id]=view;
+ });
+}
 function buildSiteSections(){
  C.sectionEditors=C.sectionEditors&&typeof C.sectionEditors==='object'?C.sectionEditors:{};
- SECTION_DEFS.forEach(def=>{const raw=C.sectionEditors[def.id]||{};const normalized=normalizeSectionToCanvas(def.id,raw);if(!normalized.elements.length)normalized.elements=defaultElements(def.id);normalized.elements=applyPresetFallback(def.id,normalized.elements);if(!raw.height)normalized.height=def.height;state.siteSections[def.id]=normalized;});
- (Array.isArray(C.customSections)?C.customSections:[]).forEach((item,i)=>{const id='custom-'+String(item.id||i);const raw=C.sectionEditors[id]||item.editor||{};const section=normalizeSectionToCanvas(id,raw,item.preset||item.template);if(!section.elements.length)section.elements=[{id:id+'-title',type:'text',name:'Título',content:item.title||'',binding:'customSections.'+i+'.title',x:40,y:35,width:880,height:80,rotation:0,zIndex:1,opacity:1,visible:true,color:item.color||'#fff',backgroundColor:'transparent',fontFamily:'inherit',fontSize:30,fontWeight:'600'},{id:id+'-body',type:'text',name:'Texto',content:item.text||'',binding:'customSections.'+i+'.text',x:40,y:140,width:880,height:180,rotation:0,zIndex:2,opacity:1,visible:true,color:item.color||'#fff',backgroundColor:'transparent',fontFamily:'inherit',fontSize:18,fontWeight:'400'}];section.elements=applyPresetFallback(id,section.elements,item.preset||item.template);state.siteSections[id]=section;});
+ const imported=AlchemistSectionModel.fromContent(C);
+ state.sectionModel={schemaVersion:AlchemistSectionModel.version,sections:{},views:{}};
+ SECTION_DEFS.forEach(def=>{
+  const raw=C.sectionEditors[def.id]||{};
+  const canonical=imported.sections[def.id]||AlchemistSectionModel.fromLegacySection(def.id,raw,{height:def.height});
+  let view=canvasViewFromCanonical(def.id,canonical);
+  if(!view.elements.length)view.elements=defaultElements(def.id);
+  view.elements=applyPresetFallback(def.id,view.elements);
+  if(!raw.height)view.height=def.height;
+  state.sectionModel.sections[def.id]=AlchemistSectionModel.fromLegacySection(def.id,{
+   ...canonical.legacy,id:def.id,height:view.height,elements:view.elements
+  },{height:view.height});
+  state.sectionModel.views[def.id]=view;
+ });
+ (Array.isArray(C.customSections)?C.customSections:[]).forEach((item,i)=>{
+  const id='custom-'+String(item.id||i),preset=item.preset||item.template;
+  const raw=C.sectionEditors[id]||item.editor||item;
+  const canonical=imported.sections[id]||AlchemistSectionModel.fromLegacySection(id,raw,{preset});
+  const view=canvasViewFromCanonical(id,canonical,preset);
+  if(!view.elements.length)view.elements=[
+   {id:id+'-title',type:'text',name:'Título',content:item.title||'',binding:'customSections.'+i+'.title',x:40,y:35,width:880,height:80,rotation:0,zIndex:1,opacity:1,visible:true,color:item.color||'#fff',backgroundColor:'transparent',fontFamily:'inherit',fontSize:30,fontWeight:'600'},
+   {id:id+'-body',type:'text',name:'Texto',content:item.text||'',binding:'customSections.'+i+'.text',x:40,y:140,width:880,height:180,rotation:0,zIndex:2,opacity:1,visible:true,color:item.color||'#fff',backgroundColor:'transparent',fontFamily:'inherit',fontSize:18,fontWeight:'400'}
+  ];
+  view.elements=applyPresetFallback(id,view.elements,preset);
+  state.sectionModel.sections[id]=AlchemistSectionModel.fromLegacySection(id,{
+   ...canonical.legacy,id,height:view.height,elements:view.elements
+  },{height:view.height,preset});
+  state.sectionModel.views[id]=view;
+ });
 }
 function syncSectionsToContent(){
  C.sectionEditors=C.sectionEditors&&typeof C.sectionEditors==='object'?C.sectionEditors:{};
- Object.entries(state.siteSections).forEach(([id,section])=>{
+ Object.entries(state.sectionModel.views||{}).forEach(([id,section])=>{
   section.elements.forEach(item=>{
    if(item.binding)set(item.binding,item.bindingField==='src'?item.src:item.content);
    if(item.contentBinding)set(item.contentBinding,item.content);
   });
-  const old=C.sectionEditors[id]&&typeof C.sectionEditors[id]==='object'?C.sectionEditors[id]:{};
-  C.sectionEditors[id]={...old,id,height:section.height,elements:section.elements};
+  const canonical=AlchemistSectionModel.fromLegacySection(id,{
+   ...(state.sectionModel.sections[id]?.legacy||{}),
+   id,height:section.height,elements:section.elements
+  },{height:section.height});
+  state.sectionModel.sections[id]=canonical;
+  C.sectionEditors[id]=AlchemistSectionModel.toLegacySection(canonical);
  });
 }
-function snapshot(){syncSectionsToContent();return JSON.stringify({content:C,state:{activeSectionId:state.activeSectionId,selectedElementId:state.selectedElementId,zoom:state.zoom,siteSections:state.siteSections}});}
+function snapshot(){syncSectionsToContent();return JSON.stringify({content:C,state:{activeSectionId:state.activeSectionId,selectedElementId:state.selectedElementId,zoom:state.zoom,sectionModel:{schemaVersion:state.sectionModel.schemaVersion,sections:state.sectionModel.sections}}});}
 function commitSnapshot(){if(historyApplying)return;const current=snapshot();if(lastSnapshot!==null&&current!==lastSnapshot){undoStack.push(lastSnapshot);if(undoStack.length>100)undoStack.shift();redoStack.length=0;}lastSnapshot=current;dirty=true;syncHistoryButtons();$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();}
 function mark(){commitSnapshot();}
 function syncHistoryButtons(){if($('undo'))$('undo').disabled=!undoStack.length;if($('redo'))$('redo').disabled=!redoStack.length;}
-function applyHistory(from,to){if(!from.length)return;to.push(snapshot());const restored=JSON.parse(from.pop());C=restored.content;Object.assign(state,restored.state);historyApplying=true;lastSnapshot=snapshot();historyApplying=false;dirty=true;render();syncHistoryButtons();$('save')?.classList.add('dirty');}
+function applyHistory(from,to){if(!from.length)return;to.push(snapshot());const restored=JSON.parse(from.pop());C=restored.content;Object.assign(state,restored.state);restoreSectionViewsFromModel();historyApplying=true;lastSnapshot=snapshot();historyApplying=false;dirty=true;render();syncHistoryButtons();$('save')?.classList.add('dirty');}
 function toast(message){const el=$('toast');if(!el)return;el.textContent=message;el.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.hidden=true,3500);}
-function hydrateSectionFromThumbnail(sectionId){let section=state.siteSections[sectionId];if(!section){buildSiteSections();section=state.siteSections[sectionId];}if(!section)return;const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===sectionId);const custom=customIndex>=0?C.customSections[customIndex]:null;const preset=custom?.preset||custom?.template;section.elements=applyPresetFallback(sectionId,section.elements,preset);if(!Number.isFinite(Number(section.height))||Number(section.height)<=0)section.height=presetForSection(sectionId,preset).height||540;}
-function activeSection(){return state.siteSections[state.activeSectionId];}
+function hydrateSectionFromThumbnail(sectionId){let section=state.sectionModel.views[sectionId];if(!section){buildSiteSections();section=state.sectionModel.views[sectionId];}if(!section)return;const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===sectionId);const custom=customIndex>=0?C.customSections[customIndex]:null;const preset=custom?.preset||custom?.template;section.elements=applyPresetFallback(sectionId,section.elements,preset);if(!Number.isFinite(Number(section.height))||Number(section.height)<=0)section.height=presetForSection(sectionId,preset).height||540;storeCanonicalSection(sectionId,section,preset);}
+function activeSection(){return state.sectionModel.views[state.activeSectionId];}
 function selectedElement(){return activeSection()?.elements.find(item=>item.id===state.selectedElementId)||null;}
 function schedulePublicPreviewRefresh(){
  if(!window.AlchemistPublicRenderer)return;
@@ -530,7 +585,7 @@ function syncElementDom(stageEl,item){
 }
 function renderContact(){render();}
 async function enter(){$('app').hidden=true;try{const loaded=await api('load');if(!loaded?.content||!loaded.contentSha||!loaded.content.hero||!loaded.content.welcome||!loaded.content.menu)throw new Error('No se recibió contenido íntegro. El editor permanece bloqueado.');C=loaded.content;contentSha=loaded.contentSha;if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];buildSiteSections();lastSnapshot=snapshot();dirty=false;render();$('login').hidden=true;$('app').hidden=false;}catch(error){lock();toast('No se pudo cargar el contenido: '+error.message);}}
-function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};dirty=false;lastSnapshot=null;undoStack.length=0;redoStack.length=0;state.activeSectionId='home';state.selectedElementId=null;state.zoom=1;state.siteSections={};$('save')?.classList.remove('dirty');syncHistoryButtons();try{sessionStorage.removeItem('t');}catch(_){}}
+function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};dirty=false;lastSnapshot=null;undoStack.length=0;redoStack.length=0;state.activeSectionId='home';state.selectedElementId=null;state.zoom=1;state.sectionModel={schemaVersion:1,sections:{},views:{}};$('save')?.classList.remove('dirty');syncHistoryButtons();try{sessionStorage.removeItem('t');}catch(_){}}
 async function login(){const password=$('pw').value;if(!password)return;try{const response=await fetch('/api/admin?a=login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Contraseña incorrecta');token=data.token;try{sessionStorage.setItem('t',token);}catch(_){}$('pw').value='';await enter();}catch(error){lock();toast(error.message);}}
 $('go').onclick=login;$('pw').onkeydown=event=>{if(event.key==='Enter')login();};
 $('panel').addEventListener('click',event=>{
@@ -547,7 +602,7 @@ $('panel').addEventListener('input',event=>{
  const value=event.target.type==='checkbox'?event.target.checked:event.target.value;
  set(path,value);
  // Mantener en memoria los elementos que publican este mismo campo enlazado.
- Object.values(state.siteSections).forEach(section=>(section.elements||[]).forEach(item=>{
+ Object.values(state.sectionModel.views).forEach(section=>(section.elements||[]).forEach(item=>{
   let changed=false;
   if(item.binding===path){if(item.bindingField==='src')item.src=value;else item.content=value;changed=true;}
   if(item.contentBinding===path){item.content=value;changed=true;}
