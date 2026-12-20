@@ -523,42 +523,45 @@ function bindCanvasInteractions(stageEl){
   addCanvasSelectionControls(stageEl,node,item);renderInspector();
  };
  const applyPointerMove=()=>{
-  moveFrame=0;
-  const point=pendingPointer;pendingPointer=null;
+  moveFrame=0;const point=pendingPointer;pendingPointer=null;
   if(!drag||!point||point.pointerId!==drag.pointerId)return;
-  const item=activeSection()?.elements.find(element=>element.id===drag.id);if(!item)return;
-  const screenDx=point.clientX-drag.startX,screenDy=point.clientY-drag.startY;
-  if(!drag.changed&&Math.hypot(screenDx,screenDy)<5)return;
+  const section=activeSection(),item=section?.elements.find(element=>element.id===drag.id);if(!item)return;
+  const sx=point.clientX-drag.startX,sy=point.clientY-drag.startY;
+  if(!drag.changed&&Math.hypot(sx,sy)<5)return;
   drag.changed=true;
-  const scale=Math.max(.01,Number(stageEl.dataset.renderScale)||state.zoom||1);
-  const dx=screenDx/scale,dy=screenDy/scale;
-  if(drag.mode==='move'){item.x=Math.round(drag.origin.x+dx);item.y=Math.round(drag.origin.y+dy);}
-  else if(drag.mode.startsWith('resize-')){
-   const direction=drag.mode.slice(7),origin=drag.origin;let x=origin.x,y=origin.y,width=origin.width,height=origin.height;
-   if(direction.includes('e'))width=Math.max(40,origin.width+dx);
-   if(direction.includes('s'))height=Math.max(24,origin.height+dy);
-   if(direction.includes('w')){width=Math.max(40,origin.width-dx);x=origin.x+(origin.width-width);}
-   if(direction.includes('n')){height=Math.max(24,origin.height-dy);y=origin.y+(origin.height-height);}
-   item.x=Math.round(x);item.y=Math.round(y);item.width=Math.round(width);item.height=Math.round(height);
+  const scale=Math.max(.01,Number(stageEl.dataset.renderScale)||state.zoom||1),dx=sx/scale,dy=sy/scale;
+  const sectionHeight=Math.max(1,Number(section.height)||540),clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+  if(drag.mode==='move'){
+   const maxX=Number(item.width)>960?960:Math.max(0,960-Number(item.width||1));
+   const maxY=Number(item.height)>sectionHeight?sectionHeight:Math.max(0,sectionHeight-Number(item.height||1));
+   item.x=Math.round(clamp(drag.origin.x+dx,0,maxX));
+   item.y=Math.round(clamp(drag.origin.y+dy,0,maxY));
+  }else if(drag.mode.startsWith('resize-')){
+   const d=drag.mode.slice(7),o=drag.origin;let x=o.x,y=o.y,w=o.width,h=o.height;
+   if(d.includes('e')){x=clamp(o.x,0,960);const maxW=960-x;w=clamp(o.width+dx,Math.min(40,maxW),maxW);}
+   if(d.includes('s')){y=clamp(o.y,0,sectionHeight);const maxH=sectionHeight-y;h=clamp(o.height+dy,Math.min(24,maxH),maxH);}
+   if(d.includes('w')){const right=clamp(o.x+o.width,0,960);w=clamp(right-(o.x+dx),Math.min(40,right),right);x=right-w;}
+   if(d.includes('n')){const bottom=clamp(o.y+o.height,0,sectionHeight);h=clamp(bottom-(o.y+dy),Math.min(24,bottom),bottom);y=bottom-h;}
+   item.x=Math.round(x);item.y=Math.round(y);item.width=Math.round(w);item.height=Math.round(h);
   }else if(drag.mode==='rotate'){
    const angle=Math.atan2(point.clientY-drag.centerClientY,point.clientX-drag.centerClientX);
    item.rotation=Math.round(drag.origin.rotation+(angle-drag.startAngle)*180/Math.PI);
   }
-  syncElementDom(stageEl,item);
+  syncElementGeometry(stageEl,item);
  };
  stageEl.addEventListener('pointerdown',event=>{
   if(event.button!==undefined&&event.button!==0)return;
   const target=event.target,node=target.closest?.('[data-el-id]');
   if(!node){if(!target.closest?.('.canvas-selection-controls'))selectNode(null);return;}
   const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
-  const handle=target.closest?.('[data-handle]');
+  const handle=target.closest?.('[data-handle]'),mode=handle?.dataset.handle||'move';
+  const rect=mode==='rotate'?node.getBoundingClientRect():null;
   if(state.selectedElementId!==item.id||!node.classList.contains('is-selected'))selectNode(node);
   event.preventDefault();event.stopPropagation();
   if(item.locked===true)return;
-  const rect=node.getBoundingClientRect();
-  drag={mode:handle?.dataset.handle||'move',id:item.id,startX:event.clientX,startY:event.clientY,
-   startAngle:Math.atan2(event.clientY-(rect.top+rect.height/2),event.clientX-(rect.left+rect.width/2)),
-   centerClientX:rect.left+rect.width/2,centerClientY:rect.top+rect.height/2,
+  drag={mode,id:item.id,startX:event.clientX,startY:event.clientY,
+   startAngle:rect?Math.atan2(event.clientY-(rect.top+rect.height/2),event.clientX-(rect.left+rect.width/2)):0,
+   centerClientX:rect?rect.left+rect.width/2:0,centerClientY:rect?rect.top+rect.height/2:0,
    origin:{...item},pointerId:event.pointerId,changed:false};
   try{stageEl.setPointerCapture(event.pointerId);}catch(_){}
  });
