@@ -96,7 +96,7 @@ const SECTION_DEFS = [
 let C={}, token='', dirty=false, contentSha='', blobFiles=[];
 const undoStack=[], redoStack=[];
 let lastSnapshot=null, historyApplying=false, inspectorOpen=false, publicPreviewTimer=null;
-const state={activeSectionId:'home',selectedElementId:null,zoom:1,canvasMode:'public',sectionModel:{schemaVersion:1,sections:{},views:{}}};
+const state={activeSectionId:'home',selectedElementId:null,zoom:1,canvasMode:'edit',sectionModel:{schemaVersion:1,sections:{},views:{}}};
 window.AlchemistEditorState=state;
 window.AlchemistEditorData=()=>C;
 const $=id=>document.getElementById(id);
@@ -469,6 +469,8 @@ function addCanvasSelectionControls(stageEl,node,item){
  if(item.locked!==true)node.appendChild(controls);
 }
 function bindCanvasInteractions(stageEl){
+ if(!stageEl||stageEl.dataset.bound==='true')return;
+ stageEl.dataset.bound='true';
  let drag=null;
  stageEl.querySelectorAll('[data-el-id]').forEach(node=>probeBackgroundAsset(node,node.dataset.backgroundAsset||''));
  const updateMediaState=(event,loaded)=>{
@@ -482,14 +484,20 @@ function bindCanvasInteractions(stageEl){
  stageEl.addEventListener('loadedmetadata',event=>updateMediaState(event,true),true);
  stageEl.addEventListener('canplay',event=>updateMediaState(event,true),true);
  stageEl.addEventListener('error',event=>updateMediaState(event,false),true);
- // Los recursos en caché pueden terminar antes de registrar los listeners delegados.
  stageEl.querySelectorAll('[data-canvas-asset]').forEach(media=>{
   if(media.tagName==='IMG'&&media.complete)updateMediaState({target:media},media.naturalWidth>0);
   else if(media.tagName==='VIDEO'&&media.readyState>0)updateMediaState({target:media},true);
  });
  const selectNode=(node)=>{
-  if(!node){state.selectedElementId=null;stageEl.querySelectorAll('.is-selected').forEach(el=>el.classList.remove('is-selected'));stageEl.querySelectorAll('.canvas-selection-controls').forEach(el=>el.remove());renderInspector();return;}
-  const item=activeSection().elements.find(element=>element.id===node.dataset.elId);if(!item)return;
+  if(!node){
+   state.selectedElementId=null;
+   stageEl.querySelectorAll('.is-selected').forEach(el=>el.classList.remove('is-selected'));
+   stageEl.querySelectorAll('.canvas-selection-controls').forEach(el=>el.remove());
+   $('panel').querySelectorAll('[data-layer]').forEach(layer=>layer.classList.remove('is-selected'));
+   renderInspector();
+   return;
+  }
+  const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
   state.selectedElementId=item.id;
   stageEl.querySelectorAll('[data-el-id]').forEach(el=>el.classList.toggle('is-selected',el===node));
   stageEl.querySelectorAll('.canvas-selection-controls').forEach(el=>el.remove());
@@ -499,25 +507,44 @@ function bindCanvasInteractions(stageEl){
  };
  stageEl.addEventListener('pointerdown',event=>{
   if(event.button!==undefined&&event.button!==0)return;
-  const node=event.target.closest('[data-el-id]');
-  const handle=event.target.closest('[data-handle]');
-  if(!node){if(!event.target.closest('.canvas-selection-controls'))selectNode(null);return;}
-  const item=activeSection().elements.find(element=>element.id===node.dataset.elId);if(!item)return;
-  if(state.selectedElementId!==item.id||!node.classList.contains('is-selected')){selectNode(node);if(!handle)return;}
-  if(!handle||item.locked===true)return;
-  event.preventDefault();event.stopPropagation();
+  const target=event.target;
+  const node=target.closest?.('[data-el-id]');
+  if(!node){
+   if(!target.closest?.('.canvas-selection-controls'))selectNode(null);
+   return;
+  }
+  const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
+  const handle=target.closest?.('[data-handle]');
+  if(state.selectedElementId!==item.id||!node.classList.contains('is-selected'))selectNode(node);
+  event.preventDefault();
+  event.stopPropagation();
+  if(item.locked===true)return;
   const nodeRect=node.getBoundingClientRect();
   const centerClientX=nodeRect.left+nodeRect.width/2,centerClientY=nodeRect.top+nodeRect.height/2;
   const startAngle=Math.atan2(event.clientY-centerClientY,event.clientX-centerClientX);
-  drag={mode:handle.dataset.handle,id:item.id,startX:event.clientX,startY:event.clientY,startAngle,centerClientX,centerClientY,origin:{...item},pointerId:event.pointerId,changed:false};
+  drag={
+   mode:handle?.dataset.handle||'move',
+   id:item.id,
+   startX:event.clientX,
+   startY:event.clientY,
+   startAngle,
+   centerClientX,
+   centerClientY,
+   origin:{...item},
+   pointerId:event.pointerId,
+   changed:false
+  };
   try{stageEl.setPointerCapture(event.pointerId);}catch(_){}
  });
  stageEl.addEventListener('pointermove',event=>{
   if(!drag||event.pointerId!==drag.pointerId)return;
   event.preventDefault();
-  const item=activeSection().elements.find(element=>element.id===drag.id);if(!item)return;
-  const dx=(event.clientX-drag.startX)/Math.max(.01,state.zoom),dy=(event.clientY-drag.startY)/Math.max(.01,state.zoom);
-  if(Math.abs(dx)>.5||Math.abs(dy)>.5)drag.changed=true;
+  const item=activeSection()?.elements.find(element=>element.id===drag.id);if(!item)return;
+  const screenDx=event.clientX-drag.startX,screenDy=event.clientY-drag.startY;
+  // Un toque breve selecciona; no modifica geometría ni historial.
+  if(!drag.changed&&Math.hypot(screenDx,screenDy)<5)return;
+  drag.changed=true;
+  const dx=screenDx/Math.max(.01,state.zoom),dy=screenDy/Math.max(.01,state.zoom);
   if(drag.mode==='move'){item.x=Math.round(drag.origin.x+dx);item.y=Math.round(drag.origin.y+dy);}
   else if(drag.mode.startsWith('resize-')){
    const direction=drag.mode.slice(7),origin=drag.origin;let x=origin.x,y=origin.y,width=origin.width,height=origin.height;
@@ -538,13 +565,24 @@ function bindCanvasInteractions(stageEl){
   if(!drag||event.pointerId!==drag.pointerId)return;
   const active=drag;drag=null;
   try{if(stageEl.hasPointerCapture(active.pointerId))stageEl.releasePointerCapture(active.pointerId);}catch(_){}
-  if(active.changed){syncSectionsToContent();mark();}
-  renderInspector();
+  const item=activeSection()?.elements.find(element=>element.id===active.id);
+  if(event.type==='pointercancel'){
+   if(item){Object.assign(item,active.origin);syncElementDom(stageEl,item);}
+  }else if(active.changed){
+   syncSectionsToContent();
+   mark();
+  }
+  if(item){
+   const selected=stageEl.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');
+   if(selected){stageEl.querySelector('.canvas-selection-controls')?.remove();addCanvasSelectionControls(stageEl,selected,item);}
+  }
  };
- stageEl.addEventListener('pointerup',finish);stageEl.addEventListener('pointercancel',finish);
- stageEl.addEventListener('contextmenu',event=>{if(event.target.closest('[data-el-id],.canvas-selection-controls'))event.preventDefault();});
- stageEl.addEventListener('dragstart',event=>{if(event.target.closest('[data-el-id]'))event.preventDefault();});
+ stageEl.addEventListener('pointerup',finish);
+ stageEl.addEventListener('pointercancel',finish);
+ stageEl.addEventListener('contextmenu',event=>{if(event.target.closest?.('[data-el-id],.canvas-selection-controls'))event.preventDefault();});
+ stageEl.addEventListener('dragstart',event=>{if(event.target.closest?.('[data-el-id]'))event.preventDefault();});
 }
+
 function syncElementDom(stageEl,item){
  const node=stageEl?.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
  node.style.display=item.visible===false?'none':'flex';
