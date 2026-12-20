@@ -464,7 +464,7 @@ function probeBackgroundAsset(node,bg){
 
 function addCanvasSelectionControls(stageEl,node,item){
  const controls=document.createElement('div');controls.className='canvas-selection-controls';controls.setAttribute('aria-label','Controles de selección');
- const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.setAttribute('aria-label','Mover elemento');move.title='Arrastrar para mover';move.textContent='✥';controls.appendChild(move);
+ const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.setAttribute('aria-label','Mover elemento');move.title='Arrastrar para mover';move.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>';controls.appendChild(move);
  ['nw','n','ne','e','se','s','sw','w'].forEach(direction=>{const handle=document.createElement('button');handle.type='button';handle.className='canvas-handle handle-'+direction;handle.dataset.handle='resize-'+direction;handle.setAttribute('aria-label','Redimensionar '+direction);controls.appendChild(handle);});
  if(item.locked!==true)node.appendChild(controls);
 }
