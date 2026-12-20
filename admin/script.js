@@ -402,7 +402,7 @@ function fitThumbnailScales(rail){
 function observeThumbnailHydration(){
  const rail=$('canvas-thumbnails');if(!rail)return;
  if(thumbnailAssetObserver)thumbnailAssetObserver.disconnect();if(thumbnailScaleObserver)thumbnailScaleObserver.disconnect();
- thumbnailAssetObserver=new MutationObserver(()=>{hydrateThumbnailAssets(rail);fitThumbnailScales(rail);});
+ thumbnailAssetObserver=new MutationObserver(()=>hydrateThumbnailAssets(rail));
  thumbnailAssetObserver.observe(rail,{childList:true,subtree:true});
  if(window.ResizeObserver){thumbnailScaleObserver=new ResizeObserver(()=>fitThumbnailScales(rail));thumbnailScaleObserver.observe(rail);rail.querySelectorAll('.canvas-thumbnail-viewport').forEach(viewport=>thumbnailScaleObserver.observe(viewport));}
  hydrateThumbnailAssets(rail);
