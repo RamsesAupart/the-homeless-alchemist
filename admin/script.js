@@ -121,7 +121,7 @@ function applyViewMode(isMobile,persist=true){
  const app=$('app'),button=$('viewToggle');
  if(!app)return;
  app.classList.toggle('is-mobile-view',isMobile);
- if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.setAttribute('aria-pressed',String(isMobile));}
+ if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.removeAttribute('aria-pressed');button.setAttribute('aria-label',isMobile?'Vista escritorio':'Vista móvil');}
  requestAnimationFrame(()=>applyCanvasZoom(state.zoom));
  if(persist){try{localStorage.setItem('unmask_mob_view',isMobile?'1':'0');}catch(_){}}
 }
@@ -395,7 +395,9 @@ function fitThumbnailScales(rail){
  rail.querySelectorAll('.canvas-thumbnail-viewport').forEach(viewport=>{
   const node=viewport.querySelector('.thumbnail-scale');if(!node)return;
   const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;
-  const logicalHeight=Number(node.dataset.logicalHeight||node.firstElementChild?.dataset.logicalHeight||String(node.firstElementChild?.style.height||'').replace('px','')||620);
+  const rawHeight=node.dataset.logicalHeight||node.firstElementChild?.dataset.logicalHeight||String(node.firstElementChild?.style.height||'').replace('px','');
+  const parsedHeight=Number(rawHeight);
+  const logicalHeight=Number.isFinite(parsedHeight)&&parsedHeight>0?parsedHeight:620;
   node.style.transform='scale('+Math.min(w/960,h/Math.max(1,logicalHeight)).toFixed(4)+')';
  });
 }
@@ -405,6 +407,8 @@ function observeThumbnailHydration(){
  thumbnailAssetObserver=new MutationObserver(()=>hydrateThumbnailAssets(rail));
  thumbnailAssetObserver.observe(rail,{childList:true,subtree:true});
  if(window.ResizeObserver){thumbnailScaleObserver=new ResizeObserver(()=>fitThumbnailScales(rail));thumbnailScaleObserver.observe(rail);rail.querySelectorAll('.canvas-thumbnail-viewport').forEach(viewport=>thumbnailScaleObserver.observe(viewport));}
+ if(!rail.dataset.logicalHeightListenerBound){rail.addEventListener('alchemist:thumbnail-height-change',()=>fitThumbnailScales(rail));rail.dataset.logicalHeightListenerBound='true';}
+ document.fonts?.ready.then(()=>fitThumbnailScales(rail));
  hydrateThumbnailAssets(rail);
 }
 function hydratePublicCanvasImages(stage){

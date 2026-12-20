@@ -52,7 +52,15 @@
   Array.from(doc.head.querySelectorAll('link[rel="stylesheet"],style')).forEach(source=>{
    const node=source.cloneNode(true);if(node.tagName==='LINK'&&node.getAttribute('href'))node.href=new URL(node.getAttribute('href'),location.origin+'/').href;root.append(node);
   });
-  const reset=document.createElement('style');reset.textContent=':host{display:block;color-scheme:normal}*{box-sizing:border-box}img,video{max-width:100%}';root.append(reset);
+  const publicBody=doc.defaultView?.getComputedStyle(doc.body);
+  if(publicBody){
+   const host=root.host;
+   ['font-family','font-size','font-weight','line-height'].forEach(property=>{
+    const value=publicBody.getPropertyValue(property);if(value)host.style.setProperty(property,value);
+   });
+   const sans=publicBody.getPropertyValue('--sans');if(sans)host.style.setProperty('--sans',sans);
+  }
+  const reset=document.createElement('style');reset.textContent=':host{display:block;color-scheme:normal;font-family:var(--sans)}*{box-sizing:border-box}img,video{max-width:100%}';root.append(reset);
  }
  function renderThumbnails(){
   const rail=document.getElementById('canvas-thumbnails');if(!rail)return;
@@ -67,7 +75,7 @@
     const scale=document.createElement('span');scale.className='thumbnail-scale';scale.style.cssText='display:block;position:absolute;left:0;top:0;width:960px;height:'+sectionHeight(entry.id)+'px;transform:scale(.145);transform-origin:top left';
     const source=findSection(doc,entry.id,entry.index);
     if(source){
-     const host=document.createElement('span');host.style.cssText='display:block;width:960px;min-height:400px';
+     const host=document.createElement('span');host.style.cssText='display:block;width:960px;height:auto;min-height:0';
      const root=host.attachShadow({mode:'open'});copyPublicStyles(root,doc);
      const clone=source.cloneNode(true);
      normalizeMediaReferences(clone);
@@ -75,8 +83,27 @@
      clone.querySelectorAll('a[href]').forEach(link=>{const value=link.getAttribute('href');if(value&&!value.startsWith('#')&&!/^(https?:|mailto:|tel:)/i.test(value)&&!value.startsWith('//'))link.setAttribute('href',new URL(value,location.origin+'/').href);});
      clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
      root.append(clone);scale.append(host);
+     const measure=()=>{
+      if(!clone.isConnected||!host.isConnected||!rail.isConnected)return;
+      const bounds=clone.getBoundingClientRect();
+      const height=Math.ceil(Math.max(bounds.height,clone.scrollHeight,clone.offsetHeight));
+      if(!Number.isFinite(height)||height<=0)return;
+      if(Number(scale.dataset.logicalHeight)===height)return;
+      scale.dataset.logicalHeight=String(height);host.dataset.logicalHeight=String(height);
+      scale.style.height=height+'px';host.style.height=height+'px';
+      rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-height-change'));
+     };
+     const scheduleMeasure=()=>requestAnimationFrame(()=>requestAnimationFrame(measure));
+     if(window.ResizeObserver){const observer=new ResizeObserver(scheduleMeasure);observer.observe(clone);host._thumbnailMeasureObserver=observer;}
+     clone.querySelectorAll('img').forEach(image=>{
+      if(image.complete){if(typeof image.decode==='function')image.decode().then(scheduleMeasure).catch(scheduleMeasure);else scheduleMeasure();}
+      else{image.addEventListener('load',scheduleMeasure,{once:true});image.addEventListener('error',scheduleMeasure,{once:true});}
+     });
+     Promise.all([doc.fonts?.ready,document.fonts?.ready].filter(Boolean)).then(scheduleMeasure);
+     scheduleMeasure();
     }else{
      const missing=document.createElement('span');missing.textContent='Esta sección aún no aparece en el sitio público';missing.style.cssText='display:block;width:960px;height:420px;padding:40px;background:#111b30;color:#dce7f7;font:36px Arial';scale.append(missing);
+     scale.dataset.logicalHeight='420';
     }
     viewport.append(scale);const label=document.createElement('span');label.className='canvas-thumbnail-label';label.textContent=entry.label;button.append(viewport,label);rail.append(button);
    });
