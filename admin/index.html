@@ -521,6 +521,19 @@ body{height:100dvh;overflow:hidden}
  .background-palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
  .background-mode-tabs button{font-size:.68rem}
 }
+
+/* Interacción táctil tipo Canva: selección pasiva y controles explícitos */
+.canvas-element{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.canvas-element.is-selected{border:2px solid #a78bfa!important;outline:1px solid rgba(167,139,250,.55);box-shadow:0 0 0 3px rgba(167,139,250,.22),0 0 18px rgba(124,91,230,.25)}
+.canvas-selection-controls{position:absolute;inset:0;z-index:20;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.canvas-selection-controls button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0;border:2px solid #fff;background:#8b5cf6;color:#fff;box-shadow:0 1px 5px #0009;cursor:grab}
+.canvas-selection-controls .canvas-handle{width:16px;height:16px;border-radius:50%}
+.canvas-selection-controls .handle-nw{left:-9px;top:-9px;right:auto;bottom:auto}.canvas-selection-controls .handle-n{left:calc(50% - 8px);top:-9px;right:auto;bottom:auto}.canvas-selection-controls .handle-ne{right:-9px;top:-9px;bottom:auto}.canvas-selection-controls .handle-e{right:-9px;top:calc(50% - 8px);bottom:auto}.canvas-selection-controls .handle-se{right:-9px;bottom:-9px}.canvas-selection-controls .handle-s{left:calc(50% - 8px);bottom:-9px;right:auto}.canvas-selection-controls .handle-sw{left:-9px;bottom:-9px;right:auto}.canvas-selection-controls .handle-w{left:-9px;top:calc(50% - 8px);right:auto;bottom:auto}
+.canvas-selection-controls .canvas-move-handle{left:50%;top:calc(100% + 9px);transform:translateX(-50%);width:38px;height:34px;border-radius:10px;font-size:22px;line-height:1;cursor:grab;background:#7c3aed;border:2px solid #fff}
+.canvas-selection-controls button:active{cursor:grabbing}
+.canvas-stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.canvas-element img,.canvas-element iframe,.canvas-element video{pointer-events:none}
+@media(max-width:900px){.canvas-selection-controls .canvas-handle{width:22px;height:22px}.canvas-selection-controls .handle-nw{left:-12px;top:-12px}.canvas-selection-controls .handle-n{top:-12px}.canvas-selection-controls .handle-ne{right:-12px;top:-12px}.canvas-selection-controls .handle-e{right:-12px}.canvas-selection-controls .handle-se{right:-12px;bottom:-12px}.canvas-selection-controls .handle-s{bottom:-12px}.canvas-selection-controls .handle-sw{left:-12px;bottom:-12px}.canvas-selection-controls .handle-w{left:-12px}.canvas-selection-controls .canvas-move-handle{width:46px;height:42px;top:calc(100% + 12px);font-size:26px}}
 </style>
 </head>
 <body>
