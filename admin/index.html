@@ -472,7 +472,7 @@ body{height:100dvh;overflow:hidden}
 
 @media(max-width:560px){
  #app>header .in{flex-wrap:nowrap;gap:.4rem}
- #app>header .view-toggle-btn{padding:.48rem .55rem;font-size:.7rem}
+ 
  #app>header .public-site-link span{display:none}
  
 }
@@ -551,7 +551,7 @@ body{height:100dvh;overflow:hidden}
 }
 #app>header .brand-lockup .hearts-emblem{width:36px;height:36px;max-height:38px;flex:none}
 #app>header .brand-lockup small{display:none}
-#app>header #viewToggle{order:2;flex:0 0 auto;white-space:nowrap}
+#app>header .view-mode-controls{order:2;flex:0 0 auto}
 #app>header .sp{order:3;flex:1 0 10px;min-width:10px}
 #app>header .public-site-link{order:4;flex:0 0 auto;margin-left:0}
 #app>header #undo{order:5}#app>header #redo{order:6}#app>header #out{order:7}#app>header #save{order:8}
@@ -747,6 +747,65 @@ body{height:100dvh;overflow:hidden}
 .canvas-selection-controls .canvas-rotate svg{width:18px;height:18px}
 .canvas-selection-controls .canvas-move-handle{left:50%;top:calc(100% + 29px * var(--handle-inv-scale,1));right:auto;bottom:auto;width:38px;height:34px;transform:translate(-50%,-50%) scale(var(--handle-inv-scale,1));transform-origin:center center}
 
+
+/* Alchemy Dashboard: marca, modos de vista y herramientas compactas */
+#app>header .brand-lockup{gap:.55rem;min-width:0}
+#app>header .brand-title{display:block;color:#f2c45b;font-family:Georgia,"Times New Roman",serif;font-size:clamp(.9rem,1.7vw,1.25rem);font-weight:700;letter-spacing:.015em;line-height:1.05;white-space:nowrap}
+.view-mode-controls{order:2;display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.view-mode-btn{display:grid;place-items:center;width:38px;height:38px;min-width:38px;padding:6px;border-radius:9px;color:#dce7f7}
+.view-mode-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.view-mode-btn[aria-pressed="true"]{border-color:var(--gold);background:rgba(237,189,76,.16);color:#ffda80;box-shadow:inset 0 0 0 1px rgba(237,189,76,.22),0 0 12px rgba(237,189,76,.12)}
+.view-mode-btn:focus-visible,.canvas-tools button:focus-visible,.canvas-toolbar button:focus-visible{outline:2px solid #f2c45b;outline-offset:2px}
+#app>header .sp{order:3;flex:1 1 10px;min-width:8px}
+#app>header .public-site-link{order:4}
+#app>header #undo{order:5}#app>header #redo{order:6}#app>header #out{order:7}#app>header #save{order:8}
+.canvas-editor-grid{--tools-w:84px}
+.canvas-tools{width:auto;align-items:stretch;gap:6px;padding:8px;scrollbar-width:thin;scroll-behavior:smooth}
+.canvas-tools>strong{display:block;flex:none;white-space:nowrap;overflow:visible;text-align:center;font-size:.66rem;letter-spacing:.045em;line-height:1.25}
+.canvas-tools button{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:52px;padding:6px 3px;white-space:nowrap;overflow:hidden;text-align:center;line-height:1.05;overflow-wrap:normal;transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.canvas-tools button .ui-icon,.canvas-tools button .add-section-plus{display:block;flex:none;width:19px;height:19px;margin:0}
+.canvas-tools button .tool-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.64rem;font-weight:650;line-height:1.1}
+.canvas-tools button:hover{background:rgba(38,68,112,.95);box-shadow:0 0 0 1px rgba(237,189,76,.12)}
+.canvas-tools button[aria-pressed="true"]{border-color:var(--gold);color:#ffda80;background:rgba(237,189,76,.14)}
+.canvas-tools button:active{transform:translateY(1px)}
+.canvas-toolbar{justify-content:flex-start;flex-wrap:wrap;max-width:100%;gap:7px}
+.canvas-toolbar button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;white-space:nowrap}
+.canvas-template-control{min-width:0}
+.thumbs-toggle-bottom.toolbar-thumbs-toggle{position:static;inset:auto;z-index:auto;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:auto;max-width:none;min-width:40px;min-height:34px;margin:0;padding:6px 9px;border:1px solid rgba(124,160,215,.4);border-radius:8px;background:#162e52;color:#edf3ff;font:inherit;font-size:.7rem;font-weight:650;line-height:1.1;white-space:nowrap;box-shadow:none;overflow:visible}
+.thumbs-toggle-bottom.toolbar-thumbs-toggle:hover{border-color:var(--gold);color:#ffda80}
+.thumbs-toggle-bottom.toolbar-thumbs-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.thumbs-toggle-bottom.toolbar-thumbs-toggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.canvas-selection-controls[data-compact-handles="true"] .canvas-handle{width:12px;height:12px;transform:translate(-50%,-50%) scale(.8)}
+.canvas-selection-controls[data-compact-handles="true"] .canvas-handle::after{inset:-3px}
+@media(max-width:900px){
+ .canvas-editor-grid{--tools-w:64px}
+ .canvas-tools{gap:4px;padding:5px}
+ .canvas-tools>strong{font-size:.61rem;letter-spacing:.025em}
+ .canvas-tools button{min-height:46px;padding:5px 2px;gap:3px}
+ .canvas-tools button .tool-label{font-size:.6rem}
+ #app>header .brand-title{font-size:.88rem}
+ .view-mode-btn{width:34px;height:34px;min-width:34px;padding:5px}
+ .canvas-toolbar{gap:5px;padding:6px}
+ .canvas-template-control{flex:1 1 150px;justify-content:center}
+}
+@media(max-width:560px){
+ .canvas-editor-grid{--tools-w:62px}
+ .canvas-tools{gap:3px;padding:4px}
+ .canvas-tools>strong{font-size:.57rem;letter-spacing:0}
+ .canvas-tools button{min-height:43px;padding:4px 1px}
+ .canvas-tools button .ui-icon,.canvas-tools button .add-section-plus{width:17px;height:17px}
+ .canvas-tools button .tool-label{font-size:.57rem}
+ #app>header .brand-title{font-size:.78rem;letter-spacing:0}
+ #app>header .brand-lockup{gap:.3rem}
+ #app>header .brand-lockup .hearts-emblem{width:30px;height:30px}
+ .view-mode-controls{gap:3px}
+ .view-mode-btn{width:30px;height:32px;min-width:30px;padding:4px}
+ .view-mode-btn svg{width:17px;height:17px}
+ .canvas-toolbar{justify-content:flex-start;gap:4px}
+ .canvas-toolbar button{min-width:30px;padding:5px 6px}
+ .canvas-template-control{flex:1 1 100%;justify-content:flex-start}
+ .thumbs-toggle-bottom.toolbar-thumbs-toggle{min-height:32px;padding:5px 7px;font-size:.65rem}
+}
 </style>
 </head>
 <body>
@@ -762,8 +821,8 @@ body{height:100dvh;overflow:hidden}
 
 <div id="app" hidden>
   <header><div class="in">
-    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><small>Panel del Alquimista</small></div>
-    <button class="btn ghost view-toggle-btn" id="viewToggle" type="button" aria-pressed="false">Vista móvil</button>
+    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><strong class="brand-title">Alchemy Dashboard</strong></div>
+    <div class="view-mode-controls" role="group" aria-label="Modo de vista"><button class="btn ghost view-mode-btn" id="viewMobile" type="button" title="Vista móvil" aria-label="Vista móvil" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg></button><button class="btn ghost view-mode-btn" id="viewDesktop" type="button" title="Vista escritorio" aria-label="Vista escritorio" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="14" rx="1.8"/><path d="M8 21h8m-4-4v4"/></svg></button></div>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg></button><button class="btn ghost" id="out" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
   </div></header>
