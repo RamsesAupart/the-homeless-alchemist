@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -739,6 +739,20 @@ body{height:100dvh;overflow:hidden}
 #app.is-mobile-view .canvas-tools [data-thumbs-toggle]{min-height:42px}
 }
 
+
+/* Correcciones de paneles, control inferior y etiquetas */
+.canvas-editor-grid{position:relative}
+.canvas-inspector[hidden],#canvas-thumbnails[hidden]{display:none!important}
+.thumbs-toggle-bottom{position:absolute;right:14px;bottom:12px;z-index:30;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:min(220px,42%);padding:8px 11px;border:1px solid rgba(237,189,76,.72);border-radius:10px;background:rgba(5,15,34,.97);color:#ffda80;font:inherit;font-size:.76rem;font-weight:650;line-height:1.2;box-shadow:0 5px 16px #0007;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.thumbs-toggle-bottom:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.canvas-thumbnails{padding-bottom:62px}
+.canvas-tools strong,.canvas-tools button{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-overflow:clip}
+.canvas-tools button{line-height:1.15}
+.layer-item span:nth-child(2){flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.canvas-inspector,.canvas-tools{min-width:0;overflow-x:hidden;overflow-y:auto}
+@media(max-width:900px){.thumbs-toggle-bottom{right:12px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:116px;min-width:44px;min-height:44px;font-size:.66rem}.canvas-thumbnails{padding-bottom:58px}.canvas-tools button{overflow-wrap:anywhere;white-space:normal}}
+@media(max-width:560px){.thumbs-toggle-bottom{right:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:104px;min-height:44px;padding:7px;font-size:.62rem}.canvas-thumbnails{padding-bottom:58px}}
+
 </style>
 </head>
 <body>
@@ -747,7 +761,7 @@ body{height:100dvh;overflow:hidden}
 
 <section id="login">
   <div class="hearts-emblem hearts-emblem-login" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div>
-  <img class="unmask-wordmark login-unmask-wordmark" src="/logo-unmask.png" alt="UNMASK — The real you"><div class="login-subbrand">Panel del Alquimista</div>
+  <div class="login-subbrand">Panel del Alquimista</div>
   <p>Entra con tu contraseña para editar tu página.</p>
   <div class="box"><div class="password-wrap"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="password-toggle" id="togglePw" type="button" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button class="btn login-submit" id="go" style="background:#d4a900!important;background-image:none!important;background-color:#d4a900!important;color:#171b25!important;border:1px solid #e6c12b!important;box-shadow:0 4px 12px rgba(0,0,0,.24)!important">Entrar</button></div>
 </section>
