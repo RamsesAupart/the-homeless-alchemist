@@ -122,7 +122,8 @@ function applyViewMode(isMobile,persist=true){
  if(!app)return;
  app.classList.toggle('is-mobile-view',isMobile);
  if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.removeAttribute('aria-pressed');button.setAttribute('aria-label',isMobile?'Cambiar a vista escritorio':'Cambiar a vista móvil');}
- requestAnimationFrame(()=>applyCanvasZoom(state.zoom));
+ syncEditorPanelState();
+ requestAnimationFrame(()=>{applyCanvasZoom(state.zoom);if(!state.thumbsCollapsed)fitThumbnailScales($('canvas-thumbnails'));});
  if(persist){try{localStorage.setItem('unmask_mob_view',isMobile?'1':'0');}catch(_){}}
 }
 function initViewAndZoom(){
@@ -135,7 +136,10 @@ function initViewAndZoom(){
  window.addEventListener('resize',()=>{
   let preference=null;try{preference=localStorage.getItem('unmask_mob_view');}catch(_){}
   if(preference===null)applyViewMode(window.innerWidth<=768,false);
-  syncEditorPanelState();
+  else{
+   syncEditorPanelState();
+   requestAnimationFrame(()=>{applyCanvasZoom(state.zoom);if(!state.thumbsCollapsed)fitThumbnailScales($('canvas-thumbnails'));});
+  }
  });
 }
 
@@ -436,7 +440,10 @@ function observePublicCanvasImages(stage){
 function syncEditorPanelState(grid=$('panel').querySelector('.canvas-editor-grid')){
  if(!grid)return;
  const app=$('app'),panelsCompete=window.matchMedia?.('(max-width:900px)').matches||app?.classList.contains('is-mobile-view');
- if(panelsCompete&&inspectorOpen)state.thumbsCollapsed=true;
+ if(panelsCompete&&inspectorOpen&&!state.thumbsCollapsed){
+  state.thumbsCollapsed=true;
+  try{localStorage.setItem('alchemist_thumbs_collapsed','1');}catch(_){}
+ }
  grid.classList.toggle('inspector-open',inspectorOpen);
  grid.classList.toggle('inspector-collapsed',!inspectorOpen);
  grid.classList.toggle('thumbs-collapsed',state.thumbsCollapsed);
