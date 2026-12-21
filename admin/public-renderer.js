@@ -107,7 +107,8 @@
     const source=findSection(doc,entry.id,entry.index);
     if(source){
      const clone=source.cloneNode(true);normalizeMediaReferences(clone);
-     clone.querySelectorAll('script,iframe,video,object,embed').forEach(media=>{
+     clone.querySelectorAll('script').forEach(script=>script.remove());
+     clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{
       const placeholder=doc.createElement('div');placeholder.textContent=media.tagName==='IFRAME'?'Reproductor de vídeo':'Contenido multimedia';
       placeholder.style.cssText='display:grid;place-items:center;min-height:90px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';media.replaceWith(placeholder);
      });
@@ -118,11 +119,11 @@
       const value=link.getAttribute('href');
       if(value&&!value.startsWith('#')&&!/^(https?:|mailto:|tel:)/i.test(value)&&!value.startsWith('//'))link.setAttribute('href',new URL(value,location.origin+'/').href);
      });
-     clone.style.setProperty('width','100%','important');clone.style.setProperty('max-width','none','important');
+     clone.style.setProperty('display','block','important');clone.style.setProperty('width','100%','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
      const iframe=document.createElement('iframe');iframe.className='thumbnail-frame';iframe.dataset.thumbnailFrame='true';
      iframe.dataset.logicalWidth=String(logicalWidth);iframe.title='Vista previa de '+entry.label;iframe.setAttribute('aria-hidden','true');
      iframe.setAttribute('sandbox','allow-same-origin');iframe.tabIndex=-1;
-     iframe.style.cssText='display:block;width:'+logicalWidth+'px;height:'+Math.max(420,estimatedHeight)+'px;max-width:none;border:0;pointer-events:none';
+     iframe.style.cssText='display:block;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;max-width:none;border:0;pointer-events:none';
      scale.append(iframe);
      iframe.addEventListener('load',()=>{
       if(!iframe.isConnected||!rail.isConnected||sequence!==renderSequence)return;
@@ -146,7 +147,7 @@
      },{once:true});
      iframe.srcdoc=thumbnailDocumentMarkup(clone,doc,logicalWidth);
     }else{
-     const missing=doc.createElement('span');missing.textContent='Esta sección aún no aparece en el sitio público';
+     const missing=document.createElement('span');missing.textContent='Esta sección aún no aparece en el sitio público';
      missing.style.cssText='display:block;width:'+logicalWidth+'px;height:420px;padding:40px;background:#111b30;color:#dce7f7;font:36px Arial';
      scale.append(missing);scale.dataset.logicalHeight='420';
     }

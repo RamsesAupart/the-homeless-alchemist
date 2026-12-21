@@ -406,7 +406,7 @@ function hydrateThumbnailAssets(rail){
    ['src','poster'].forEach(attribute=>{const value=node.getAttribute(attribute);if(value){const resolved=resolveThumbnailAsset(value);if(resolved!==value)node.setAttribute(attribute,resolved);}});
    const value=node.getAttribute('srcset');if(value){const resolved=resolveThumbnailSrcset(value);if(resolved!==value)node.setAttribute('srcset',resolved);}
    const style=node.getAttribute('style');
-   if(style&&/url\(/i.test(style))node.setAttribute('style',style.replace(/url\(\s*(["']?)(?!data:|blob:|https?:|\/\/)([^)"']+)\1\s*\)/gi,(match,quote,url)=>'url("'+resolveThumbnailAsset(url.trim())+'")'));
+   if(style&&/url\(/i.test(style)){const resolved=style.replace(/url\(\s*(["']?)(?!data:|blob:|https?:|\/\/)([^)"']+)\1\s*\)/gi,(match,quote,url)=>'url("'+resolveThumbnailAsset(url.trim())+'")');if(resolved!==style)node.setAttribute('style',resolved);}
    if(node.tagName==='IMG'){
     node.loading='eager';node.decoding='async';
     if(node.dataset.thumbnailAssetTracking!=='true'){
