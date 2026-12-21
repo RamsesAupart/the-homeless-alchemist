@@ -385,10 +385,9 @@ function hydrateThumbnailAssets(rail){
  if(!rail)return;
  rail.querySelectorAll('.canvas-thumbnail-viewport .thumbnail-scale > span').forEach(host=>{
   const root=host.shadowRoot;if(!root)return;
-  if(!root.querySelector('style[data-admin-thumbnail-fit]')){const fitStyle=document.createElement('style');fitStyle.dataset.adminThumbnailFit='true';fitStyle.textContent='img{object-fit:contain!important;max-width:100%;max-height:100%;}';root.appendChild(fitStyle);}
+  // No sobrescribir object-fit ni limitar la altura de imágenes del sitio público.
   root.querySelectorAll('[src],[srcset],[poster],[style]').forEach(node=>{
    ['src','poster'].forEach(attribute=>{const value=node.getAttribute(attribute);if(value)node.setAttribute(attribute,resolveThumbnailAsset(value));});
-   const srcset=node.getAttribute('srcset');if(srcset){node.removeAttribute('srcset');}
    const style=node.getAttribute('style');
    if(style&&/url\(/i.test(style))node.setAttribute('style',style.replace(/url\(\s*(["']?)(?!data:|blob:|https?:|\/\/)([^)"']+)\1\s*\)/gi,(match,quote,url)=>'url("'+resolveThumbnailAsset(url.trim())+'")'));
    if(node.tagName==='IMG'){node.loading='eager';node.decoding='async';if(node.complete&&node.naturalWidth===0)node.dataset.thumbnailAssetState='error';else if(node.complete)node.dataset.thumbnailAssetState='loaded';else{node.addEventListener('load',()=>node.dataset.thumbnailAssetState='loaded',{once:true});node.addEventListener('error',()=>node.dataset.thumbnailAssetState='error',{once:true});}}
