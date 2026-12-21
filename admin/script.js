@@ -746,9 +746,10 @@ function validateSectionResourcesBeforeSave(content){
   if(!match||match[1].length%4!==0)return false;
   try{return atob(match[1]).length>0;}catch(_){return false;}
  }
- function validateUrl(value,label){
+ function validateUrl(value,label,allowContactLink=false){
   const raw=String(value??'').trim();if(!raw)return;
   if(/[\u0000-\u001f\u007f]/.test(raw)){errors.push(label+': URL con caracteres de control.');return;}
+  if(allowContactLink&&/^(?:mailto:|tel:)/i.test(raw)){if(/[<>]/.test(raw))errors.push(label+': enlace de contacto no permitido.');return;}
   if(/^data:/i.test(raw)){if(!validImageDataUri(raw))errors.push(label+': solo se permiten imágenes base64 válidas en data:.');return;}
   if(/^blob:/i.test(raw)){errors.push(label+': los recursos blob temporales no se pueden guardar; sube el archivo a la biblioteca.');return;}
   try{const url=new URL(raw,location.origin+'/');if(url.protocol!=='https:'||url.username||url.password)errors.push(label+': usa una URL HTTPS segura o una ruta relativa.');}
@@ -768,7 +769,7 @@ function validateSectionResourcesBeforeSave(content){
    const label=sectionId+'.elements['+index+']';
    if(!item||typeof item!=='object'||Array.isArray(item)){errors.push(label+': elemento inválido.');continue;}
    if(item.src)validateUrl(item.src,label+'.src');
-   if(item.link)validateUrl(item.link,label+'.link');
+   if(item.link)validateUrl(item.link,label+'.link',true);
    if(item.backgroundImage){const bg=String(item.backgroundImage).trim();if(/^(?:data:|blob:|https?:|\/|\.\.?\/)/i.test(bg))validateUrl(bg,label+'.backgroundImage');else validateCss(bg,label+'.backgroundImage');}
    if(item.background)validateCss(item.background,label+'.background');
    if(item.style&&typeof item.style==='object'){
@@ -788,7 +789,7 @@ function validateSectionResourcesBeforeSave(content){
     const label='sections.'+sectionId+'.elements['+index+']';
     if(!item||typeof item!=='object'||Array.isArray(item)){errors.push(label+': elemento inválido.');continue;}
     if(item.src)validateUrl(item.src,label+'.src');
-    if(item.link)validateUrl(item.link,label+'.link');
+    if(item.link)validateUrl(item.link,label+'.link',true);
     if(item.backgroundImage){const bg=String(item.backgroundImage).trim();if(/^(?:data:|blob:|https?:|\/|\.\.?\/)/i.test(bg))validateUrl(bg,label+'.backgroundImage');else validateCss(bg,label+'.backgroundImage');}
     if(item.background)validateCss(item.background,label+'.background');
     if(item.style&&typeof item.style==='object'){
