@@ -7,7 +7,17 @@
   ['collection','Colección','#collection'],['identity','Identidad','#identity'],['play','Cómo jugar','#play'],
   ['subscribe','Suscripción','#subscribe'],['contact','Contacto','#contact']
  ];
- let htmlPromise=null,frame=null,lastContent='',renderSequence=0;
+ let htmlPromise=null,frame=null,lastContent='',renderSequence=0,thumbnailHeightFrame=null;
+ const pendingThumbnailRails=new Set();
+ function scheduleThumbnailHeightChange(rail){
+  pendingThumbnailRails.add(rail);
+  if(thumbnailHeightFrame!==null)return;
+  thumbnailHeightFrame=requestAnimationFrame(()=>{
+   thumbnailHeightFrame=null;
+   const rails=Array.from(pendingThumbnailRails);pendingThumbnailRails.clear();
+   rails.forEach(target=>{if(target.isConnected)target.dispatchEvent(new CustomEvent('alchemist:thumbnail-height-change'));});
+  });
+ }
  const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function getContent(){return window.AlchemistEditorData?window.AlchemistEditorData():{};}
  function loadPublicHtml(){
@@ -60,13 +70,14 @@
    });
    const sans=publicBody.getPropertyValue('--sans');if(sans)host.style.setProperty('--sans',sans);
   }
-  const reset=document.createElement('style');reset.textContent=':host{display:block;color-scheme:normal;font-family:var(--sans)}*{box-sizing:border-box}img,video{max-width:100%}';root.append(reset);
+  const reset=document.createElement('style');reset.textContent=':host{display:block;color-scheme:normal}*{box-sizing:border-box}img,video{max-width:100%}';root.append(reset);
  }
  function renderThumbnails(){
   const rail=document.getElementById('canvas-thumbnails');if(!rail)return;
   const sequence=++renderSequence;
   publicDocument().then(doc=>{
    if(!rail.isConnected||sequence!==renderSequence)return;
+   rail.querySelectorAll('*').forEach(node=>{const observer=node._thumbnailMeasureObserver;if(observer){observer.disconnect();node._thumbnailMeasureObserver=null;}});
    rail.replaceChildren();
    sectionEntries().forEach(entry=>{
     const button=document.createElement('button');button.type='button';button.className='canvas-thumbnail';button.dataset.sectionId=entry.id;
@@ -85,13 +96,12 @@
      root.append(clone);scale.append(host);
      const measure=()=>{
       if(!clone.isConnected||!host.isConnected||!rail.isConnected)return;
-      const bounds=clone.getBoundingClientRect();
-      const height=Math.ceil(Math.max(bounds.height,clone.scrollHeight,clone.offsetHeight));
+      const height=Math.ceil(Math.max(clone.scrollHeight,clone.offsetHeight));
       if(!Number.isFinite(height)||height<=0)return;
       if(Number(scale.dataset.logicalHeight)===height)return;
       scale.dataset.logicalHeight=String(height);host.dataset.logicalHeight=String(height);
       scale.style.height=height+'px';host.style.height=height+'px';
-      rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-height-change'));
+      scheduleThumbnailHeightChange(rail);
      };
      const scheduleMeasure=()=>requestAnimationFrame(()=>requestAnimationFrame(measure));
      if(window.ResizeObserver){const observer=new ResizeObserver(scheduleMeasure);observer.observe(clone);host._thumbnailMeasureObserver=observer;}
