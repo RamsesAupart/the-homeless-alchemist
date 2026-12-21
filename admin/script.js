@@ -121,7 +121,7 @@ function applyViewMode(isMobile,persist=true){
  const app=$('app'),button=$('viewToggle');
  if(!app)return;
  app.classList.toggle('is-mobile-view',isMobile);
- if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.removeAttribute('aria-pressed');button.setAttribute('aria-label',isMobile?'Vista escritorio':'Vista móvil');}
+ if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.removeAttribute('aria-pressed');button.setAttribute('aria-label',isMobile?'Cambiar a vista escritorio':'Cambiar a vista móvil');}
  requestAnimationFrame(()=>applyCanvasZoom(state.zoom));
  if(persist){try{localStorage.setItem('unmask_mob_view',isMobile?'1':'0');}catch(_){}}
 }
