@@ -362,7 +362,7 @@ body{height:100dvh;overflow:hidden}
 .canvas-thumbnail{flex:0 0 150px;min-width:150px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;padding:5px;border:1px solid rgba(120,157,213,.3);border-radius:10px;background:rgba(17,37,68,.8);color:#dce7f7;cursor:pointer;text-align:left}
 .canvas-thumbnail.is-active{border-color:#edbd4c;box-shadow:0 0 0 1px rgba(237,189,76,.3)}
 .canvas-thumbnail-viewport{position:relative;min-height:0;overflow:hidden;border-radius:6px;background:#101a2c}
-.canvas-thumbnail-viewport .thumbnail-scale{position:absolute;left:0;top:0;width:960px;transform:scale(.145);transform-origin:top left}
+.canvas-thumbnail-viewport .thumbnail-scale{position:absolute;left:0;top:0;transform-origin:top left}.canvas-thumbnail-viewport iframe[data-thumbnail-frame]{display:block;max-width:none;border:0;pointer-events:none}
 .canvas-thumbnail-label{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .canvas-thumbnail-viewport img{max-width:100%}
 @media(max-width:900px){
@@ -376,7 +376,7 @@ body{height:100dvh;overflow:hidden}
  .canvas-editor-grid{grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 96px;gap:6px;padding:6px}
  .canvas-tools{padding:5px;gap:5px}.canvas-tools button{font-size:.64rem;padding:.45rem .1rem}
  .canvas-stage-scroll{padding:12px}
- .canvas-thumbnail{flex-basis:124px;min-width:124px}.canvas-thumbnail-viewport .thumbnail-scale{transform:scale(.12)}
+ .canvas-thumbnail{flex-basis:124px;min-width:124px}.canvas-thumbnail-viewport .thumbnail-scale{transform-origin:top left}
 }
 
 
