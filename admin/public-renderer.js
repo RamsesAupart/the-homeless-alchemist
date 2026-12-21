@@ -134,7 +134,7 @@
  function refreshThumbnail(sectionId){
   const rail=document.getElementById('canvas-thumbnails');if(!rail)return;
   const entry=sectionEntries().find(item=>item.id===sectionId);if(!entry)return;
-  const sequence=++renderSequence,logicalWidth=thumbnailWidth(),existing=rail.querySelector('.canvas-thumbnail[data-section-id="'+CSS.escape(sectionId)+'"]');lastContent='';
+  const sequence=++renderSequence,logicalWidth=thumbnailWidth(),existing=rail.querySelector('.canvas-thumbnail[data-section-id="'+CSS.escape(sectionId)+'"]');
   publicDocument().then(doc=>{
    if(!rail.isConnected||sequence!==renderSequence)return;
    const replacement=createThumbnail(entry,doc,rail,logicalWidth);
