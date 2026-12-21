@@ -113,6 +113,10 @@ function applyCanvasZoom(next){
   const targetWidth=isMobile?Math.min(available,390):available,fit=targetWidth/960,scale=fit*state.zoom;
   const logicalHeight=Number(stage.dataset.logicalHeight||String(stage.style.height||'').replace('px','')||540);
   stage.style.transform='scale('+scale+')';stage.dataset.renderScale=String(scale);
+   const safeScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+   const handleInvScale = Math.min(3.5, Math.max(0.35, 1 / safeScale));
+   stage.style.setProperty('--stage-scale', String(safeScale));
+   stage.style.setProperty('--handle-inv-scale', String(handleInvScale));
   inner.style.width=Math.round(960*scale)+'px';inner.style.height=Math.round(logicalHeight*scale)+'px';
  }
  const label=$('zoomLabel');if(label)label.textContent=Math.round(state.zoom*100)+'%';
@@ -121,6 +125,8 @@ function applyViewMode(isMobile,persist=true){
  const app=$('app'),button=$('viewToggle');
  if(!app)return;
  app.classList.toggle('is-mobile-view',isMobile);
+ const status = $('panel')?.querySelector('.canvas-status');
+ if (status) status.textContent = 'Lienzo 960 px · ' + (isMobile ? 'Vista móvil' : 'Vista escritorio') + ' · ' + (status.dataset.sectionLabel || 'Sección personalizada');
  window.AlchemistPublicRenderer?.setThumbnailViewportWidth(isMobile?390:960);
  if(button){button.textContent=isMobile?'Vista escritorio':'Vista móvil';button.removeAttribute('aria-pressed');button.setAttribute('aria-label',isMobile?'Cambiar a vista escritorio':'Cambiar a vista móvil');}
  syncEditorPanelState();
@@ -464,7 +470,7 @@ function observePublicCanvasImages(stage){
 
 function syncEditorPanelState(grid=$('panel').querySelector('.canvas-editor-grid')){
  if(!grid)return;
- const app=$('app'),panelsCompete=window.matchMedia?.('(max-width:900px)').matches||app?.classList.contains('is-mobile-view');
+ const panelsCompete = Boolean(window.matchMedia?.('(max-width:900px)').matches);
  if(panelsCompete&&inspectorOpen&&!state.thumbsCollapsed){
   state.thumbsCollapsed=true;
   thumbsAutoCollapsed=true;
@@ -498,8 +504,14 @@ function syncEditorPanelState(grid=$('panel').querySelector('.canvas-editor-grid
 function render(){
  const section=activeSection();if(!section)return;
  $('tabs').innerHTML='';
- $('panel').innerHTML='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+'"><aside class="canvas-tools"><strong>Herramientas</strong><button type="button" data-canvas-mode-toggle>'+(state.canvasMode==='public'?'Editar capas':'Vista pública')+'</button><button type="button" data-tool="select" aria-pressed="true">'+uiIcon('select')+'Seleccionar / mover</button><button type="button" data-inspector-toggle aria-controls="canvas-inspector" aria-expanded="'+(inspectorOpen?'true':'false')+'">'+uiIcon('inspector')+(inspectorOpen?'Ocultar inspector':'Inspector')+'</button><button type="button" data-add="text">'+uiIcon('text')+'Texto</button><button type="button" data-add="image">'+uiIcon('image')+'Imagen</button><button type="button" data-add="background">'+uiIcon('background')+'Fondo</button><button type="button" data-add="video">'+uiIcon('video')+'Vídeo</button><button type="button" data-add="pdf">'+uiIcon('pdf')+'PDF</button><button type="button" data-add="shape">'+uiIcon('shape')+'Forma</button><button type="button" data-add-section><span class="add-section-plus" aria-hidden="true">+</span>Nueva sección</button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="split">Texto + imagen (50/50)</option><option value="hero">Imagen completa + texto</option><option value="fullBleed">Fondo visual completo</option><option value="gallery">Galería de imágenes</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset">Ajustar</button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status">Lienzo 960 px · '+esc(SECTION_DEFS.find(x=>x.id===state.activeSectionId)?.label||'Sección personalizada')+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"><div class="inspector-tabs"><strong>Inspector</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div><div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<button class="layer-item '+(state.selectedElementId===item.id?'is-selected':'')+'" data-layer="'+esc(item.id)+'">'+uiIcon(item.visible===false?'eye':'hide')+'<span>'+esc(item.name||item.type)+'</span><span>'+ (item.visible===false?'○':'◉')+'</span></button>').join('')+'</div><div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"></nav><button type="button" class="thumbs-toggle-bottom" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas">Ocultar miniaturas</button></div>';
- syncEditorPanelState();applyCanvasZoom(state.zoom);const canvasScroll=$('canvasInner')?.parentElement;if(canvasScroll&&window.ResizeObserver){if(window.canvasFitObserver)window.canvasFitObserver.disconnect();window.canvasFitObserver=new ResizeObserver(()=>applyCanvasZoom(state.zoom));window.canvasFitObserver.observe(canvasScroll);}renderInspector();if(state.canvasMode==='public'){observePublicCanvasImages($('canvas-stage'));window.AlchemistPublicRenderer?.renderCanvas($('canvas-stage'),state.activeSectionId,section.height);}else{if(publicCanvasObserver)publicCanvasObserver.disconnect();bindCanvasInteractions($('canvas-stage'));}if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();observeThumbnailHydration();
+ const sectionLabel = SECTION_DEFS.find(x => x.id === state.activeSectionId)?.label || 'Sección personalizada';
+ const viewModeLabel = $('app')?.classList.contains('is-mobile-view') ? 'Vista móvil' : 'Vista escritorio';
+ $('panel').innerHTML='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+'"><aside class="canvas-tools"><strong>Herramientas</strong><button type="button" data-canvas-mode-toggle>'+(state.canvasMode==='public'?'Editar capas':'Vista pública')+'</button><button type="button" data-tool="select" aria-pressed="true">'+uiIcon('select')+'Seleccionar / mover</button><button type="button" data-inspector-toggle aria-controls="canvas-inspector" aria-expanded="'+(inspectorOpen?'true':'false')+'">'+uiIcon('inspector')+(inspectorOpen?'Ocultar inspector':'Inspector')+'</button><button type="button" data-add="text">'+uiIcon('text')+'Texto</button><button type="button" data-add="image">'+uiIcon('image')+'Imagen</button><button type="button" data-add="background">'+uiIcon('background')+'Fondo</button><button type="button" data-add="video">'+uiIcon('video')+'Vídeo</button><button type="button" data-add="pdf">'+uiIcon('pdf')+'PDF</button><button type="button" data-add="shape">'+uiIcon('shape')+'Forma</button><button type="button" data-add-section><span class="add-section-plus" aria-hidden="true">+</span>Nueva sección</button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="split">Texto + imagen (50/50)</option><option value="hero">Imagen completa + texto</option><option value="fullBleed">Fondo visual completo</option><option value="gallery">Galería de imágenes</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset">Ajustar</button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status" data-section-label="'+esc(sectionLabel)+'">Lienzo 960 px · '+viewModeLabel+' · '+esc(sectionLabel)+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"><div class="inspector-tabs"><strong>Inspector</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div><div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<button class="layer-item '+(state.selectedElementId===item.id?'is-selected':'')+'" data-layer="'+esc(item.id)+'">'+uiIcon(item.visible===false?'eye':'hide')+'<span>'+esc(item.name||item.type)+'</span><span>'+ (item.visible===false?'○':'◉')+'</span></button>').join('')+'</div><div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"></nav><button type="button" class="thumbs-toggle-bottom" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas">Ocultar miniaturas</button></div>';
+ syncEditorPanelState();applyCanvasZoom(state.zoom);const canvasScroll=$('canvasInner')?.parentElement;if(canvasScroll&&window.ResizeObserver){if(window.canvasFitObserver)window.canvasFitObserver.disconnect();window.canvasFitObserver=new ResizeObserver(()=>applyCanvasZoom(state.zoom));window.canvasFitObserver.observe(canvasScroll);}renderInspector();if(state.canvasMode==='public'){observePublicCanvasImages($('canvas-stage'));window.AlchemistPublicRenderer?.renderCanvas($('canvas-stage'),state.activeSectionId,section.height);}else{if(publicCanvasObserver)publicCanvasObserver.disconnect();bindCanvasInteractions($('canvas-stage'));
+ const selectedItem = state.selectedElementId ? activeSection()?.elements.find(el => el.id === state.selectedElementId) : null;
+ const selectedNode = selectedItem ? $('canvas-stage')?.querySelector('[data-el-id="' + CSS.escape(selectedItem.id) + '"]') : null;
+ if (selectedItem && selectedNode) addCanvasSelectionControls($('canvas-stage'), selectedNode, selectedItem);
+ }if(window.AlchemistPublicRenderer)window.AlchemistPublicRenderer.renderThumbnails();observeThumbnailHydration();
 }
 function addElement(type){const section=activeSection(),isBackground=type==='background',elementType=isBackground?'shape':type;const item={id:'el-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type:elementType,name:isBackground?'Fondo':type==='text'?'Texto nuevo':type==='image'?'Imagen nueva':type==='video'?'Vídeo nuevo':type==='pdf'?'Documento PDF':'Forma nueva',isBackground,content:type==='text'?'Escribe aquí':'',src:'',backgroundImage:'',backgroundSize:isBackground?'contain':'cover',backgroundMode:isBackground?'color':undefined,x:isBackground?0:80,y:isBackground?0:80,width:isBackground?960:type==='text'?360:280,height:isBackground?section.height:type==='text'?90:180,rotation:0,zIndex:isBackground?0:Math.max(0,...section.elements.map(x=>x.zIndex||0))+1,opacity:1,visible:true,backgroundColor:isBackground?'#071329':type==='shape'?'#18345b':'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:28,fontWeight:'400'};const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);if(customIndex>=0&&type==='image'){item.binding='customSections.'+customIndex+'.image';item.bindingField='src';}if(customIndex>=0&&type==='video'){item.binding='customSections.'+customIndex+'.videoUrl';item.bindingField='src';}section.elements.push(item);state.selectedElementId=item.id;commitSnapshot();render();}
 async function api(action,payload={}){const response=await fetch('/api/admin?a='+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...payload,token})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Error');return data;}
@@ -548,13 +560,36 @@ function probeBackgroundAsset(node,bg){
  probe.src=bg;
 }
 
+function syncSelectionOverlay(stageEl, item) {
+ if (!stageEl) return;
+ const overlay = stageEl.querySelector('.canvas-selection-controls');
+ if (state.canvasMode === 'public' || !item || item.visible === false) { if (overlay) overlay.hidden = true; return; }
+ const node = stageEl.querySelector('[data-el-id="' + CSS.escape(item.id) + '"]');
+ if (!node) { if (overlay) overlay.hidden = true; return; }
+ if (!overlay || overlay.dataset.forElId !== item.id) { addCanvasSelectionControls(stageEl, node, item); return; }
+ const maxZ = (activeSection()?.elements || []).reduce((m, el) => Math.max(m, Number(el.zIndex) || 1), 1);
+ overlay.style.left = Number(item.x || 0) + 'px';
+ overlay.style.top = Number(item.y || 0) + 'px';
+ overlay.style.width = Math.max(1, Number(item.width || 1)) + 'px';
+ overlay.style.height = Math.max(1, Number(item.height || 1)) + 'px';
+ overlay.style.transform = 'rotate(' + Number(item.rotation || 0) + 'deg)';
+ overlay.style.transformOrigin = node.style.transformOrigin || 'center center';
+ overlay.style.zIndex = String(maxZ + 10);
+ overlay.hidden = false;
+ const locked = item.locked === true;
+ overlay.querySelectorAll('button').forEach(btn => { btn.disabled = locked; });
+}
+
 function addCanvasSelectionControls(stageEl,node,item){
- const controls=document.createElement('div');controls.className='canvas-selection-controls';controls.setAttribute('aria-label','Controles de selección');
+ if (!stageEl || !node || !item || state.canvasMode === 'public') return;
+ stageEl.querySelectorAll('.canvas-selection-controls').forEach(el => el.remove());
+ const controls=document.createElement('div');controls.className='canvas-selection-controls';controls.dataset.forElId=item.id;controls.setAttribute('aria-label','Controles de selección');
  const locked=item.locked===true;
  const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.disabled=locked;move.setAttribute('aria-label',locked?'Elemento bloqueado':'Mover elemento');move.title=locked?'Desbloquea el elemento para moverlo':'Arrastrar para mover';move.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>';controls.appendChild(move);
  const rotate=document.createElement('button');rotate.type='button';rotate.className='canvas-rotate';rotate.dataset.handle='rotate';rotate.disabled=locked;rotate.setAttribute('aria-label',locked?'Elemento bloqueado':'Rotar elemento');rotate.title=locked?'Desbloquea el elemento para rotarlo':'Arrastrar para rotar';rotate.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 1-2.34-5.66L20 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';controls.appendChild(rotate);
  ['nw','n','ne','e','se','s','sw','w'].forEach(direction=>{const handle=document.createElement('button');handle.type='button';handle.className='canvas-handle handle-'+direction;handle.dataset.handle='resize-'+direction;handle.disabled=locked;handle.setAttribute('aria-label',(locked?'Elemento bloqueado · ':'Redimensionar ')+direction);controls.appendChild(handle);});
- node.appendChild(controls);
+ stageEl.appendChild(controls);
+ syncSelectionOverlay(stageEl, item);
 }
 function bindCanvasInteractions(stageEl){
  if(!stageEl||stageEl.dataset.bound==='true')return;
@@ -620,8 +655,14 @@ function bindCanvasInteractions(stageEl){
  };
  stageEl.addEventListener('pointerdown',event=>{
   if(event.button!==undefined&&event.button!==0)return;
-  const target=event.target,node=target.closest?.('[data-el-id]');
-  if(!node){if(!target.closest?.('.canvas-selection-controls'))selectNode(null);return;}
+  const target = event.target;
+  const overlay = target.closest?.('.canvas-selection-controls');
+  let node = target.closest?.('[data-el-id]');
+  if (!node && overlay) {
+   const targetId = overlay.dataset.forElId || state.selectedElementId;
+   node = targetId ? stageEl.querySelector('[data-el-id="' + CSS.escape(targetId) + '"]') : null;
+  }
+  if (!node) { if (!overlay) selectNode(null); return; }
   const item=activeSection()?.elements.find(element=>element.id===node.dataset.elId);if(!item)return;
   const handle=target.closest?.('[data-handle]'),mode=handle?.dataset.handle||'move';
   const rect=mode==='rotate'?node.getBoundingClientRect():null;
@@ -660,6 +701,7 @@ function syncElementGeometry(stageEl,item){
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.transform='rotate('+Number(item.rotation||0)+'deg)';
+ if (state.selectedElementId === item.id) syncSelectionOverlay(stageEl, item);
 }
 function syncElementDom(stageEl,item){
  const node=stageEl?.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
@@ -696,6 +738,7 @@ function syncElementDom(stageEl,item){
   body.innerHTML=elementBodyMarkup(item);
   node.dataset.assetState='loading';
  }
+ if (state.selectedElementId === item.id) syncSelectionOverlay(stageEl, item);
 }
 function renderContact(){render();}
 async function enter(){$('app').hidden=true;try{const loaded=await api('load');if(!loaded?.content||!loaded.contentSha||!loaded.content.hero||!loaded.content.welcome||!loaded.content.menu)throw new Error('No se recibió contenido íntegro. El editor permanece bloqueado.');C=loaded.content;contentSha=loaded.contentSha;if(!Array.isArray(C.gallery))C.gallery=[];if(!Array.isArray(C.customSections))C.customSections=[];buildSiteSections();lastSnapshot=snapshot();dirty=false;render();$('login').hidden=true;$('app').hidden=false;}catch(error){lock();toast('No se pudo cargar el contenido: '+error.message);}}
@@ -705,7 +748,7 @@ $('go').onclick=login;$('pw').onkeydown=event=>{if(event.key==='Enter')login();}
 $('panel').addEventListener('click',event=>{
  const thumbsToggle=event.target.closest('[data-thumbs-toggle]');
  if(thumbsToggle){
-  const panelsCompete=window.matchMedia?.('(max-width:900px)').matches||$('app')?.classList.contains('is-mobile-view');
+  const panelsCompete = Boolean(window.matchMedia?.('(max-width:900px)').matches);
   if(panelsCompete&&inspectorOpen){inspectorOpen=false;state.thumbsCollapsed=false;}
   else{
    state.thumbsCollapsed=!state.thumbsCollapsed;
@@ -720,17 +763,16 @@ $('panel').addEventListener('click',event=>{
  const backgroundMode=event.target.closest('[data-background-mode]');if(backgroundMode){const item=selectedElement();if(!item)return;item.backgroundMode=backgroundMode.dataset.backgroundMode;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();schedulePublicPreviewRefresh();$('inspector-content').querySelectorAll('[data-background-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button===backgroundMode)));$('inspector-content').querySelectorAll('[data-background-panel]').forEach(panel=>panel.hidden=panel.dataset.backgroundPanel!==item.backgroundMode);return;}const backgroundSwatch=event.target.closest('[data-background-color]');if(backgroundSwatch){const item=selectedElement();if(!item)return;item.backgroundColor=backgroundSwatch.dataset.backgroundColor;syncElementDom($('canvas-stage'),item);syncSectionsToContent();dirty=true;$('save')?.classList.add('dirty');commitSnapshot();renderInspector();schedulePublicPreviewRefresh();return;}const clearBackgroundImage=event.target.closest('[data-background-clear-image]');if(clearBackgroundImage){const item=selectedElement();if(!item)return;item.backgroundImage='';syncElementDom($('canvas-stage'),item);syncSectionsToContent();dirty=true;$('save')?.classList.add('dirty');commitSnapshot();renderInspector();schedulePublicPreviewRefresh();return;}const inspectorToggle=event.target.closest('[data-inspector-toggle]');
  if(inspectorToggle){
   inspectorOpen=!inspectorOpen;
-  if(inspectorOpen&&(window.matchMedia?.('(max-width:900px)').matches||$('app')?.classList.contains('is-mobile-view'))){
-   thumbsAutoCollapsed=false;
-   state.thumbsCollapsed=true;
-   try{localStorage.setItem('alchemist_thumbs_collapsed','1');}catch(_){}
+  if (inspectorOpen && window.matchMedia?.('(max-width:900px)').matches && !state.thumbsCollapsed) {
+   state.thumbsCollapsed = true;
+   thumbsAutoCollapsed = true;
   }
   syncEditorPanelState();
   return;
  }
  const addSection=event.target.closest('[data-add-section]');if(addSection){syncSectionsToContent();const template=$('panel').querySelector('[data-section-template]')?.value||'split';const item={id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#071329',preset:template,template};C.customSections=[...(C.customSections||[]),item];buildSiteSections();state.activeSectionId='custom-'+item.id;state.selectedElementId=null;commitSnapshot();render();return;}const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='background'){addElement('background');return;}if(['image','video','pdf'].includes(add.dataset.add)){addElement(add.dataset.add);$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
  const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;render();return;}
- const layer=event.target.closest('[data-layer]');if(layer){state.selectedElementId=layer.dataset.layer;inspectorOpen=true;if(window.matchMedia?.('(max-width:900px)').matches||$('app')?.classList.contains('is-mobile-view')){thumbsAutoCollapsed=false;state.thumbsCollapsed=true;try{localStorage.setItem('alchemist_thumbs_collapsed','1');}catch(_){}}render();return;}
+ const layer=event.target.closest('[data-layer]');if(layer){state.selectedElementId=layer.dataset.layer;inspectorOpen=true;if (window.matchMedia?.('(max-width:900px)').matches && !state.thumbsCollapsed) { state.thumbsCollapsed = true; thumbsAutoCollapsed = true; }render();return;}
  const zoom=event.target.closest('[data-zoom]');if(zoom){applyCanvasZoom(zoom.dataset.zoom==='in'?state.zoom+.1:zoom.dataset.zoom==='out'?state.zoom-.1:1);return;}
  const action=event.target.closest('[data-element-action]');if(action){const item=selectedElement();if(!item)return;const op=action.dataset.elementAction;if(op==='lock')item.locked=item.locked!==true;if(op==='delete'){activeSection().elements=activeSection().elements.filter(x=>x.id!==item.id);if(state.selectedElementId===item.id)state.selectedElementId=null;}if(op==='hide')item.visible=item.visible===false?true:false; if(op==='front')item.zIndex=Math.max(...activeSection().elements.map(x=>x.zIndex||0))+1;if(op==='back')item.zIndex=Math.min(...activeSection().elements.map(x=>x.zIndex||0))-1;if(op==='duplicate'){const copy={...item,id:'el-'+Date.now(),name:(item.name||'Elemento')+' copia',x:item.x+24,y:item.y+24,zIndex:item.zIndex+1};activeSection().elements.push(copy);state.selectedElementId=copy.id;}commitSnapshot();render();return;}
  const align=event.target.closest('[data-align]');if(align){const item=selectedElement(),section=activeSection();if(!item)return;const a=align.dataset.align;if(a==='left')item.x=0;if(a==='center')item.x=Math.round((960-item.width)/2);if(a==='right')item.x=960-item.width;if(a==='top')item.y=0;if(a==='middle')item.y=Math.round((section.height-item.height)/2);if(a==='bottom')item.y=section.height-item.height;commitSnapshot();render();}
