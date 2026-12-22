@@ -851,7 +851,7 @@ body{height:100dvh;overflow:hidden}
  .canvas-main{min-width:0;min-height:0}
  .canvas-toolbar{width:100%;max-width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start}
  .canvas-status{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
- .canvas-stage-scroll{min-width:0;min-height:0;overflow:auto;justify-content:safe center;padding-top:72px}
+ .canvas-stage-scroll{min-width:0;min-height:0;overflow:auto;justify-content:safe center;padding-top:var(--rotate-clearance,72px)}
  #canvasInner{flex:0 0 auto;min-width:0}
  .canvas-tools{min-width:0;overflow-x:hidden}
  .canvas-tools>strong{white-space:normal;overflow:visible;overflow-wrap:normal;text-align:center}
@@ -907,7 +907,7 @@ body{height:100dvh;overflow:hidden}
  .canvas-toolbar button{min-width:30px;padding:5px 6px}
  .canvas-template-control{flex:1 1 100%;justify-content:flex-start;min-width:0}
  .canvas-template-control select{max-width:100%;min-width:0}
- .canvas-stage-scroll{padding:72px 8px calc(72px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
+ .canvas-stage-scroll{padding:var(--rotate-clearance,72px) 8px calc(72px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
  .canvas-inspector,.canvas-editor-grid.inspector-open .canvas-inspector{min-width:0;max-height:none;overflow-y:auto}
 }
 
