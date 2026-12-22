@@ -831,6 +831,86 @@ body{height:100dvh;overflow:hidden}
  #app>header .in{gap:3px}
 }
 
+
+/* Mobile editor layout: explicit grid placement and stable canvas scrolling. */
+.canvas-editor-grid>.canvas-tools,
+.canvas-editor-grid>.canvas-main,
+.canvas-editor-grid>.canvas-inspector,
+.canvas-editor-grid>#canvas-thumbnails{min-width:0;min-height:0}
+.canvas-editor-grid>.canvas-tools{grid-area:tools}
+.canvas-editor-grid>.canvas-main{grid-area:stage;width:100%;max-width:100%}
+.canvas-editor-grid>.canvas-inspector{grid-area:inspector}
+.canvas-editor-grid>#canvas-thumbnails{grid-area:thumbs;width:100%}
+.canvas-main{min-width:0;min-height:0}
+.canvas-toolbar{width:100%;max-width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start}
+.canvas-status{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.canvas-stage-scroll{min-width:0;min-height:0;overflow:auto;justify-content:safe center}
+#canvasInner{flex:0 0 auto;min-width:0}
+.canvas-tools{min-width:0;overflow-x:hidden}
+.canvas-tools>strong{white-space:normal;overflow:visible;overflow-wrap:normal;text-align:center}
+.canvas-tools button .tool-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.canvas-selection-controls[data-compact-handles="true"] .canvas-rotate{
+ width:44px;height:44px;min-width:44px;min-height:44px;
+ top:var(--handle-rotate-offset,-44px);
+ transform:translate(-50%,-50%) scale(var(--handle-inv-scale,1));
+ transform-origin:center center
+}
+@media(max-width:900px){
+ .canvas-editor-grid{
+  --tools-w:88px;
+  grid-template-columns:minmax(88px,88px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) 112px;
+  grid-template-areas:"tools stage" "thumbs thumbs";
+  gap:8px
+ }
+ .canvas-editor-grid>.canvas-tools{grid-column:1;grid-row:1;min-width:0}
+ .canvas-editor-grid>.canvas-main{grid-column:2;grid-row:1;min-width:0;width:100%}
+ .canvas-editor-grid>.canvas-inspector{grid-column:1/-1;grid-row:2;min-width:0}
+ .canvas-editor-grid>#canvas-thumbnails{grid-column:1/-1;grid-row:2;min-width:0}
+ .canvas-editor-grid.inspector-open{
+  grid-template-rows:minmax(0,1fr) minmax(140px,min(34dvh,260px));
+  grid-template-areas:"tools stage" "inspector inspector"
+ }
+ .canvas-editor-grid.inspector-open>.canvas-inspector{grid-column:1/-1;grid-row:2}
+ .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
+ .canvas-editor-grid.thumbs-collapsed:not(.inspector-open){grid-template-rows:minmax(0,1fr);grid-template-areas:"tools stage"}
+ .canvas-editor-grid.thumbs-collapsed:not(.inspector-open)>#canvas-thumbnails{display:none}
+ .canvas-stage-scroll{justify-content:flex-start;padding-top:72px;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:560px){
+ #app>header .in{
+  display:flex;flex-wrap:wrap;align-items:center;overflow:visible;overflow-x:visible;overflow-y:visible;
+  white-space:normal;min-height:0;gap:5px;padding:.35rem .5rem
+ }
+ #app>header .brand-lockup{order:1;flex:1 1 150px;min-width:0;gap:.25rem}
+ #app>header .brand-lockup .hearts-emblem{width:28px;height:28px;flex:none}
+ #app>header .brand-title{font-size:.72rem;letter-spacing:.015em}
+ #app>header .brand-lockup small{display:none}
+ #app>header .view-mode-controls{order:2;flex:0 0 auto;gap:3px}
+ #app>header #tabs,#app>header .sp{display:none}
+ #app>header .public-site-link,
+ #app>header #undo,#app>header #redo,
+ #app>header #out,#app>header #save{order:3;flex:0 0 auto;margin-top:1px}
+ #app>header .public-site-link{gap:0;padding:.38rem .42rem}
+ #app>header .public-site-link span{display:none}
+ #app>header #undo,#app>header #redo{display:inline-flex;min-width:34px;padding:.4rem .45rem}
+ #app>header #out{font-size:0;padding:.42rem}
+ #app>header #out .ui-icon{width:18px;height:18px}
+ #app>header #save{margin-left:auto;padding:.48rem .6rem;font-size:.7rem;white-space:nowrap}
+ #app>header .view-mode-btn{width:30px;height:32px;min-width:30px;padding:4px}
+ .canvas-editor-grid{--tools-w:88px;grid-template-columns:minmax(88px,88px) minmax(0,1fr);gap:6px;padding:6px}
+ .canvas-tools{gap:3px;padding:4px}
+ .canvas-tools>strong{font-size:.6rem;letter-spacing:0;line-height:1.2}
+ .canvas-tools button{min-height:42px;padding:4px 2px}
+ .canvas-tools button .tool-label{font-size:.59rem;line-height:1.1}
+ .canvas-toolbar{justify-content:flex-start;gap:4px;padding:5px}
+ .canvas-toolbar button{min-width:30px;padding:5px 6px}
+ .canvas-template-control{flex:1 1 100%;justify-content:flex-start;min-width:0}
+ .canvas-template-control select{max-width:100%;min-width:0}
+ .canvas-stage-scroll{padding:72px 8px calc(72px + env(safe-area-inset-bottom,0px));justify-content:flex-start}
+ .canvas-inspector,.canvas-editor-grid.inspector-open .canvas-inspector{min-width:0;max-height:none;overflow-y:auto}
+}
+
 </style>
 </head>
 <body>
