@@ -523,7 +523,7 @@ function render(){
  if(currentGrid){
   const activeElement=document.activeElement;
   if(activeElement&&currentGrid.contains(activeElement)){
-   const focusAttributes=['id','name','data-prop','data-field','data-layer','data-add','data-tool','data-zoom','data-inspector-toggle'];
+   const focusAttributes=['id','name','data-prop','data-field','data-layer','data-el-id','data-add','data-tool','data-zoom','data-inspector-toggle','contenteditable'];
    renderFocusState={tagName:activeElement.tagName,type:activeElement.getAttribute('type')||''};
    focusAttributes.forEach(attribute=>{
     const value=attribute==='id'?activeElement.id:activeElement.getAttribute(attribute);
@@ -545,9 +545,15 @@ function render(){
   const template=document.createElement('template');
   template.innerHTML=gridMarkup;
   const nextGrid=template.content.firstElementChild;
-  const currentTools=currentGrid.querySelector('.canvas-tools');
-  const nextTools=nextGrid.querySelector('.canvas-tools');
-  if(currentTools&&nextTools)currentTools.replaceChildren(...Array.from(nextTools.childNodes));
+  if(!nextGrid){
+   panelRoot.innerHTML=gridMarkup;
+  }else{
+   const currentTools=currentGrid.querySelector('.canvas-tools');
+   const nextTools=nextGrid.querySelector('.canvas-tools');
+   if(currentTools&&nextTools){
+    currentTools.className=nextTools.className;
+    currentTools.replaceChildren(...Array.from(nextTools.childNodes));
+   }
   const currentMain=currentGrid.querySelector('.canvas-main');
   const nextMain=nextGrid.querySelector('.canvas-main');
   if(currentMain&&nextMain){
@@ -565,17 +571,28 @@ function render(){
     const nextStage=nextInner.querySelector('#canvas-stage');
     if(currentStage&&nextStage){
      const guidesLayer=currentStage.querySelector('.canvas-guides-layer');
-     if(guidesLayer)nextStage.appendChild(guidesLayer);
+     if(guidesLayer&&!nextStage.querySelector('.canvas-guides-layer'))nextStage.appendChild(guidesLayer);
      currentStage.replaceWith(nextStage);
     }
    }
   }
-  const currentInspector=currentGrid.querySelector('.canvas-inspector');
-  const nextInspector=nextGrid.querySelector('.canvas-inspector');
-  const currentLayers=currentInspector?.querySelector('.layer-list');
-  const nextLayers=nextInspector?.querySelector('.layer-list');
-  if(currentLayers&&nextLayers)currentLayers.replaceChildren(...Array.from(nextLayers.childNodes));
- }else panelRoot.innerHTML=gridMarkup;
+   const currentInspector=currentGrid.querySelector('.canvas-inspector');
+   const nextInspector=nextGrid.querySelector('.canvas-inspector');
+   if(currentInspector&&nextInspector){
+    currentInspector.className=nextInspector.className;
+    const currentLayers=currentInspector.querySelector('.layer-list');
+    const nextLayers=nextInspector.querySelector('.layer-list');
+    if(currentLayers&&nextLayers)currentLayers.replaceChildren(...Array.from(nextLayers.childNodes));
+    else if(nextLayers)currentInspector.append(nextLayers);
+    else if(currentLayers)currentLayers.remove();
+   }else if(nextInspector)currentGrid.append(nextInspector);
+   const currentThumbnails=currentGrid.querySelector('#canvas-thumbnails');
+   const nextThumbnails=nextGrid.querySelector('#canvas-thumbnails');
+   if(currentThumbnails&&nextThumbnails){
+    currentThumbnails.className=nextThumbnails.className;
+    currentThumbnails.setAttribute('aria-label',nextThumbnails.getAttribute('aria-label')||'Secciones del sitio');
+   }
+  }
  const editorGrid=panelRoot.querySelector('.canvas-editor-grid');
  const canvasModeButton=$('panel').querySelector('[data-canvas-mode-toggle]');
  if(canvasModeButton){const modeLabel=state.canvasMode==='public'?'Volver al modo de edición':'Cambiar a vista pública';canvasModeButton.title=modeLabel;canvasModeButton.setAttribute('aria-label',modeLabel);}
@@ -604,7 +621,7 @@ function render(){
   const attributes=['id','name','data-prop','data-field','data-layer','data-add','data-tool','data-zoom','data-inspector-toggle'];
   const hasStableKey=attributes.some(attribute=>renderFocusState[attribute]);
   if(hasStableKey){
-   const candidates=Array.from(editorGrid?.querySelectorAll('input,textarea,select,button,[tabindex]')||[]);
+   const candidates=Array.from(editorGrid?.querySelectorAll('input,textarea,select,button,[tabindex],[contenteditable="true"]')||[]);
    const focusTarget=candidates.find(element=>
     element.tagName===renderFocusState.tagName&&
     attributes.every(attribute=>!renderFocusState[attribute]||
