@@ -967,6 +967,44 @@ body{height:100dvh;overflow:hidden}
  .canvas-inspector,.canvas-editor-grid.inspector-open .canvas-inspector{min-width:0;max-height:none;overflow-y:auto}
 }
 
+
+/* Ventana unica de paneles en movil (<=900px): inspector y miniaturas
+   comparten la misma ventana debajo del lienzo. Antes las miniaturas
+   vivian en una franja permanente debajo del lienzo y se recortaban:
+   el rail era una columna vertical de ancho 100% y cada miniatura se
+   escalaba por alto, asi que solo asomaba su parte superior y el resto
+   quedaba fuera del panel. Ahora solo se ve un panel a la vez dentro
+   de esta ventana: Capas/Propiedades muestran el inspector y Secciones
+   muestra las miniaturas en horizontal, cada una de 124px, sin recortes.
+   Cuando ningun panel esta abierto, la fila colapsa y el lienzo ocupa
+   todo el alto. Este bloque va al final del <style> para ganar la
+   cascada a todos los bloques anteriores. */
+@media(max-width:900px){
+ .canvas-editor-grid,.canvas-editor-grid.inspector-open,.canvas-editor-grid.inspector-collapsed,.canvas-editor-grid.thumbs-collapsed,.canvas-editor-grid.inspector-open.thumbs-collapsed,.canvas-editor-grid.inspector-collapsed.thumbs-collapsed,.canvas-editor-grid.inspector-open:not(.thumbs-collapsed),.canvas-editor-grid.inspector-collapsed:not(.thumbs-collapsed),.canvas-editor-grid.thumbs-collapsed:not(.inspector-open){
+  grid-template-columns:minmax(60px,60px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"tools stage" "panel panel";
+  gap:8px
+ }
+ .canvas-editor-grid>.canvas-tools{grid-column:1;grid-row:1}
+ .canvas-editor-grid>.canvas-main{grid-column:2;grid-row:1}
+ .canvas-editor-grid>.canvas-inspector,.canvas-editor-grid.inspector-open>.canvas-inspector{grid-area:panel;grid-column:auto;grid-row:auto;min-width:0;max-height:min(34dvh,260px);overflow-y:auto}
+ .canvas-editor-grid>#canvas-thumbnails{grid-area:panel;grid-column:auto;grid-row:auto;display:flex;flex-wrap:nowrap;align-items:stretch;gap:9px;height:112px;min-height:112px;padding:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+ .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;width:124px;min-width:124px;max-width:124px;height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:5px}
+ .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail-viewport{flex:1;min-height:0;width:100%;aspect-ratio:auto}
+ .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail-label{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* Solo un panel visible a la vez: si el inspector esta abierto, las
+    miniaturas no se pintan; si las miniaturas estan cerradas, tampoco. */
+ .canvas-editor-grid:not(.inspector-open)>.canvas-inspector{display:none}
+ .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
+ .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
+}
+@media(max-width:560px){
+ .canvas-editor-grid>#canvas-thumbnails{height:96px;min-height:96px}
+ .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail{flex:0 0 112px;width:112px;min-width:112px;max-width:112px}
+ .canvas-editor-grid>.canvas-inspector,.canvas-editor-grid.inspector-open>.canvas-inspector{max-height:min(36dvh,250px)}
+}
+
 </style>
 </head>
 <body>
