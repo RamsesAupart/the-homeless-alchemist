@@ -234,10 +234,12 @@
   if(!rail)return;
   const sequence=++renderSequence,logicalWidth=thumbnailWidth();
   thumbnailRefreshSequences.clear();
-  disposeThumbnailFrames(rail);
-  rail.replaceChildren();
+  // No se vacía el riel hasta que el documento público resuelve: vaciarlo
+  // antes dejaba la cuadrícula vacía sin feedback tras el login.
   publicDocument().then(doc=>{
    if(!rail.isConnected||sequence!==renderSequence)return;
+   disposeThumbnailFrames(rail);
+   rail.replaceChildren();
    sectionEntries().forEach(entry=>rail.append(createThumbnail(entry,doc,rail,logicalWidth)));
    scheduleThumbnailHeightChange(rail);
   }).catch(error=>{
@@ -398,7 +400,7 @@
    const entry=sectionEntries().find(item=>item.id===id);
    const source=entry?findSection(doc,id,entry.index):null;
    stage.replaceChildren();
-   if(!source){const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='Esta sección no tiene una composición pública disponible.';stage.append(missing);return;}
+   if(!source){const label=entry?entry.label:id;const selector=entry&&entry.index!=null?'#custom-sections > section:nth-of-type('+(Number(entry.index)+1)+')':(PUBLIC_SECTIONS.find(item=>item[0]===id)||[])[2]||id;console.warn('[AlchemistPublicRenderer] Sin composición pública',{id,label,selector});const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='Esta sección no tiene una composición pública disponible: '+label+' ('+id+', '+selector+').';const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.style.cssText='display:inline-block;margin-top:16px;padding:10px 16px;border-radius:10px';retry.addEventListener('click',()=>refresh());missing.append(document.createElement('br'),retry);stage.append(missing);return;}
    const host=document.createElement('div');host.className='canvas-public-shadow-host';
    host.style.cssText='display:block;position:relative;width:960px;min-height:'+Number(fallbackHeight||sectionHeight(id))+'px;overflow:hidden;background:transparent';
    const root=host.attachShadow({mode:'open'});copyPublicStyles(root,doc);
