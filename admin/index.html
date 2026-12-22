@@ -125,7 +125,7 @@ async function login(){
     if(!r.ok)return toast(j.error||'Contraseña incorrecta');
     token=j.token;try{sessionStorage.setItem('t',token)}catch(e){}
     $('pw').value='';enter();
-  }catch(e){demo=true;enter();toast('Modo demostración: aún no hay servidor conectado')}
+  }catch(e){toast('No se pudo conectar con el servidor. Inténtalo de nuevo.')}
 }
 $('go').onclick=login;$('pw').onkeydown=e=>{if(e.key=='Enter')login()};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock()};
@@ -135,8 +135,16 @@ $('save').onclick=async()=>{
   try{await api('save',{content:C});mark(false);toast('Guardado. Tu página se actualiza en 1 o 2 minutos.')}catch(e){toast(e.message)}
 };
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-try{token=sessionStorage.getItem('t')||'';if(token)enter()}catch(e){}
+// Al cargar, solo se entra si el token guardado sigue siendo válido según el servidor.
+// Un 401 (o cualquier error de validación) cierra la sesión y deja el panel en el login.
+(async()=>{
+  let saved='';
+  try{saved=sessionStorage.getItem('t')||''}catch(e){}
+  if(!saved)return;
+  token=saved;
+  try{await api('me',{});enter()}catch(e){lock()}
+})();
 </script>
-<script src="script.js"></script>
+<!-- admin/script.js está desactivado: duplica casi todo el panel inline ($, esc, get, set, toast, mark, render, login, enter, lock, save) y su login() no verifica contraseña (entra directamente con Firestore). Se deja el archivo en el repo sin cargar, pendiente de reescribirlo como módulo en un paso posterior. -->
 </body>
 </html>
