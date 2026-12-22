@@ -138,7 +138,7 @@ function applyViewMode(isMobile,persist=true){
 function initViewAndZoom(){
  let saved=null,lastViewportWidth=window.innerWidth;
  try{saved=localStorage.getItem('unmask_mob_view');}catch(_){}
- applyViewMode(saved!==null?saved==='1':window.innerWidth<=768,false);
+ applyViewMode(saved!==null?saved==='1':window.innerWidth<=900,false);
  $('viewMobile')?.addEventListener('click',()=>applyViewMode(true));
  $('viewDesktop')?.addEventListener('click',()=>applyViewMode(false));
  window.addEventListener('resize',()=>{
@@ -146,7 +146,7 @@ function initViewAndZoom(){
   lastViewportWidth=window.innerWidth;
   if(!widthChanged)return;
   let preference=null;try{preference=localStorage.getItem('unmask_mob_view');}catch(_){}
-  if(preference===null)applyViewMode(window.innerWidth<=768,false);
+  if(preference===null)applyViewMode(window.innerWidth<=900,false);
   else{
    syncEditorPanelState();
    requestAnimationFrame(()=>{applyCanvasZoom(state.zoom);if(!state.thumbsCollapsed)fitThumbnailScales($('canvas-thumbnails'));});

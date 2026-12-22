@@ -7,7 +7,7 @@
   ['collection','Colección','#collection'],['identity','Identidad','#identity'],['play','Cómo jugar','#play'],
   ['subscribe','Suscripción','#subscribe'],['contact','Contacto','#contact']
  ];
- let htmlPromise=null,frame=null,lastContent='',renderSequence=0,thumbnailHeightFrame=null;
+ let htmlPromise=null,frame=null,lastContent='',renderSequence=0,thumbnailHeightFrame=null,documentQueue=Promise.resolve(),pendingDocumentPromise=null,pendingDocumentContent='';
  const thumbnailRefreshSequences=new Map();
  const pendingThumbnailRails=new Set();
  function scheduleThumbnailHeightChange(rail){
@@ -38,16 +38,32 @@
   return '<base href="'+location.origin+'/">'+bootstrap+html;
  }
  function publicDocument(){
-  const content=getContent(),serialized=JSON.stringify(content);
-  const target=getFrame();
-  if(serialized===lastContent&&target.contentDocument&&target.contentDocument.readyState==='complete')return Promise.resolve(target.contentDocument);
+  const content=getContent(),serialized=JSON.stringify(content),target=getFrame();
+  if(serialized===pendingDocumentContent&&pendingDocumentPromise)return pendingDocumentPromise;
+  if(serialized===lastContent&&!pendingDocumentPromise&&target.contentDocument?.readyState==='complete')return Promise.resolve(target.contentDocument);
   lastContent=serialized;
-  return loadPublicHtml().then(html=>new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>{try{if(target.contentDocument?.readyState==='complete')resolve(target.contentDocument);else reject(new Error('El sitio público no terminó de cargar.'));}catch(error){reject(error);}},7000);
-   target.onload=()=>setTimeout(()=>{clearTimeout(timeout);try{resolve(target.contentDocument);}catch(error){reject(error);}},900);
+  const request=documentQueue.catch(()=>{}).then(()=>loadPublicHtml().then(html=>new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>{
+    try{if(target.contentDocument?.readyState==='complete')resolve(target.contentDocument);else reject(new Error('El sitio público no terminó de cargar.'));}
+    catch(error){reject(error);}
+   },7000);
+   target.onload=()=>setTimeout(()=>{
+    clearTimeout(timeout);
+    try{resolve(target.contentDocument);}catch(error){reject(error);}
+   },900);
    target.onerror=()=>{clearTimeout(timeout);reject(new Error('Falló la carga del sitio público.'));};
    target.srcdoc=injectContent(html,content);
-  })).catch(error=>{lastContent='';throw error;});
+  })));
+  pendingDocumentContent=serialized;
+  pendingDocumentPromise=request;
+  documentQueue=request.catch(()=>{});
+  request.then(()=>{
+   if(pendingDocumentPromise===request)pendingDocumentPromise=null;
+  },()=>{
+   if(pendingDocumentPromise===request)pendingDocumentPromise=null;
+   if(lastContent===serialized)lastContent='';
+  });
+  return request;
  }
  function sectionEntries(){
   const model=getContent(),custom=Array.isArray(model.customSections)?model.customSections:[];
