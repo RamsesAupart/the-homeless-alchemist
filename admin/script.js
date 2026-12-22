@@ -584,7 +584,7 @@ function render(){
     const currentLayers=currentInspector.querySelector('.layer-list');
     const nextLayers=nextInspector.querySelector('.layer-list');
     if(currentLayers&&nextLayers)currentLayers.replaceChildren(...Array.from(nextLayers.childNodes));
-    else if(nextLayers)currentInspector.append(nextLayers);
+    else if(nextLayers){const alignTools=currentInspector.querySelector('.align-tools');if(alignTools)currentInspector.insertBefore(nextLayers,alignTools);else currentInspector.append(nextLayers);}
     else if(currentLayers)currentLayers.remove();
    }else if(nextInspector)currentGrid.append(nextInspector);
    const currentThumbnails=currentGrid.querySelector('#canvas-thumbnails');
