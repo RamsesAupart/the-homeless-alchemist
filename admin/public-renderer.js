@@ -251,7 +251,7 @@
   const viewportHeight=viewport.clientHeight||1;
   const logicalHeight=Math.max(1,Number(scaleNode.dataset.logicalHeight)||620);
   if(viewportWidth>0&&logicalWidth>0){
-   const scale=Math.min(viewportWidth/logicalWidth,viewportHeight/logicalHeight);
+   const scale=viewportWidth/logicalWidth;
    scaleNode.style.width=logicalWidth+'px';
    scaleNode.style.height=logicalHeight+'px';
    scaleNode.style.transform='scale('+scale.toFixed(4)+')';
