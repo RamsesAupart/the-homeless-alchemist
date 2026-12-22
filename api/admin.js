@@ -232,6 +232,10 @@ module.exports = async function handler(req, res) {
     const token = body.token || authorization.replace(/^Bearer\s+/i, '');
     if (!isValidSession(token)) return res.status(401).json({ error: 'Sesión expirada. Vuelve a iniciar sesión.' });
 
+    if (action === 'me') {
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === 'load') {
       const file = await githubJson(contentsUrl('content.json') + '?ref=' + encodeURIComponent(BRANCH));
       if (file.type !== 'file' || file.encoding !== 'base64' || typeof file.content !== 'string' || !file.sha) {
