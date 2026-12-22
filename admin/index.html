@@ -742,9 +742,6 @@ body{height:100dvh;overflow:hidden}
 #app>header #undo span,#app>header #redo span{font-size:.72rem;font-weight:600}
 .view-mode-btn span{font-size:.72rem;font-weight:600}
 .canvas-inspector input[type="range"]{width:100%;min-height:28px;accent-color:#edbd4c}
-.login-header-img{display:block;width:min(560px,92vw);height:auto;margin:0 auto .25rem}
-.app-header-img{display:block;flex:none;height:30px;width:auto;max-width:180px;object-fit:contain}
-@media(max-width:560px){.app-header-img{height:22px;max-width:120px}}
 .mobile-panel-tabs{display:none}
 #panel{display:flex;flex-direction:column}
 #panel .canvas-editor-grid{flex:1 1 auto;min-height:0;height:auto}
@@ -795,7 +792,7 @@ body{height:100dvh;overflow:hidden}
 
 /* Alchemy Dashboard: marca, modos de vista y herramientas compactas */
 #app>header .brand-lockup{gap:.55rem;min-width:0}
-#app>header .brand-title{display:block;color:#f2c45b;font-family:Georgia,"Times New Roman",serif;font-size:clamp(.9rem,1.7vw,1.25rem);font-weight:700;letter-spacing:.015em;line-height:1.05;white-space:nowrap}
+#app>header .brand-title{display:block;color:#f2c45b;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-size:clamp(.9rem,1.7vw,1.25rem);font-weight:700;letter-spacing:.015em;line-height:1.05;white-space:nowrap}
 .view-mode-controls{order:2;display:flex;align-items:center;gap:5px;flex:0 0 auto}
 .view-mode-btn{display:grid;place-items:center;width:38px;height:38px;min-width:38px;padding:6px;border-radius:9px;color:#dce7f7}
 .view-mode-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -852,8 +849,8 @@ body{height:100dvh;overflow:hidden}
  .thumbs-toggle-bottom.toolbar-thumbs-toggle{min-height:32px;padding:5px 7px;font-size:.65rem}
 }
 
-/* Marca de acceso: serif de sistema, sin nuevas fuentes externas. */
-#app>header .brand-title,.brand-lockup-login .brand-title{display:block;color:#f2c45b;font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.04em;line-height:1.05;white-space:nowrap}
+/* Marca de acceso: Playfair Display dorada. */
+#app>header .brand-title,.brand-lockup-login .brand-title{display:block;color:#f2c45b;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.04em;line-height:1.05;white-space:nowrap}
 @supports (-webkit-background-clip:text){
  #app>header .brand-title,.brand-lockup-login .brand-title{background:linear-gradient(180deg,#fff0be 0%,#f2c45b 48%,#c48d28 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.65)) drop-shadow(0 0 10px rgba(242,196,91,.22))}
 }
@@ -963,14 +960,14 @@ body{height:100dvh;overflow:hidden}
 <symbol id="cl" viewBox="0 0 60 60"><g><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#d63f39"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#f8f9fb" transform="rotate(90 30 30)"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#4260f0" transform="rotate(180 30 30)"/><use href="#h" x="18" y="3" width="24" height="24" fill="none" color="#d1b56a" transform="rotate(270 30 30)"/></g></symbol></defs></svg>
 
 <section id="login">
-  <img class="login-header-img" src="/admin/alchemy-dashboard-header.svg" alt="Alchemy Dashboard" width="1669" height="329">
+  <div class="brand-lockup brand-lockup-login"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><strong class="brand-title">Alchemy Dashboard</strong></div>
   <p>Entra con tu contraseña para editar tu página.</p>
   <div class="box"><div class="password-wrap"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="password-toggle" id="togglePw" type="button" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button class="btn login-submit" id="go" style="background:#d4a900!important;background-image:none!important;background-color:#d4a900!important;color:#171b25!important;border:1px solid #e6c12b!important;box-shadow:0 4px 12px rgba(0,0,0,.24)!important">Entrar</button></div>
 </section>
 
 <div id="app" hidden>
   <header><div class="in">
-    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><img class="app-header-img" src="/admin/alchemy-dashboard-header.svg" alt="Alchemy Dashboard" width="1669" height="329"></div>
+    <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><strong class="brand-title">Alchemy Dashboard</strong></div>
     <div class="view-mode-controls" role="group" aria-label="Modo de vista"><button class="btn ghost view-mode-btn" id="viewMobile" type="button" title="Vista móvil" aria-label="Vista móvil" aria-pressed="false"><span>Móvil</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg></button><button class="btn ghost view-mode-btn" id="viewDesktop" type="button" title="Vista escritorio" aria-label="Vista escritorio" aria-pressed="true"><span>Escritorio</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="14" rx="1.8"/><path d="M8 21h8m-4-4v4"/></svg></button></div>
     <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>Deshacer</span></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg><span>Rehacer</span></button><button class="btn ghost" id="out" type="button" title="Salir del panel" aria-label="Salir del panel"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
