@@ -724,7 +724,7 @@ body{height:100dvh;overflow:hidden}
  .canvas-editor-grid.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) var(--inspector-w) 0;grid-template-areas:"tools stage inspector ."}
  .canvas-editor-grid.inspector-collapsed.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0 0;grid-template-areas:"tools stage . ."}
  .canvas-editor-grid.thumbs-collapsed .canvas-inspector{padding-bottom:64px}
- .canvas-stage-scroll{padding-top:64px}
+ .canvas-stage-scroll{padding-top:var(--rotate-clearance,64px)}
 }
 @media(max-width:900px){
  .canvas-editor-grid.inspector-open .canvas-inspector{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
@@ -777,7 +777,6 @@ body{height:100dvh;overflow:hidden}
 .thumbs-toggle-bottom.toolbar-thumbs-toggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .canvas-selection-controls[data-compact-handles="true"] .canvas-handle{width:12px;height:12px;transform:translate(-50%,-50%) scale(calc(var(--handle-inv-scale,1)*.82))}
 .canvas-selection-controls[data-compact-handles="true"] .canvas-handle::after{inset:-6px}
-.canvas-selection-controls[data-compact-handles="true"] .canvas-rotate{transform:translate(-50%,-50%)}
 @media(max-width:900px){
  .canvas-editor-grid{--tools-w:64px}
  .canvas-tools{gap:4px;padding:5px}
@@ -833,13 +832,13 @@ body{height:100dvh;overflow:hidden}
 
 
 /* Compact editor layout: keep the desktop panel grid untouched. */
+@media(max-width:900px){
 .canvas-selection-controls[data-compact-handles="true"] .canvas-rotate{
  width:44px;height:44px;min-width:44px;min-height:44px;
  top:var(--handle-rotate-offset,-44px);
  transform:translate(-50%,-50%) scale(var(--handle-inv-scale,1));
  transform-origin:center center
 }
-@media(max-width:900px){
  .canvas-editor-grid>.canvas-tools,
  .canvas-editor-grid>.canvas-main,
  .canvas-editor-grid>.canvas-inspector,
