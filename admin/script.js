@@ -119,6 +119,7 @@ function applyCanvasZoom(next){
    stage.style.setProperty('--stage-scale', String(safeScale));
    stage.style.setProperty('--handle-inv-scale', String(handleInvScale));
    stage.style.setProperty('--handle-rotate-offset', (-44 * handleInvScale) + 'px');
+   scroll.style.setProperty('--rotate-clearance', Math.ceil(66 * safeScale * handleInvScale + 8) + 'px');
   inner.style.width=Math.round(960*scale)+'px';inner.style.height=Math.round(logicalHeight*scale)+'px';
  }
  const label=$('zoomLabel');if(label)label.textContent=Math.round(state.zoom*100)+'%';
