@@ -538,7 +538,7 @@ function fitThumbnailScales(rail){
   const rawHeight=frame?.dataset.logicalHeight||node.dataset.logicalHeight||String(frame?.style.height||'').replace('px','');
   const parsedHeight=Number(rawHeight),logicalHeight=Number.isFinite(parsedHeight)&&parsedHeight>0?parsedHeight:620;
   node.style.width=logicalWidth+'px';node.style.height=logicalHeight+'px';
-  node.style.transform='scale('+Math.min(w/logicalWidth,h/Math.max(1,logicalHeight)).toFixed(4)+')';
+  node.style.transform='scale('+(w/logicalWidth).toFixed(4)+')';
  });
 }
 function observeThumbnailHydration(){
