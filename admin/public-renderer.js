@@ -8,6 +8,7 @@
   ['subscribe','Suscripción','#subscribe'],['contact','Contacto','#contact']
  ];
  let htmlPromise=null,frame=null,lastContent='',renderSequence=0,thumbnailHeightFrame=null;
+ const thumbnailRefreshSequences=new Map();
  const pendingThumbnailRails=new Set();
  function scheduleThumbnailHeightChange(rail){
   pendingThumbnailRails.add(rail);
@@ -90,60 +91,229 @@
   const reset='<style>html,body{margin:0!important;padding:0!important;width:100%!important;min-height:0!important}body{overflow:visible!important}*,*::before,*::after{box-sizing:border-box}</style>';
   return '<!doctype html><html><head><meta charset="utf-8">'+viewport+base+styles+reset+'</head><body>'+clone.outerHTML+'</body></html>';
  }
- function createThumbnail(entry,doc,rail,logicalWidth){
-  const button=document.createElement('button');button.type='button';button.className='canvas-thumbnail';button.dataset.sectionId=entry.id;
-  if(window.AlchemistEditorState?.activeSectionId===entry.id)button.classList.add('is-active');
-  const viewport=document.createElement('span');viewport.className='canvas-thumbnail-viewport';
-  const scale=document.createElement('span');scale.className='thumbnail-scale';
+ function prepareThumbnailClone(entry,doc){
+  const source=findSection(doc,entry.id,entry.index);
+  if(!source)return null;
+  const clone=source.cloneNode(true);
+  normalizeMediaReferences(clone);
+  clone.querySelectorAll('script').forEach(script=>script.remove());
+  clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{
+   const placeholder=doc.createElement('div');
+   placeholder.textContent=media.tagName==='IFRAME'?'Reproductor de vídeo':'Contenido multimedia';
+   placeholder.style.cssText='display:grid;place-items:center;min-height:90px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';
+   media.replaceWith(placeholder);
+  });
+  [clone,...clone.querySelectorAll('*')].forEach(node=>Array.from(node.attributes||[]).forEach(attribute=>{
+   if(/^on/i.test(attribute.name)||attribute.name==='srcdoc')node.removeAttribute(attribute.name);
+  }));
+  clone.querySelectorAll('a[href]').forEach(link=>{
+   const value=link.getAttribute('href');
+   if(value&&!value.startsWith('#')&&!/^(https?:|mailto:|tel:)/i.test(value)&&!value.startsWith('//'))link.setAttribute('href',new URL(value,location.origin+'/').href);
+  });
+  clone.style.setProperty('display','block','important');
+  clone.style.setProperty('width','100%','important');
+  clone.style.setProperty('max-width','none','important');
+  clone.style.setProperty('margin','0','important');
+  return clone;
+ }
+ function buildThumbnailScale(entry,doc,rail,logicalWidth,onReady,preparedClone){
+  const scale=document.createElement('span');
+  scale.className='thumbnail-scale';
   const estimatedHeight=sectionHeight(entry.id);
   scale.style.cssText='display:block;position:absolute;left:0;top:0;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;transform:scale(.1);transform-origin:top left';
-  scale.dataset.logicalWidth=String(logicalWidth);scale.dataset.logicalHeight=String(estimatedHeight);
-  const source=findSection(doc,entry.id,entry.index);
-  if(source){
-   const clone=source.cloneNode(true);normalizeMediaReferences(clone);
-   clone.querySelectorAll('script').forEach(script=>script.remove());
-   clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{
-    const placeholder=doc.createElement('div');placeholder.textContent=media.tagName==='IFRAME'?'Reproductor de vídeo':'Contenido multimedia';
-    placeholder.style.cssText='display:grid;place-items:center;min-height:90px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';media.replaceWith(placeholder);
+  scale.dataset.logicalWidth=String(logicalWidth);
+  scale.dataset.logicalHeight=String(estimatedHeight);
+  const clone=preparedClone===undefined?prepareThumbnailClone(entry,doc):preparedClone;
+  if(!clone){
+   const missing=document.createElement('span');
+   missing.textContent='Esta sección aún no aparece en el sitio público';
+   missing.style.cssText='display:block;width:'+logicalWidth+'px;height:420px;padding:40px;background:#111b30;color:#dce7f7;font:36px Arial';
+   scale.append(missing);
+   scale.dataset.logicalHeight='420';
+   if(onReady)requestAnimationFrame(onReady);
+   return scale;
+  }
+  const iframe=document.createElement('iframe');
+  iframe.className='thumbnail-frame';
+  iframe.dataset.thumbnailFrame='true';
+  iframe.dataset.logicalWidth=String(logicalWidth);
+  iframe.dataset.logicalHeight=String(estimatedHeight);
+  iframe.title='Vista previa de '+entry.label;
+  iframe.setAttribute('aria-hidden','true');
+  iframe.setAttribute('sandbox','allow-same-origin');
+  iframe.tabIndex=-1;
+  iframe.style.cssText='display:block;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;max-width:none;border:0;pointer-events:none';
+  const markup=thumbnailDocumentMarkup(clone,doc,logicalWidth);
+  iframe._thumbnailSrcdoc=markup;
+  scale.append(iframe);
+  let ready=false;
+  const measure=()=>{
+   if(!iframe.isConnected)return estimatedHeight;
+   const innerSection=iframe.contentDocument?.body?.firstElementChild;
+   if(!innerSection)return Number(iframe.dataset.logicalHeight)||estimatedHeight;
+   const height=Math.ceil(Math.max(innerSection.scrollHeight,innerSection.offsetHeight,innerSection.getBoundingClientRect().height));
+   if(Number.isFinite(height)&&height>0){
+    iframe.dataset.logicalHeight=String(height);
+    scale.dataset.logicalHeight=String(height);
+    scale.style.height=height+'px';
+    iframe.style.height=height+'px';
+    scheduleThumbnailHeightChange(rail);
+    return height;
+   }
+   return Number(iframe.dataset.logicalHeight)||estimatedHeight;
+  };
+  const scheduleMeasure=()=>requestAnimationFrame(()=>requestAnimationFrame(measure));
+  iframe.addEventListener('load',()=>{
+   if(!iframe.isConnected||!rail.isConnected)return;
+   const innerDoc=iframe.contentDocument;
+   if(!innerDoc)return;
+   rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-frame-load'));
+   const innerSection=innerDoc.body?.firstElementChild;
+   if(innerSection&&window.ResizeObserver){
+    const observer=new ResizeObserver(scheduleMeasure);
+    observer.observe(innerSection);
+    iframe._thumbnailMeasureObserver=observer;
+   }
+   const waits=Array.from(innerDoc.querySelectorAll('img')).map(image=>{
+    if(!image.complete)return new Promise(resolve=>{
+     image.addEventListener('load',resolve,{once:true});
+     image.addEventListener('error',resolve,{once:true});
+    }).then(()=>typeof image.decode==='function'?image.decode().catch(()=>{}):undefined);
+    return typeof image.decode==='function'?image.decode().catch(()=>{}):Promise.resolve();
    });
-   [clone,...clone.querySelectorAll('*')].forEach(node=>Array.from(node.attributes||[]).forEach(attribute=>{if(/^on/i.test(attribute.name)||attribute.name==='srcdoc')node.removeAttribute(attribute.name);}));
-   clone.querySelectorAll('a[href]').forEach(link=>{const value=link.getAttribute('href');if(value&&!value.startsWith('#')&&!/^(https?:|mailto:|tel:)/i.test(value)&&!value.startsWith('//'))link.setAttribute('href',new URL(value,location.origin+'/').href);});
-   clone.style.setProperty('display','block','important');clone.style.setProperty('width','100%','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('margin','0','important');
-   const iframe=document.createElement('iframe');iframe.className='thumbnail-frame';iframe.dataset.thumbnailFrame='true';iframe.dataset.logicalWidth=String(logicalWidth);iframe.title='Vista previa de '+entry.label;iframe.setAttribute('aria-hidden','true');iframe.setAttribute('sandbox','allow-same-origin');iframe.tabIndex=-1;
-   iframe.style.cssText='display:block;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;max-width:none;border:0;pointer-events:none';scale.append(iframe);
-   iframe.addEventListener('load',()=>{
-    if(!iframe.isConnected||!rail.isConnected)return;
-    const innerDoc=iframe.contentDocument,innerSection=innerDoc?.body?.firstElementChild;if(!innerDoc||!innerSection)return;
-    rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-frame-load'));
-    const measure=()=>{if(!iframe.isConnected||!innerSection.isConnected)return;const height=Math.ceil(Math.max(innerSection.scrollHeight,innerSection.offsetHeight,innerSection.getBoundingClientRect().height));if(!Number.isFinite(height)||height<=0||Number(iframe.dataset.logicalHeight)===height)return;iframe.dataset.logicalHeight=String(height);scale.dataset.logicalHeight=String(height);scale.style.height=height+'px';iframe.style.height=height+'px';scheduleThumbnailHeightChange(rail);};
-    const scheduleMeasure=()=>requestAnimationFrame(()=>requestAnimationFrame(measure));
-    if(window.ResizeObserver){const observer=new ResizeObserver(scheduleMeasure);observer.observe(innerSection);iframe._thumbnailMeasureObserver=observer;}
-    innerDoc.querySelectorAll('img').forEach(image=>{image.addEventListener('load',scheduleMeasure,{once:true});image.addEventListener('error',scheduleMeasure,{once:true});if(image.complete){if(typeof image.decode==='function')image.decode().then(scheduleMeasure).catch(scheduleMeasure);else scheduleMeasure();}});
-    if(innerDoc.fonts?.ready)innerDoc.fonts.ready.then(scheduleMeasure);scheduleMeasure();
-   },{once:true});
-   iframe.srcdoc=thumbnailDocumentMarkup(clone,doc,logicalWidth);
-  }else{const missing=document.createElement('span');missing.textContent='Esta sección aún no aparece en el sitio público';missing.style.cssText='display:block;width:'+logicalWidth+'px;height:420px;padding:40px;background:#111b30;color:#dce7f7;font:36px Arial';scale.append(missing);scale.dataset.logicalHeight='420';}
-  viewport.append(scale);const label=document.createElement('span');label.className='canvas-thumbnail-label';label.textContent=entry.label;button.append(viewport,label);return button;
+   if(innerDoc.fonts?.ready)waits.push(innerDoc.fonts.ready.catch(()=>{}));
+   Promise.allSettled(waits).then(()=>{
+    if(!iframe.isConnected||ready)return;
+    measure();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(!iframe.isConnected||ready)return;
+     ready=true;
+     if(onReady)onReady();
+    }));
+   });
+   scheduleMeasure();
+  },{once:true});
+  iframe.srcdoc=markup;
+  return scale;
+ }
+ function createThumbnail(entry,doc,rail,logicalWidth){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='canvas-thumbnail';
+  button.dataset.sectionId=entry.id;
+  if(window.AlchemistEditorState?.activeSectionId===entry.id)button.classList.add('is-active');
+  const viewport=document.createElement('span');
+  viewport.className='canvas-thumbnail-viewport';
+  viewport.append(buildThumbnailScale(entry,doc,rail,logicalWidth,()=>{
+   if(rail.isConnected)rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-frame-load'));
+  }));
+  const label=document.createElement('span');
+  label.className='canvas-thumbnail-label';
+  label.textContent=entry.label;
+  button.append(viewport,label);
+  return button;
  }
  function renderThumbnails(){
-  const rail=document.getElementById('canvas-thumbnails');if(!rail)return;
-  const sequence=++renderSequence,logicalWidth=thumbnailWidth();disposeThumbnailFrames(rail);rail.replaceChildren();
-  publicDocument().then(doc=>{if(!rail.isConnected||sequence!==renderSequence)return;sectionEntries().forEach(entry=>rail.append(createThumbnail(entry,doc,rail,logicalWidth)));scheduleThumbnailHeightChange(rail);})
-   .catch(error=>{if(rail.isConnected&&sequence===renderSequence)rail.innerHTML='<span class="canvas-thumbnail-label">No se pudieron generar miniaturas: '+esc(error.message)+'</span>';});
- }
- function refreshThumbnail(sectionId){
-  const rail=document.getElementById('canvas-thumbnails');if(!rail)return;
-  const entry=sectionEntries().find(item=>item.id===sectionId);if(!entry)return;
-  const sequence=++renderSequence,logicalWidth=thumbnailWidth(),existing=rail.querySelector('.canvas-thumbnail[data-section-id="'+CSS.escape(sectionId)+'"]');
+  const rail=document.getElementById('canvas-thumbnails');
+  if(!rail)return;
+  const sequence=++renderSequence,logicalWidth=thumbnailWidth();
+  thumbnailRefreshSequences.clear();
+  disposeThumbnailFrames(rail);
+  rail.replaceChildren();
   publicDocument().then(doc=>{
    if(!rail.isConnected||sequence!==renderSequence)return;
-   const replacement=createThumbnail(entry,doc,rail,logicalWidth);
-   if(existing?.isConnected){const frame=existing.querySelector('iframe[data-thumbnail-frame]'),observer=frame?._thumbnailMeasureObserver;if(observer)observer.disconnect();existing.replaceWith(replacement);}
-   else rail.append(replacement);
-   rail.querySelectorAll('.canvas-thumbnail').forEach(button=>button.classList.toggle('is-active',button.dataset.sectionId===window.AlchemistEditorState?.activeSectionId));
+   sectionEntries().forEach(entry=>rail.append(createThumbnail(entry,doc,rail,logicalWidth)));
    scheduleThumbnailHeightChange(rail);
-   if(window.AlchemistEditorState?.canvasMode==='public'){const stage=document.getElementById('canvas-stage');if(stage)renderCanvas(stage,window.AlchemistEditorState.activeSectionId,stage.offsetHeight);}
-  }).catch(error=>{if(rail.isConnected&&sequence===renderSequence&&existing?.isConnected){const label=existing.querySelector('.canvas-thumbnail-label');if(label)label.textContent='Error al actualizar: '+esc(error.message);}});
+  }).catch(error=>{
+   if(rail.isConnected&&sequence===renderSequence)rail.innerHTML='<span class="canvas-thumbnail-label">No se pudieron generar miniaturas: '+esc(error.message)+'</span>';
+  });
+ }
+ function applyInlineThumbnailScale(viewport,scaleNode,logicalWidth){
+  const viewportWidth=viewport.clientWidth||viewport.getBoundingClientRect().width;
+  const viewportHeight=viewport.clientHeight||1;
+  const logicalHeight=Math.max(1,Number(scaleNode.dataset.logicalHeight)||620);
+  if(viewportWidth>0&&logicalWidth>0){
+   const scale=Math.min(viewportWidth/logicalWidth,viewportHeight/logicalHeight);
+   scaleNode.style.width=logicalWidth+'px';
+   scaleNode.style.height=logicalHeight+'px';
+   scaleNode.style.transform='scale('+scale.toFixed(4)+')';
+  }
+ }
+ function refreshThumbnail(sectionId){
+  const rail=document.getElementById('canvas-thumbnails');
+  if(!rail||!sectionId)return;
+  const entry=sectionEntries().find(item=>item.id===sectionId);
+  if(!entry)return;
+  const globalSequence=renderSequence;
+  const sectionSequence=(thumbnailRefreshSequences.get(sectionId)||0)+1;
+  thumbnailRefreshSequences.set(sectionId,sectionSequence);
+  const logicalWidth=thumbnailWidth();
+  const existing=rail.querySelector('.canvas-thumbnail[data-section-id="'+CSS.escape(sectionId)+'"]');
+  const viewport=existing?.querySelector('.canvas-thumbnail-viewport');
+  const existingScale=viewport?.querySelector('.thumbnail-scale');
+  const existingFrame=existingScale?.querySelector('iframe[data-thumbnail-frame]');
+  const isStale=()=>!rail.isConnected||globalSequence!==renderSequence||thumbnailRefreshSequences.get(sectionId)!==sectionSequence;
+  publicDocument().then(doc=>{
+   if(isStale())return;
+   const clone=prepareThumbnailClone(entry,doc);
+   const nextMarkup=clone?thumbnailDocumentMarkup(clone,doc,logicalWidth):null;
+   if(existingFrame&&existingFrame._thumbnailSrcdoc===nextMarkup&&Number(existingFrame.dataset.logicalWidth)===logicalWidth){
+    const label=existing.querySelector('.canvas-thumbnail-label');
+    if(label)label.textContent=entry.label;
+    rail.querySelectorAll('.canvas-thumbnail').forEach(button=>button.classList.toggle('is-active',button.dataset.sectionId===window.AlchemistEditorState?.activeSectionId));
+    return;
+   }
+   if(!existing||!viewport){
+    rail.append(createThumbnail(entry,doc,rail,logicalWidth));
+    scheduleThumbnailHeightChange(rail);
+    return;
+   }
+   let swapped=false,fallbackTimer=null;
+   const candidateScale=buildThumbnailScale(entry,doc,rail,logicalWidth,commitSwap,clone);
+   candidateScale.style.visibility='hidden';
+   candidateScale.style.opacity='0';
+   candidateScale.style.pointerEvents='none';
+   candidateScale.style.position='absolute';
+   candidateScale.style.inset='0 auto auto 0';
+   viewport.append(candidateScale);
+   function commitSwap(){
+    if(swapped)return;
+    swapped=true;
+    if(fallbackTimer!==null)clearTimeout(fallbackTimer);
+    if(isStale()){
+     const observer=candidateScale.querySelector('iframe')?._thumbnailMeasureObserver;
+     if(observer)observer.disconnect();
+     candidateScale.remove();
+     return;
+    }
+    applyInlineThumbnailScale(viewport,candidateScale,logicalWidth);
+    candidateScale.style.removeProperty('visibility');
+    candidateScale.style.removeProperty('opacity');
+    candidateScale.style.removeProperty('pointer-events');
+    if(existingScale&&existingScale!==candidateScale){
+     const oldFrame=existingScale.querySelector('iframe[data-thumbnail-frame]');
+     const oldObserver=oldFrame?._thumbnailMeasureObserver;
+     if(oldObserver)oldObserver.disconnect();
+     existingScale.remove();
+    }
+    const label=existing.querySelector('.canvas-thumbnail-label');
+    if(label)label.textContent=entry.label;
+    rail.querySelectorAll('.canvas-thumbnail').forEach(button=>button.classList.toggle('is-active',button.dataset.sectionId===window.AlchemistEditorState?.activeSectionId));
+    rail.dispatchEvent(new CustomEvent('alchemist:thumbnail-frame-load',{detail:{sectionId}}));
+    scheduleThumbnailHeightChange(rail);
+    if(window.AlchemistEditorState?.canvasMode==='public'){
+     const stage=document.getElementById('canvas-stage');
+     if(stage)renderCanvas(stage,window.AlchemistEditorState.activeSectionId,stage.offsetHeight);
+    }
+   }
+   fallbackTimer=setTimeout(commitSwap,1500);
+   if(!candidateScale.querySelector('iframe[data-thumbnail-frame]'))requestAnimationFrame(commitSwap);
+  }).catch(error=>{
+   if(!isStale()&&existing?.isConnected){
+    const label=existing.querySelector('.canvas-thumbnail-label');
+    if(label)label.textContent='Error al actualizar: '+esc(error.message);
+   }
+  });
  }
  function setThumbnailViewportWidth(width){
   const next=Number(width)===390?390:960,changed=next!==thumbnailViewportWidth;thumbnailViewportWidth=next;
@@ -225,5 +395,5 @@
   }).catch(error=>{if(!stage.isConnected)return;const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='No se pudo cargar la composición pública: '+error.message;stage.replaceChildren(missing);});
  }
  function refresh(){lastContent='';renderThumbnails();if(window.AlchemistEditorState?.canvasMode==='public'){const stage=document.getElementById('canvas-stage');if(stage)renderCanvas(stage,window.AlchemistEditorState.activeSectionId,stage.offsetHeight);}}
- window.AlchemistPublicRenderer={renderThumbnails,refreshThumbnail,renderCanvas,refresh,setThumbnailViewportWidth,thumbnailViewportWidth:()=>thumbnailWidth(),version:'central-hydrated-public-dom-v6'};
+ window.AlchemistPublicRenderer={renderThumbnails,refreshThumbnail,renderCanvas,refresh,setThumbnailViewportWidth,sectionIds:()=>sectionEntries().map(entry=>entry.id),thumbnailViewportWidth:()=>thumbnailWidth(),version:'central-hydrated-public-dom-v7'};
 })();
