@@ -444,9 +444,12 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         var PUBLIC_SHAPE_CLIPS={triangle:'polygon(50% 0,100% 100%,0 100%)',diamond:'polygon(50% 0,100% 50%,50% 100%,0 50%)',star:'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',arrow:'polygon(0 35%,55% 35%,55% 15%,100% 50%,55% 85%,55% 65%,0 65%)'};
         // Elementos nuevos del editor (texto, imagen, PDF, vídeo, botón, icono,
         // emoji, figura, widget) creados desde el lienzo. Las formas de fondo
-        // (isBackground / role 'background' / forma 960xalto-de-sección en 0,0)
+        // (isBackground / role 'background' / nombre 'Fondo' / forma de
+        // ancho completo del lienzo 960xalto-de-sección en 0,0 o más ancha)
         // no se renderizan: antes aparecían como rectángulos de hasta 600x120 px
-        // al final de cada sección. Los elementos ligados a una clave heredada
+        // al final de cada sección. Una forma tan ancha como el lienzo es, en
+        // flujo vertical, una banda de fondo aunque haya perdido la marca.
+        // Los elementos ligados a una clave heredada
         // (binding/contentBinding) tampoco se renderizan aquí porque su valor ya
         // se muestra por la ruta heredada y el panel lo espeja allí al guardar;
         // hacerlo aquí lo duplicaría. Sin innerHTML con contenido del editor:
@@ -463,7 +466,9 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
           elements.forEach(function(el){
             if(!el||typeof el!=='object'||el.visible===false)return;
             if(el.isBackground===true||el.role==='background')return;
-            if(el.type==='shape'&&Number(el.x)===0&&Number(el.y)===0&&Number(el.width)>=960&&Number(el.height)>=440)return;
+            if(el.type==='shape'&&typeof el.name==='string'&&/^fondo\b/i.test(el.name.trim()))return;
+            if(el.type==='shape'&&Number(el.x)<=0&&Number(el.y)<=0&&Number(el.width)>=960&&Number(el.height)>=440)return;
+            if(el.type==='shape'&&Number(el.width)>=960)return;
             if((typeof el.binding==='string'&&el.binding.trim())||(typeof el.contentBinding==='string'&&el.contentBinding.trim()))return;
             var node=null,style=el.buttonStyle;
             if(el.type==='text'){
@@ -520,7 +525,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
               else if(kind==='rounded')node.style.borderRadius=numOk(el.borderRadius,0,200,18)+'px';
               if(PUBLIC_SHAPE_CLIPS[kind])node.style.clipPath=PUBLIC_SHAPE_CLIPS[kind];
               var bw=numOk(el.borderWidth,0,20,0);if(bw>0)node.style.border=bw+'px solid '+(hex(el.borderColor)||'#ffffff');
-              node.style.width=numOk(el.width,8,600,200)+'px';node.style.height=numOk(el.height,8,600,120)+'px';node.style.maxWidth='100%';
+              var shapeW=numOk(el.width,8,600,200);var shapeHraw=Number(el.height);var shapeH=shapeHraw>0?Math.round(shapeHraw*shapeW/Math.max(1,Number(el.width)||shapeW)):numOk(el.height,8,600,120);shapeH=Math.max(8,Math.min(600,shapeH));node.style.width=shapeW+'px';node.style.height=shapeH+'px';node.style.maxWidth='100%';
             }else if(el.type==='widget'){
               var kind=['card','quote','cta','counter'].indexOf(el.widgetKind)>=0?el.widgetKind:'card';
               node=document.createElement('div');node.className='canvas-widget canvas-widget-'+kind;
