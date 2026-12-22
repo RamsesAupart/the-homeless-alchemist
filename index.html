@@ -121,6 +121,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 .admin-editor-public-blocks>p{line-height:1.65;overflow-wrap:anywhere}
 .admin-editor-public-blocks img{display:block;max-width:100%;height:auto;object-fit:contain}
 .admin-editor-public-blocks iframe{max-width:100%;border-radius:12px}
+.admin-editor-public-blocks .custom-video{display:block;position:relative;width:100%;max-width:48rem;aspect-ratio:16/9;margin:0 auto;border:0}
+.admin-editor-public-blocks .custom-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .admin-editor-public-blocks .canvas-button{display:inline-block;padding:.7rem 1.4rem;border-radius:999px;font-weight:700;text-decoration:none;text-align:center}
 .admin-editor-public-blocks .canvas-button-gold{background:linear-gradient(135deg,#d4a900,#edbd4c);color:#1a1206}
 .admin-editor-public-blocks .canvas-button-dark{background:#0b1f3a;color:#f4e9d0}
@@ -440,11 +442,17 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         };
         var PUBLIC_ICON_PATHS={star:'<path d="m12 2 3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21.2l1.4-7L2 9.4l7-.8z"/>',heart:'<path d="M12 21C7 16.5 3 13 3 8.9 3 6 5.2 4 7.8 4c1.7 0 3.2.9 4.2 2.4C13 4.9 14.5 4 16.2 4 18.8 4 21 6 21 8.9c0 4.1-4 7.6-9 12.1Z"/>',bolt:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',check:'<path d="m4 12.5 5 5L20 6.5"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',pin:'<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',camera:'<path d="M3 7h3l2-2h8l2 2h3v13H3z"/><circle cx="12" cy="13" r="3.5"/>',gift:'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4 0-5.5-1.5C5 5 7 3 9 4s3 4 3 4Zm0 0s4 0 5.5-1.5C17 5 15 3 13 4s-3 4-3 4Z"/>',sparkles:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/>',home:'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>',cart:'<path d="M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h8.5a2 2 0 0 0 2-1.6L21.5 7H6"/><circle cx="9" cy="21" r="1.6"/><circle cx="17" cy="21" r="1.6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
         var PUBLIC_SHAPE_CLIPS={triangle:'polygon(50% 0,100% 100%,0 100%)',diamond:'polygon(50% 0,100% 50%,50% 100%,0 50%)',star:'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)',arrow:'polygon(0 35%,55% 35%,55% 15%,100% 50%,55% 85%,55% 65%,0 65%)'};
-        // Elementos nuevos del editor (botón, icono, emoji, figura, widget) creados
-        // desde el lienzo. Solo se renderizan estos tipos: el resto del contenido
-        // de la sección ya se muestra por las claves heredadas. Sin innerHTML con
-        // contenido del editor: texto con textContent, SVG solo desde la lista
-        // permitida PUBLIC_ICON_PATHS y formas solo desde PUBLIC_SHAPE_CLIPS.
+        // Elementos nuevos del editor (texto, imagen, PDF, vídeo, botón, icono,
+        // emoji, figura, widget) creados desde el lienzo. Las formas de fondo
+        // (isBackground / role 'background' / forma 960xalto-de-sección en 0,0)
+        // no se renderizan: antes aparecían como rectángulos de hasta 600x120 px
+        // al final de cada sección. Los elementos ligados a una clave heredada
+        // (binding/contentBinding) tampoco se renderizan aquí porque su valor ya
+        // se muestra por la ruta heredada y el panel lo espeja allí al guardar;
+        // hacerlo aquí lo duplicaría. Sin innerHTML con contenido del editor:
+        // texto con textContent, SVG solo desde la lista permitida
+        // PUBLIC_ICON_PATHS y formas solo desde PUBLIC_SHAPE_CLIPS; las URLs de
+        // imagen/PDF/vídeo se validan con isSafePublicMediaUrl como en la ruta fija.
         function renderEditorElements(elements,container){
           if(!container||!Array.isArray(elements))return;
           var hex=function(v){return /^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):'';};
@@ -454,8 +462,40 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
           var applyTextStyle=function(node,el,min,max){var c=hex(el.color);if(c)node.style.color=c;var f=fontOk(el.fontFamily);if(f)node.style.fontFamily=f;var s=numOk(el.fontSize,min,max,0);if(s)node.style.fontSize=s+'px';};
           elements.forEach(function(el){
             if(!el||typeof el!=='object'||el.visible===false)return;
+            if(el.isBackground===true||el.role==='background')return;
+            if(el.type==='shape'&&Number(el.x)===0&&Number(el.y)===0&&Number(el.width)>=960&&Number(el.height)>=440)return;
+            if((typeof el.binding==='string'&&el.binding.trim())||(typeof el.contentBinding==='string'&&el.contentBinding.trim()))return;
             var node=null,style=el.buttonStyle;
-            if(el.type==='button'){
+            if(el.type==='text'){
+              var textValue=typeof el.content==='string'?el.content:(typeof el.text==='string'?el.text:'');
+              if(!textValue.trim())return;
+              node=document.createElement('p');
+              node.textContent=textValue;
+              node.style.whiteSpace='pre-wrap';
+              applyTextStyle(node,el,8,100);
+              if(typeof el.fontWeight==='string'&&el.fontWeight)node.style.fontWeight=el.fontWeight;
+              if(el.fontStyle==='italic'||el.fontStyle==='normal')node.style.fontStyle=el.fontStyle;
+              if(['left','center','right','justify'].indexOf(el.textAlign)>=0)node.style.textAlign=el.textAlign;
+            }else if(el.type==='image'){
+              var imageSrc=typeof el.src==='string'&&el.src?el.src:(typeof el.image==='string'&&el.image?el.image:(typeof el.url==='string'?el.url:''));
+              if(!isSafePublicMediaUrl(imageSrc,true))return;
+              node=document.createElement('img');node.src=imageSrc.trim();node.alt=typeof el.alt==='string'&&el.alt?el.alt:(typeof el.name==='string'&&el.name?el.name:'Imagen');node.loading='lazy';node.style.maxWidth='100%';node.style.height='auto';
+            }else if(el.type==='pdf'){
+              var pdfSrc=typeof el.src==='string'&&el.src?el.src:(typeof el.url==='string'?el.url:'');
+              if(!isSafePublicMediaUrl(pdfSrc,false)||!/\.pdf(?:[?#].*)?$/i.test(pdfSrc.trim()))return;
+              node=document.createElement('iframe');node.src=pdfSrc.trim();node.title=typeof el.name==='string'&&el.name?el.name:'Documento PDF';node.loading='lazy';node.style.width='100%';node.style.minHeight='min(75vh,720px)';node.style.border='0';
+            }else if(el.type==='video'){
+              var videoSrc=typeof el.src==='string'&&el.src?el.src:(typeof el.url==='string'?el.url:'');
+              if(typeof videoSrc!=='string'||!videoSrc.trim())return;
+              var videoId='';
+              try{var parsedEl=new URL(videoSrc.trim());var hostEl=parsedEl.hostname.replace(/^www\./,'').toLowerCase();if(hostEl==='youtu.be')videoId=parsedEl.pathname.split('/').filter(Boolean)[0]||'';else if(hostEl==='youtube.com'||hostEl==='m.youtube.com'||hostEl==='youtube-nocookie.com')videoId=parsedEl.searchParams.get('v')||((parsedEl.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)||[])[1]||'');}catch(e){}
+              if(/^[A-Za-z0-9_-]{6,20}$/.test(videoId)){
+                node=document.createElement('div');node.className='custom-video';
+                var frameEl=document.createElement('iframe');frameEl.src='https://www.youtube-nocookie.com/embed/'+videoId;frameEl.title=typeof el.name==='string'&&el.name?el.name:'Video';frameEl.loading='lazy';frameEl.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frameEl.allowFullscreen=true;node.appendChild(frameEl);
+              }else if(isSafePublicMediaUrl(videoSrc,false)&&/\.(mp4|webm)(?:[?#].*)?$/i.test(videoSrc.trim())){
+                node=document.createElement('video');node.src=videoSrc.trim();node.controls=true;node.playsInline=true;node.preload='metadata';node.style.width='100%';
+              }else{return;}
+            }else if(el.type==='button'){
               var link=safeLink(el.link);
               node=link?document.createElement('a'):document.createElement('span');
               node.className='canvas-button canvas-button-'+(['gold','dark','light','ghost'].indexOf(style)>=0?style:'gold');
@@ -498,13 +538,19 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
             if(link)b.href=link;return b;
           }
         }
-        var editorTargets={home:'#hero',welcome:'#welcome',video:'#video',events:'#events',collection:'#collection',identity:'#identity',contact:'#contact'};
+        var editorTargets={home:'#hero',welcome:'#welcome',video:'#video',marketing:'#marketing',events:'#events',collection:'#collection',identity:'#identity',play:'#play',subscribe:'#subscribe',contact:'#contact'};
+        // Sin mapear: 'gallery' no tiene sección propia en la página pública
+        // (sus imágenes viven en #collection #track y ya las renderiza la ruta
+        // heredada de C.gallery) y 'navigation' tampoco (su único elemento es
+        // el texto de marca y la cabecera ya muestra el logo; los rótulos del
+        // menú se editan vía data.menu). Mapearlas aquí duplicaría contenido o
+        // rompería la cabecera fija; hace falta decidir su destino antes.
         Object.keys(editorTargets).forEach(function(editorId){
           var state=data.sectionEditors&&data.sectionEditors[editorId];
           var target=document.querySelector(editorTargets[editorId]);
           if(!target||!state)return;
           var hasBlocks=Array.isArray(state.blocks)&&state.blocks.length>0;
-          var hasElements=Array.isArray(state.elements)&&state.elements.some(function(e){return e&&typeof e==='object'&&['button','icon','emoji','shape','widget'].indexOf(e.type)>=0;});
+          var hasElements=Array.isArray(state.elements)&&state.elements.some(function(e){return e&&typeof e==='object'&&['button','icon','emoji','shape','widget','text','image','pdf','video'].indexOf(e.type)>=0;});
           if(!hasBlocks&&!hasElements)return;
           var root=document.createElement('div');
           root.className='admin-editor-public-blocks';
