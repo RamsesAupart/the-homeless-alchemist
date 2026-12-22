@@ -1014,6 +1014,54 @@ body{height:100dvh;overflow:hidden}
  .canvas-editor-grid>.canvas-inspector,.canvas-editor-grid.inspector-open>.canvas-inspector{max-height:min(36dvh,250px)}
 }
 
+/* Miniaturas: regla final unica, escritorio y movil. Por que hacia falta:
+   - En escritorio (>=901px) ninguna correccion anterior llego nunca: todas
+     vivian dentro de @media(max-width:900px). El riel lo gobernaba el bloque
+     "Paneles laterales" sin media query (display:grid de una columna,
+     .canvas-thumbnail{width:100%}), asi que en web las miniaturas eran una
+     sola columna vertical de tarjetas anchas, cada una mostrando solo la
+     parte superior de su vista previa: la "cascada" que veia Marco.
+   - En movil las correcciones se apilaban como un bloque mas en un archivo
+     con ~43 @media, y la altura de cada tarjeta dependia de una cadena
+     circular (fila auto del grid -> tarjeta height:100% -> vista previa
+     flex:1 con aspect-ratio:auto -> altura 0 salvo la etiqueta). La vista
+     previa, que es un iframe de 960px con position:absolute y transform
+     scale, se pintaba entonces como una franja fina apilada sobre la
+     siguiente: otra vez cascada.
+   - Los botones Vista escritorio / Vista movil no cambian las media queries
+     (solo cambian el ancho del lienzo a 390px y el ancho logico de la
+     miniatura); por eso en el mismo aparato se veia igual en ambas
+     modalidades: la modalidad no era el problema, era el CSS.
+   Este bloque va al final del <style> y usa #panel #canvas-thumbnails
+   (dos IDs) para ganar a TODAS las reglas anteriores, en ambos anchos,
+   con alturas fijas y explicitas: escritorio, columna lateral con tarjetas
+   de vista previa de 124px de alto; movil, fila horizontal de 124px con
+   desplazamiento lateral. Las reglas de ocultado (inspector abierto y
+   miniaturas cerradas en movil) se redeclaran aqui con la misma
+   especificidad para que el riel no reaparezca tapando al inspector. */
+#panel #canvas-thumbnails{padding:8px}
+#panel #canvas-thumbnails .canvas-thumbnail{overflow:hidden}
+#panel #canvas-thumbnails .canvas-thumbnail-viewport{overflow:hidden;position:relative}
+@media(min-width:901px){
+ #panel #canvas-thumbnails{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:9px;padding:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 auto;width:100%;min-width:0;max-width:none;display:grid;grid-template-rows:124px auto;gap:5px}
+ #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:none;width:100%;height:124px;min-height:124px;max-height:124px;aspect-ratio:auto}
+ #panel #canvas-thumbnails .canvas-thumbnail-label{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #panel .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
+}
+@media(max-width:900px){
+ #panel #canvas-thumbnails{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:9px;height:112px;min-height:112px;max-height:112px;padding:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;width:124px;min-width:124px;max-width:124px;height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px}
+ #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:1 1 auto;min-height:0;width:100%;height:auto;aspect-ratio:auto}
+ #panel #canvas-thumbnails .canvas-thumbnail-label{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #panel .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
+ #panel .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
+}
+@media(max-width:560px){
+ #panel #canvas-thumbnails{height:96px;min-height:96px;max-height:96px}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex-basis:112px;width:112px;min-width:112px;max-width:112px}
+}
+
 </style>
 </head>
 <body>
