@@ -593,6 +593,7 @@ function render(){
     currentThumbnails.setAttribute('aria-label',nextThumbnails.getAttribute('aria-label')||'Secciones del sitio');
    }
   }
+ }else panelRoot.innerHTML=gridMarkup;
  const editorGrid=panelRoot.querySelector('.canvas-editor-grid');
  const canvasModeButton=$('panel').querySelector('[data-canvas-mode-toggle]');
  if(canvasModeButton){const modeLabel=state.canvasMode==='public'?'Volver al modo de edición':'Cambiar a vista pública';canvasModeButton.title=modeLabel;canvasModeButton.setAttribute('aria-label',modeLabel);}
@@ -618,7 +619,7 @@ function render(){
   restoreScroll(editorGrid?.querySelector('#canvas-thumbnails'),renderScrollState.thumbnails);
  }
  if(renderFocusState){
-  const attributes=['id','name','data-prop','data-field','data-layer','data-add','data-tool','data-zoom','data-inspector-toggle'];
+  const attributes=['id','name','data-prop','data-field','data-layer','data-el-id','data-add','data-tool','data-zoom','data-inspector-toggle','contenteditable'];
   const hasStableKey=attributes.some(attribute=>renderFocusState[attribute]);
   if(hasStableKey){
    const candidates=Array.from(editorGrid?.querySelectorAll('input,textarea,select,button,[tabindex],[contenteditable="true"]')||[]);
