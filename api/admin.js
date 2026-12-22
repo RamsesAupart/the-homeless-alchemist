@@ -112,6 +112,27 @@ function validateVisualSections(content) {
           if (item.style.background != null) validateCssResource(item.style.background, itemLabel + '.style.background', errors);
         }
       });
+      if (section.blocks !== undefined && !Array.isArray(section.blocks)) {
+        errors.push(label + '.blocks debe ser un arreglo.');
+      } else if (Array.isArray(section.blocks)) {
+        if (section.blocks.length > 1000) errors.push(label + ': supera el máximo de 1000 bloques.');
+        section.blocks.forEach((block, index) => {
+          const blockLabel = label + '.blocks[' + index + ']';
+          if (!block || typeof block !== 'object' || Array.isArray(block)) {
+            errors.push(blockLabel + ': bloque inválido.');
+            return;
+          }
+          if (block.image != null && !isSafeResourceUrl(block.image, { allowDataImage: true })) {
+            errors.push(blockLabel + '.image: URL no permitida; data: solo admite imágenes base64 válidas.');
+          }
+          if (block.src != null && !isSafeResourceUrl(block.src, { allowDataImage: true })) {
+            errors.push(blockLabel + '.src: URL no permitida; data: solo admite imágenes base64 válidas.');
+          }
+          if (block.url != null && !isSafeResourceUrl(block.url)) {
+            errors.push(blockLabel + '.url: URL no permitida; solo se admiten HTTPS o rutas relativas.');
+          }
+        });
+      }
     }
   }
   return [...new Set(errors)];
