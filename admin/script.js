@@ -41,6 +41,30 @@ const SECTION_PRESETS={
  ]}
 };
 const PRESET_BY_SECTION={home:'hero',welcome:'editorial',events:'gallery',collection:'gallery',identity:'gallery',subscribe:'closing',contact:'closing'};
+/* Plantillas reales de sección (Fase 1): texto e imágenes tomados del
+ * contenido real del sitio (hero, galería, Identity Pursuit y contacto).
+ * Se eligen en «Plantilla nueva» al crear una sección. */
+const REAL_SECTION_TEMPLATES={
+ hero:{label:'Hero · UNMASK THE GAME.',preset:'hero',title:'UNMASK THE GAME.',text:'YOU ARE MORE THAN YOU THINK YOU ARE',image:'gallery-1.jpg',height:620,contents:{title:'UNMASK THE GAME.',subtitle:'YOU ARE MORE THAN YOU THINK YOU ARE',body:'THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF.'},images:{image:'gallery-1.jpg'}},
+ gallery:{label:'Galería · colección real',preset:'gallery',title:'Discover our collection of The Homeless Alchemist',text:'',image:'gallery-1.jpg',height:620,contents:{title:'Discover our collection of The Homeless Alchemist'},images:{card:['gallery-1.jpg','gallery-2.jpg','gallery-3.jpg','gallery-4.jpg']}},
+ testimonial:{label:'Testimonio · Identity Pursuit',preset:'split',title:'Identity Pursuit.',text:'CAROLINE MYSS — Identity Pursuit.',image:'identity-1.jpg',height:560,contents:{title:'Identity Pursuit.',body:'CAROLINE MYSS — Identity Pursuit.\nKEN BECK — More of Identity Pursuit'},images:{image:'identity-1.jpg'}},
+ contact:{label:'Contacto · correo y teléfono reales',preset:'closing',title:'Contact us',text:'davinolivier@proton.me',image:'',height:440,contents:{title:'Contact us',body:'davinolivier@proton.me\n+33 7 86 64 24 54'},images:{}}
+};
+function buildRealTemplateElements(templateKey,sectionId,customIndex){
+ const tpl=REAL_SECTION_TEMPLATES[templateKey];if(!tpl)return null;
+ const preset=SECTION_PRESETS[tpl.preset]||SECTION_PRESETS.editorial;
+ const counts=Object.create(null);
+ return preset.boxes.map(box=>{
+  counts[box.role]=(counts[box.role]||0)+1;
+  const ordinal=counts[box.role];
+  const imageValue=Array.isArray(tpl.images[box.role])?tpl.images[box.role][ordinal-1]:tpl.images[box.role];
+  const item=Object.assign({},box,{id:sectionId+'-tpl-'+box.role+'-'+ordinal,name:box.role==='background'?'Fondo de sección':box.role==='image'?'Imagen de sección':box.role==='card'?'Foto '+ordinal:box.role==='title'?'Título':box.role==='subtitle'?'Subtítulo':'Texto',content:tpl.contents[box.role]||'',src:imageValue||'',backgroundImage:'',isBackground:box.role==='background',rotation:0,opacity:1,visible:true,color:'#ffffff',fontFamily:'inherit',fontWeight:box.fontWeight||'400'});
+  if(box.role==='title')item.binding='customSections.'+customIndex+'.title';
+  if(box.role==='body')item.binding='customSections.'+customIndex+'.text';
+  if(box.role==='image'&&imageValue){item.binding='customSections.'+customIndex+'.image';item.bindingField='src';}
+  return item;
+ });
+}
 function presetForSection(sectionId,override){
  const key=override||PRESET_BY_SECTION[sectionId]||(String(sectionId).indexOf('custom-')===0?'editorial':'editorial');
  return SECTION_PRESETS[key]||SECTION_PRESETS.editorial;
@@ -328,11 +352,391 @@ function syncSectionsToContent(){
  }
 }
 function snapshot(){syncSectionsToContent();return JSON.stringify({content:C,state:{activeSectionId:state.activeSectionId,selectedElementId:state.selectedElementId,zoom:state.zoom,sectionModel:{schemaVersion:state.sectionModel.schemaVersion,sections:state.sectionModel.sections}}});}
-function commitSnapshot(){if(historyApplying)return;const current=snapshot();if(lastSnapshot!==null&&current!==lastSnapshot){undoStack.push(lastSnapshot);if(undoStack.length>100)undoStack.shift();redoStack.length=0;}lastSnapshot=current;dirty=true;syncHistoryButtons();$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();}
+function commitSnapshot(){if(historyApplying)return;const current=snapshot();if(lastSnapshot!==null&&current!==lastSnapshot){undoStack.push(lastSnapshot);if(undoStack.length>100)undoStack.shift();redoStack.length=0;}lastSnapshot=current;dirty=true;lastEditAt=Date.now();setSaveStatus('dirty');syncHistoryButtons();$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();}
 function mark(){commitSnapshot();}
 function syncHistoryButtons(){if($('undo'))$('undo').disabled=!undoStack.length;if($('redo'))$('redo').disabled=!redoStack.length;}
 function applyHistory(from,to){if(!from.length)return;to.push(snapshot());const restored=JSON.parse(from.pop());C=restored.content;Object.assign(state,restored.state);restoreSectionViewsFromModel();selectedIds=(selectedIds||[]).filter(id=>(state.sectionModel.views[state.activeSectionId]?.elements||[]).some(el=>el.id===id));state.selectedElementId=selectedIds[0]||null;historyApplying=true;lastSnapshot=snapshot();historyApplying=false;dirty=true;render();syncHistoryButtons();$('save')?.classList.add('dirty');}
 function toast(message){const el=$('toast');if(!el)return;el.textContent=message;el.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.hidden=true,3500);}
+/* ===== Fase 1: autoguardado, versiones, exportar, recorte, reglas ===== */
+let saveInProgress=false, autosaveConflict=false, lastEditAt=0, lastSavedAt=0, cropState=null;
+let autosaveTimerStarted=false;
+const VERSIONS_KEY='alchemist_versions_v1';
+const VERSIONS_MAX=8;
+let showGuides=false;
+try{showGuides=localStorage.getItem('alchemist_guides')==='1';}catch(_){}
+
+function savedAgoLabel(){
+ if(!lastSavedAt)return 'Guardado ✓';
+ const seconds=Math.floor((Date.now()-lastSavedAt)/1000);
+ if(seconds<60)return 'Guardado ✓ hace un momento';
+ const minutes=Math.floor(seconds/60);
+ return 'Guardado ✓ hace '+minutes+' min';
+}
+function setSaveStatus(status){
+ const el=$('saveStatus');if(!el)return;
+ el.dataset.status=status;
+ if(status==='saving')el.textContent='Guardando…';
+ else if(status==='dirty')el.textContent='Cambios sin guardar…';
+ else if(status==='saved')el.textContent=savedAgoLabel();
+ else if(status==='conflict')el.textContent='Otro guardado cambió el contenido · recarga el panel';
+ else if(status==='error')el.textContent='No se pudo guardar · se reintentará solo';
+}
+function refreshSavedLabel(){const el=$('saveStatus');if(el&&el.dataset.status==='saved')el.textContent=savedAgoLabel();}
+/* Un solo camino de guardado para el botón manual y el autoguardado: misma
+ * validación, mismo expectedSha y mismo manejo del conflicto 409. El
+ * autoguardado nunca sobrescribe un conflicto y no vacía el historial de
+ * deshacer, para que Ctrl+Z siga funcionando después de guardar solo. */
+async function saveNow(options){
+ const manual=!!(options&&options.manual);
+ if(saveInProgress)return false;
+ if(!dirty){if(manual)toast('No hay cambios pendientes.');return false;}
+ if(manual&&!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return false;
+ const button=$('save');if(button)button.disabled=true;
+ saveInProgress=true;setSaveStatus('saving');
+ try{
+  syncSectionsToContent();
+  const validationErrors=validateSectionResourcesBeforeSave(C);
+  if(validationErrors.length){throw new Error('Guardado bloqueado por validación de recursos: '+validationErrors.slice(0,4).join(' ')+(validationErrors.length>4?' (y '+(validationErrors.length-4)+' errores más).':''));}
+  const saved=await api('save',{content:C,expectedSha:contentSha});
+  if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');
+  contentSha=saved.contentSha;dirty=false;lastSavedAt=Date.now();autosaveConflict=false;
+  if(manual){undoStack.length=0;redoStack.length=0;}
+  lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();setSaveStatus('saved');
+  recordVersion({sha:saved.contentSha,commit:saved.commit||null});
+  if(manual)toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));
+  return true;
+ }catch(error){
+  if(Number(error&&error.status||0)===409){
+   if(manual){
+    toast('Otro guardado cambió el contenido. Recarga para verlo antes de guardar.');
+    if(confirm('Otro guardado cambió el contenido desde que entraste. ¿Recargar la versión más reciente? Perderás los cambios sin guardar.')){await enter();}
+   }else{
+    autosaveConflict=true;setSaveStatus('conflict');
+    toast('Otro guardado cambió el contenido. El autoguardado está en pausa: recarga el panel para ver la versión nueva antes de guardar.');
+   }
+  }else if(Number(error&&error.status||0)===401){lock();toast('Sesión expirada. Vuelve a entrar.');}
+  else{
+   setSaveStatus('error');
+   toast(manual?error.message:('No se pudo autoguardar: '+error.message+' Se reintentará solo.'));
+  }
+  return false;
+ }finally{saveInProgress=false;if(button)button.disabled=false;}
+}
+function startAutosaveWatcher(){
+ if(autosaveTimerStarted)return;autosaveTimerStarted=true;
+ setInterval(()=>{
+  if(!$('app')||$('app').hidden||!token||!contentSha)return;
+  if(dirty&&!saveInProgress&&!autosaveConflict&&Date.now()-lastEditAt>=2500)saveNow({manual:false});
+  else if(!dirty&&lastSavedAt)refreshSavedLabel();
+ },1000);
+}
+/* Versiones: copias del contenido en este navegador (máx. 8, las más viejas
+ * se descartan si no cabe). Cada guardado en GitHub ya es además un commit
+ * en la rama cleanup/admin-api, así que la historia del repo es el respaldo. */
+function readVersions(){try{const list=JSON.parse(localStorage.getItem(VERSIONS_KEY)||'[]');return Array.isArray(list)?list:[];}catch(_){return[];}}
+function writeVersions(list){try{localStorage.setItem(VERSIONS_KEY,JSON.stringify(list.slice(-VERSIONS_MAX)));return true;}catch(_){return false;}}
+function recordVersion(info){
+ try{
+  const content=JSON.stringify(C);
+  const list=readVersions(),last=list[list.length-1];
+  if(last&&last.sha===(info.sha||contentSha||'')&&last.content===content)return;
+  list.push({at:new Date().toISOString(),sha:info.sha||contentSha||'',commit:info.commit||null,content});
+  let kept=list.slice(-VERSIONS_MAX);
+  while(!writeVersions(kept)&&kept.length>1)kept=kept.slice(1);
+ }catch(_){}
+}
+function renderVersionsList(){
+ const host=$('versionsList');if(!host)return;
+ const list=readVersions();
+ if(!list.length){host.innerHTML='<p>No hay versiones guardadas en este navegador todavía. Cada guardado crea una versión nueva.</p>';return;}
+ host.innerHTML=list.map((entry,idx)=>{
+  const when=new Date(entry.at||Date.now());
+  const label=when.toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'});
+  return '<div class="version-row"><div><strong>'+esc(label)+'</strong><small>'+(entry.commit?('commit '+esc(String(entry.commit).slice(0,7))+' · '):'')+'versión '+esc(String(entry.sha||'').slice(0,7))+'</small></div><button type="button" class="small" data-version-restore="'+idx+'">Volver a esta versión</button></div>';
+ }).reverse().join('')+'<p class="versions-note">Las versiones viven en este navegador (máx. '+VERSIONS_MAX+'). Cada guardado también queda como commit en GitHub, en la rama cleanup/admin-api.</p>';
+}
+function openVersions(){renderVersionsList();const modal=$('versionsModal');if(modal)modal.hidden=false;}
+function closeVersions(){const modal=$('versionsModal');if(modal)modal.hidden=true;}
+function restoreVersion(index){
+ const entry=readVersions()[Number(index)];
+ if(!entry)return;
+ if(!confirm('¿Volver a la versión del '+new Date(entry.at||Date.now()).toLocaleString('es-MX')+'? Los cambios sin guardar se perderán. Después podrás guardar o deshacer.'))return;
+ try{
+  C=JSON.parse(entry.content);
+  if(!Array.isArray(C.customSections))C.customSections=[];
+  buildSiteSections();
+  state.activeSectionId='home';state.selectedElementId=null;selectedIds=[];
+  lastSnapshot=snapshot();dirty=true;lastEditAt=Date.now();autosaveConflict=false;
+  setSaveStatus('dirty');closeVersions();render();
+  toast('Versión restaurada en el editor. Se guardará sola en unos segundos, o pulsa Guardar.');
+ }catch(_){toast('No se pudo restaurar esa versión.');}
+}
+function downloadBlob(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function loadExportImage(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.crossOrigin='anonymous';
+  img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('image'));
+  img.src=src;
+ });
+}
+function drawWrappedText(ctx,text,x,y,maxWidth,lineHeight){
+ const words=String(text||'').split(/\s+/).filter(Boolean);
+ let line='',top=y;
+ const lines=[];
+ words.forEach(word=>{
+  const test=line?line+' '+word:word;
+  if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}
+  else line=test;
+ });
+ if(line)lines.push(line);
+ lines.forEach(textLine=>{ctx.fillText(textLine,x,top);top+=lineHeight;});
+ return top;
+}
+/* Exportar PNG: dibujo simplificado de la sección en un lienzo del navegador,
+ * sin servicios externos. Las imágenes cuyo servidor no permite leerlas
+ * (sin CORS) no se pueden dibujar y se avisa cuántas faltaron. */
+async function exportSectionPNG(){
+ const section=activeSection();if(!section)return;
+ const width=960,height=Math.max(1,Math.round(Number(section.height)||540));
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.min(height,4000);
+ const ctx=canvas.getContext('2d');
+ if(!ctx){toast('Tu navegador no permite exportar a PNG.');return;}
+ ctx.fillStyle='#071329';ctx.fillRect(0,0,canvas.width,canvas.height);
+ const bgItem=(section.elements||[]).find(item=>item.isBackground);
+ if(bgItem&&bgItem.backgroundColor){ctx.fillStyle=safeColor(bgItem.backgroundColor,'#071329');ctx.fillRect(0,0,canvas.width,canvas.height);}
+ let skipped=0;
+ const items=(section.elements||[]).slice().sort((a,b)=>(Number(a.zIndex||0))-(Number(b.zIndex||0)));
+ for(const item of items){
+  if(item.visible===false||item.isBackground)continue;
+  const w=Math.max(1,Number(item.width||0)),h=Math.max(1,Number(item.height||0));
+  ctx.save();
+  ctx.translate(Number(item.x||0)+w/2,Number(item.y||0)+h/2);
+  if(Number(item.rotation))ctx.rotate(Number(item.rotation)*Math.PI/180);
+  ctx.translate(-w/2,-h/2);
+  ctx.globalAlpha=Math.max(0,Math.min(1,Number(item.opacity==null?1:item.opacity)));
+  try{
+   if(item.type==='image'){
+    const src=viewImageSrc(item);
+    if(src){try{const img=await loadExportImage(src);ctx.drawImage(img,0,0,w,h);}catch(_){skipped++;}}
+   }else if(item.type==='shape'){
+    ctx.fillStyle=safeColor(item.backgroundColor,'#18345b');
+    if(item.shapeKind==='circle'){ctx.beginPath();ctx.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);ctx.fill();}
+    else ctx.fillRect(0,0,w,h);
+   }else if(item.type==='button'){
+    ctx.fillStyle='#edbd4c';
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(0,0,w,h,Math.min(32,h/2));else ctx.rect(0,0,w,h);
+    ctx.fill();
+    ctx.fillStyle='#1a1a24';ctx.font='700 '+Math.max(12,Number(item.fontSize||20))+'px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(String(item.content||'Botón'),w/2,h/2);
+   }else if(item.type==='emoji'||item.type==='icon'){
+    ctx.font=Math.max(16,Number(item.fontSize||64))+'px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=safeColor(item.color,'#ffffff');
+    ctx.fillText(item.type==='emoji'?String(item.content||'✨'):'★',w/2,h/2);
+   }else{
+    const size=Math.max(8,Number(item.fontSize||16));
+    ctx.font=String(item.fontWeight||'400')+' '+size+'px '+((item.fontFamily&&item.fontFamily!=='inherit')?item.fontFamily:'sans-serif');
+    ctx.fillStyle=safeColor(item.color,'#ffffff');
+    ctx.textAlign=['left','center','right'].includes(item.textAlign)?item.textAlign:'left';
+    ctx.textBaseline='top';
+    const anchorX=ctx.textAlign==='center'?w/2:ctx.textAlign==='right'?w-2:2;
+    drawWrappedText(ctx,String(item.content||''),anchorX,2,w-4,size*1.4);
+   }
+  }catch(_){skipped++;}
+  ctx.restore();
+ }
+ canvas.toBlob(blob=>{
+  if(!blob){toast('No se pudo crear el PNG.');return;}
+  downloadBlob(blob,'seccion-'+state.activeSectionId+'.png');
+  toast(skipped?('PNG exportado. '+skipped+' imagen(es) no se pudieron incluir porque su servidor no permite leerlas en el navegador.'):'PNG de la sección exportado.');
+ },'image/png');
+}
+function sectionPrintHtml(section,label){
+ const height=Math.max(1,Math.round(Number(section.height)||540));
+ let inner='';
+ const items=(section.elements||[]).slice().sort((a,b)=>(Number(a.zIndex||0))-(Number(b.zIndex||0)));
+ items.forEach(item=>{
+  if(item.visible===false||item.isBackground)return;
+  const style='position:absolute;left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||0))+'px;height:'+Math.max(1,Number(item.height||0))+'px;';
+  if(item.type==='image'){
+   const src=viewImageSrc(item);
+   if(src)inner+='<img src="'+esc(src)+'" alt="" style="'+style+'object-fit:contain;">';
+  }else if(item.type==='shape'){
+   inner+='<div style="'+style+'background:'+esc(safeColor(item.backgroundColor,'#18345b'))+';"></div>';
+  }else if(item.type==='button'){
+   inner+='<div style="'+style+'display:flex;align-items:center;justify-content:center;background:#edbd4c;color:#1a1a24;border-radius:999px;font-weight:700;">'+esc(item.content||'Botón')+'</div>';
+  }else{
+   inner+='<div style="'+style+'color:'+esc(safeColor(item.color,'#111111'))+';font-size:'+Math.max(8,Number(item.fontSize||16))+'px;text-align:'+esc(item.textAlign||'left')+';white-space:pre-wrap;overflow:hidden;">'+esc(item.content||'')+'</div>';
+  }
+ });
+ return '<section style="position:relative;width:960px;height:'+height+'px;margin:0 auto 24px;overflow:hidden;background:#fff;color:#111;">'+inner+'</section>';
+}
+/* PDF simple con lo que el navegador ya puede hacer: se abre el diálogo de
+ * impresión y ahí se elige «Guardar como PDF». Sin servicios externos. */
+function printHtml(html,title){
+ let frame=document.getElementById('printFrame');
+ if(!frame){frame=document.createElement('iframe');frame.id='printFrame';frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';document.body.appendChild(frame);}
+ const doc=frame.contentDocument;
+ if(!doc){toast('Tu navegador no permitió abrir la vista de impresión.');return;}
+ doc.open();
+ doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{margin:0;font-family:sans-serif;}@page{size:A4 landscape;margin:10mm;}</style></head><body><p style="font-family:sans-serif;font-size:12px;color:#555;">'+esc(title)+' · Generado desde Alchemy Dashboard · Elige «Guardar como PDF» en el diálogo de impresión.</p>'+html+'</body></html>');
+ doc.close();
+ frame.contentWindow.focus();
+ frame.contentWindow.print();
+}
+function sectionLabelFor(id){
+ return SECTION_DEFS.find(x=>x.id===id)?.label||(C.customSections||[]).find((entry,index)=>'custom-'+String(entry.id||index)===id)?.title||'Sección personalizada';
+}
+function exportSectionPDF(){
+ const section=activeSection();if(!section)return;
+ printHtml(sectionPrintHtml(section,sectionLabelFor(state.activeSectionId)),'Sección · '+sectionLabelFor(state.activeSectionId));
+ toast('Se abrió el diálogo de impresión: elige «Guardar como PDF».');
+}
+function exportPagePDF(){
+ let html='';
+ sectionOptions().forEach(opt=>{
+  const section=state.sectionModel.views[opt.id];
+  if(section)html+='<h1 style="font-family:sans-serif;">'+esc(opt.label)+'</h1>'+sectionPrintHtml(section,opt.label);
+ });
+ printHtml(html,'Página completa · The Homeless Alchemist');
+ toast('Se abrió el diálogo de impresión: elige «Guardar como PDF».');
+}
+/* Recorte de imagen en el panel: se elige el área arrastrando sobre la
+ * imagen y se sube como imagen nueva (reutiliza upload(), Vercel Blob). */
+function closeCrop(){const modal=$('cropOverlay');if(modal)modal.hidden=true;cropState=null;}
+function drawCropOverlay(){
+ if(!cropState)return;
+ const canvas=$('cropCanvas'),ctx=canvas.getContext('2d');
+ if(!canvas||!ctx)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(cropState.img,0,0,canvas.width,canvas.height);
+ const rect=cropState.rect;
+ if(rect){
+  ctx.fillStyle='rgba(3,6,20,.55)';
+  ctx.fillRect(0,0,canvas.width,rect.y);
+  ctx.fillRect(0,rect.y+rect.height,canvas.width,canvas.height-rect.y-rect.height);
+  ctx.fillRect(0,rect.y,rect.x,rect.height);
+  ctx.fillRect(rect.x+rect.width,rect.y,canvas.width-rect.x-rect.width,rect.height);
+  ctx.strokeStyle='#edbd4c';ctx.lineWidth=2;ctx.strokeRect(rect.x,rect.y,rect.width,rect.height);
+ }
+}
+function openCrop(){
+ const item=selectedElement();
+ if(!item||item.type!=='image'){toast('Selecciona una imagen para recortarla.');return;}
+ const src=viewImageSrc(item);
+ if(!src){toast('Esta imagen aún no tiene archivo. Sube una imagen primero.');return;}
+ const start=(img)=>{
+  const canvas=$('cropCanvas');if(!canvas){toast('No se pudo abrir el recorte.');return;}
+  const scale=Math.min(1,760/img.naturalWidth,520/img.naturalHeight);
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  cropState={img,scale,rect:null,dragging:false,start:null};
+  drawCropOverlay();
+  const modal=$('cropOverlay');if(modal)modal.hidden=false;
+  const toCanvasPoint=(event)=>{
+   const box=canvas.getBoundingClientRect();
+   return {x:event.clientX-box.left,y:event.clientY-box.top};
+  };
+  canvas.onpointerdown=(event)=>{event.preventDefault();canvas.setPointerCapture(event.pointerId);const p=toCanvasPoint(event);cropState.dragging=true;cropState.start=p;cropState.rect={x:p.x,y:p.y,width:0,height:0};};
+  canvas.onpointermove=(event)=>{if(!cropState||!cropState.dragging)return;const p=toCanvasPoint(event);const s=cropState.start;cropState.rect={x:Math.min(s.x,p.x),y:Math.min(s.y,p.y),width:Math.abs(p.x-s.x),height:Math.abs(p.y-s.y)};drawCropOverlay();};
+  canvas.onpointerup=()=>{if(cropState)cropState.dragging=false;};
+ };
+ const img=new Image();img.crossOrigin='anonymous';
+ img.onload=()=>start(img);
+ img.onerror=()=>{
+  const plain=new Image();
+  plain.onload=()=>{toast('La imagen se cargó sin permiso de lectura: si al aplicar el recorte falla, descarga la imagen y súbela de nuevo.');start(plain);};
+  plain.onerror=()=>toast('No se pudo leer la imagen para recortarla.');
+  plain.src=src;
+ };
+ img.src=src;
+}
+function applyCrop(){
+ if(!cropState||!cropState.rect||cropState.rect.width<4||cropState.rect.height<4){toast('Arrastra sobre la imagen para elegir el recorte.');return;}
+ const kept=cropState;
+ const sx=kept.rect.x/kept.scale,sy=kept.rect.y/kept.scale;
+ const sw=kept.rect.width/kept.scale,sh=kept.rect.height/kept.scale;
+ const out=document.createElement('canvas');
+ out.width=Math.max(1,Math.round(sw));out.height=Math.max(1,Math.round(sh));
+ const ctx=out.getContext('2d');
+ if(!ctx){toast('No se pudo recortar la imagen.');return;}
+ ctx.drawImage(kept.img,sx,sy,sw,sh,0,0,out.width,out.height);
+ out.toBlob(blob=>{
+  if(!blob){toast('No se pudo recortar: el servidor de la imagen no permite leerla en el navegador. Descárgala y súbela de nuevo.');return;}
+  closeCrop();
+  upload(new File([blob],'recorte.png',{type:'image/png'}),'selected');
+ },'image/png');
+}
+/* Quitar fondo simple, solo en el navegador y sin IA externa: vuelve
+ * transparentes los píxeles parecidos al color de las esquinas. Funciona
+ * bien solo con fondos de un color parecido; con fotos complejas el
+ * resultado es aproximado. Quitar fondos de fotos complejas sin IA externa
+ * queda pendiente y documentado como tal. */
+async function removeBackgroundSimple(){
+ const item=selectedElement();
+ if(!item||item.type!=='image'){toast('Selecciona una imagen para quitarle el fondo.');return;}
+ const src=viewImageSrc(item);
+ if(!src){toast('Esta imagen aún no tiene archivo. Sube una imagen primero.');return;}
+ toast('Quitando fondo…');
+ try{
+  const img=await loadExportImage(src);
+  const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('canvas');
+  ctx.drawImage(img,0,0,w,h);
+  const imageData=ctx.getImageData(0,0,w,h),px=imageData.data;
+  const corner=(x,y)=>{const i=(y*w+x)*4;return [px[i],px[i+1],px[i+2]];};
+  const corners=[corner(0,0),corner(w-1,0),corner(0,h-1),corner(w-1,h-1)];
+  const bg=[0,1,2].map(ch=>Math.round((corners[0][ch]+corners[1][ch]+corners[2][ch]+corners[3][ch])/4));
+  const tolerance=42;
+  for(let i=0;i<px.length;i+=4){
+   const dr=px[i]-bg[0],dg=px[i+1]-bg[1],db=px[i+2]-bg[2];
+   if(Math.sqrt(dr*dr+dg*dg+db*db)<tolerance)px[i+3]=0;
+  }
+  ctx.putImageData(imageData,0,0);
+  canvas.toBlob(blob=>{
+   if(!blob){toast('No se pudo quitar el fondo de esta imagen.');return;}
+   upload(new File([blob],'sin-fondo.png',{type:'image/png'}),'selected');
+   toast('Fondo simple quitado. Funciona bien solo con fondos de un color parecido; si no te gusta el resultado, deshaz con Ctrl+Z.');
+  },'image/png');
+ }catch(_){
+  toast('No se pudo quitar el fondo: el servidor de la imagen no permite leerla en el navegador. Quitar fondos de fotos complejas necesita IA externa y queda pendiente.');
+ }
+}
+/* Reglas y rejilla visible en el lienzo (opcional). Capa propia, distinta de
+ * las guías de arrastre, para que el arrastre no la borre al soltar. */
+function renderPersistentGuides(){
+ const stage=$('canvas-stage');if(!stage)return;
+ stage.querySelectorAll('.canvas-grid-layer').forEach(el=>el.remove());
+ if(!showGuides)return;
+ const layer=document.createElement('div');
+ layer.className='canvas-grid-layer';layer.setAttribute('aria-hidden','true');
+ const height=Math.max(1,Number(activeSection()&&activeSection().height)||540);
+ const frag=document.createDocumentFragment();
+ for(let x=120;x<960;x+=120){
+  const line=document.createElement('div');
+  line.className='canvas-grid-line is-v'+(x===480?' is-center':'');
+  line.style.left=x+'px';frag.append(line);
+ }
+ for(let y=120;y<height;y+=120){
+  const line=document.createElement('div');
+  line.className='canvas-grid-line is-h';
+  line.style.top=y+'px';frag.append(line);
+ }
+ const centerH=document.createElement('div');
+ centerH.className='canvas-grid-line is-h is-center';
+ centerH.style.top=Math.round(height/2)+'px';frag.append(centerH);
+ layer.append(frag);
+ stage.append(layer);
+}
 function hydrateSectionFromThumbnail(sectionId){let section=state.sectionModel.views[sectionId];if(!section){buildSiteSections();section=state.sectionModel.views[sectionId];}if(!section)return;const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===sectionId);const custom=customIndex>=0?C.customSections[customIndex]:null;const preset=custom?.preset||custom?.template;section.elements=applyPresetFallback(sectionId,section.elements,preset);section.elements=hydrateEmptyImageSrc(sectionId,section.elements);if(!Number.isFinite(Number(section.height))||Number(section.height)<=0)section.height=presetForSection(sectionId,preset).height||540;storeCanonicalSection(sectionId,section,preset);}
 function activeSection(){return state.sectionModel.views[state.activeSectionId];}
 function selectedElement(){return activeSection()?.elements.find(item=>item.id===state.selectedElementId)||null;}
@@ -387,7 +791,7 @@ function initHeaderControls(){
 }
 function moveLayer(id,dir){const section=activeSection();if(!section)return;const sorted=section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0));const i=sorted.findIndex(x=>x.id===id);const j=i+dir;if(i<0||j<0||j>=sorted.length)return;const tmp=sorted[i].zIndex;sorted[i].zIndex=sorted[j].zIndex;sorted[j].zIndex=tmp;}
 function duplicateElement(item){if(!item)return null;const section=activeSection();const copy={...item,id:'el-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:(item.name||'Elemento')+' copia',x:Number(item.x||0)+24,y:Number(item.y||0)+24,zIndex:Math.max(0,...(section?.elements||[]).map(x=>x.zIndex||0))+1};delete copy.binding;delete copy.contentBinding;delete copy.linkBinding;section?.elements.push(copy);state.selectedElementId=copy.id;return copy;}
-function distributeLayers(axis){const section=activeSection();if(!section)return;const items=section.elements.filter(x=>x.visible!==false&&!x.isBackground);if(items.length<3)return;const horizontal=axis==='h';const sorted=items.slice().sort((a,b)=>(horizontal?Number(a.x||0)+Number(a.width||0)/2:Number(a.y||0)+Number(a.height||0)/2)-(horizontal?Number(b.x||0)+Number(b.width||0)/2:Number(b.y||0)+Number(b.height||0)/2));const first=sorted[0],last=sorted[sorted.length-1];const firstC=horizontal?Number(first.x||0)+Number(first.width||0)/2:Number(first.y||0)+Number(first.height||0)/2;const lastC=horizontal?Number(last.x||0)+Number(last.width||0)/2:Number(last.y||0)+Number(last.height||0)/2;const step=(lastC-firstC)/(sorted.length-1);sorted.forEach((item,i)=>{const c=firstC+step*i;if(horizontal)item.x=Math.round(c-Number(item.width||0)/2);else item.y=Math.round(c-Number(item.height||0)/2);});}
+function distributeLayers(axis){const section=activeSection();if(!section)return;const selected=selectedItems().filter(x=>x.visible!==false&&!x.isBackground);const items=selected.length>=3?selected:section.elements.filter(x=>x.visible!==false&&!x.isBackground);if(items.length<3)return;const horizontal=axis==='h';const sorted=items.slice().sort((a,b)=>(horizontal?Number(a.x||0)+Number(a.width||0)/2:Number(a.y||0)+Number(a.height||0)/2)-(horizontal?Number(b.x||0)+Number(b.width||0)/2:Number(b.y||0)+Number(b.height||0)/2));const first=sorted[0],last=sorted[sorted.length-1];const firstC=horizontal?Number(first.x||0)+Number(first.width||0)/2:Number(first.y||0)+Number(first.height||0)/2;const lastC=horizontal?Number(last.x||0)+Number(last.width||0)/2:Number(last.y||0)+Number(last.height||0)/2;const step=(lastC-firstC)/(sorted.length-1);sorted.forEach((item,i)=>{const c=firstC+step*i;if(horizontal)item.x=Math.round(c-Number(item.width||0)/2);else item.y=Math.round(c-Number(item.height||0)/2);});}
 function schedulePublicPreviewRefresh(sectionId=state.activeSectionId){
  if(!window.AlchemistPublicRenderer||!sectionId)return;
  clearTimeout(publicPreviewTimers.get(sectionId));
@@ -549,7 +953,7 @@ function renderInspector(){
  const alignOptions=['left','center','right','justify'].map(value=>'<option value="'+value+'" '+((item.textAlign||'left')===value?'selected':'')+'>'+value+'</option>').join('');
  host.innerHTML='<label>Nombre<input data-prop="name" value="'+esc(item.name||'')+'"></label><label>Contenido<textarea data-prop="content">'+esc(item.content||'')+'</textarea></label>'+
  (['image','video','pdf'].includes(item.type)?'<label>Archivo o URL<input data-prop="src" value="'+esc(item.src||'')+'" placeholder="/assets/imagen.webp o URL pública"></label>':'')+
- '<div class="property-grid"><label>X<input type="number" data-prop="x" value="'+Number(item.x||0)+'"><input type="range" min="0" max="960" step="1" data-prop="x" value="'+Number(item.x||0)+'" aria-label="Posición X"></label><label>Y<input type="number" data-prop="y" value="'+Number(item.y||0)+'"><input type="range" min="0" max="1080" step="1" data-prop="y" value="'+Number(item.y||0)+'" aria-label="Posición Y"></label><label>Ancho<input type="number" min="1" data-prop="width" value="'+Number(item.width||1)+'"><input type="range" min="1" max="960" step="1" data-prop="width" value="'+Number(item.width||1)+'" aria-label="Ancho"></label><label>Alto<input type="number" min="1" data-prop="height" value="'+Number(item.height||1)+'"><input type="range" min="1" max="1080" step="1" data-prop="height" value="'+Number(item.height||1)+'" aria-label="Alto"></label><label>Rotación<input type="number" data-prop="rotation" value="'+Number(item.rotation||0)+'"><input type="range" min="-180" max="180" step="1" data-prop="rotation" value="'+Number(item.rotation||0)+'" aria-label="Rotación en grados"></label><label>Opacidad<input type="number" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'"><input type="range" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'" aria-label="Opacidad"></label><label>Filtro<select data-prop="filter">'+[['none','Ninguno'],['grayscale(1)','Blanco y negro'],['sepia(1)','Sepia'],['blur(2px)','Desenfoque suave'],['brightness(1.25)','Más brillo'],['contrast(1.25)','Más contraste']].map(([v,l])=>'<option value="'+v+'" '+((item.filter||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Tamaño texto<input type="number" min="8" max="120" data-prop="fontSize" value="'+Number(item.fontSize||16)+'"><input type="range" min="8" max="120" step="1" data-prop="fontSize" value="'+Number(item.fontSize||16)+'" aria-label="Tamaño de texto"></label><label>Color<input type="color" data-prop="color" value="'+(/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#ffffff')+'"></label></div>'+
+ +(item.type==='image'?'<div class="image-tools"><button type="button" class="small" data-image-tool="crop">✂ Recortar imagen</button><button type="button" class="small" data-image-tool="remove-bg">Quitar fondo (simple)</button><small>Solo quita fondos de un color parecido. No es IA: con fotos complejas el resultado es aproximado.</small></div>':'')+'<div class="property-grid"><label>X<input type="number" data-prop="x" value="'+Number(item.x||0)+'"><input type="range" min="0" max="960" step="1" data-prop="x" value="'+Number(item.x||0)+'" aria-label="Posición X"></label><label>Y<input type="number" data-prop="y" value="'+Number(item.y||0)+'"><input type="range" min="0" max="1080" step="1" data-prop="y" value="'+Number(item.y||0)+'" aria-label="Posición Y"></label><label>Ancho<input type="number" min="1" data-prop="width" value="'+Number(item.width||1)+'"><input type="range" min="1" max="960" step="1" data-prop="width" value="'+Number(item.width||1)+'" aria-label="Ancho"></label><label>Alto<input type="number" min="1" data-prop="height" value="'+Number(item.height||1)+'"><input type="range" min="1" max="1080" step="1" data-prop="height" value="'+Number(item.height||1)+'" aria-label="Alto"></label><label>Rotación<input type="number" data-prop="rotation" value="'+Number(item.rotation||0)+'"><input type="range" min="-180" max="180" step="1" data-prop="rotation" value="'+Number(item.rotation||0)+'" aria-label="Rotación en grados"></label><label>Opacidad<input type="number" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'"><input type="range" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'" aria-label="Opacidad"></label><label>Filtro<select data-prop="filter">'+[['none','Ninguno'],['grayscale(1)','Blanco y negro'],['sepia(1)','Sepia'],['blur(2px)','Desenfoque suave'],['brightness(1.25)','Más brillo'],['contrast(1.25)','Más contraste']].map(([v,l])=>'<option value="'+v+'" '+((item.filter||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Tamaño texto<input type="number" min="8" max="120" data-prop="fontSize" value="'+Number(item.fontSize||16)+'"><input type="range" min="8" max="120" step="1" data-prop="fontSize" value="'+Number(item.fontSize||16)+'" aria-label="Tamaño de texto"></label><label>Color<input type="color" data-prop="color" value="'+(/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#ffffff')+'"></label></div>'+
  '<section class="background-editor" aria-label="Configuración de fondo"><div class="background-editor-head"><strong>Fondo del elemento</strong><span class="background-editor-note">Color e imagen independientes</span></div><div class="background-mode-tabs" role="tablist" aria-label="Modo de fondo"><button type="button" data-background-mode="color" aria-pressed="'+((item.backgroundMode||'color')==='color'?'true':'false')+'">Color sólido</button><button type="button" data-background-mode="image" aria-pressed="'+(item.backgroundMode==='image'?'true':'false')+'">Imagen</button></div><div data-background-panel="color" '+(item.backgroundMode==='image'?'hidden':'')+'><div class="background-palette" aria-label="Paleta rápida">'+['#071329','#0B1F3A','#18345B','#294B78','#526D99','#D4A900','#EDBD4C','#F4E9D0','#FFFFFF','#8C3452','#426B5A','#6B4CA5'].map(color=>'<button type="button" class="background-swatch" data-background-color="'+color+'" style="background:'+color+'" aria-label="Usar color '+color+'" aria-pressed="'+(String(item.backgroundColor||'').toLowerCase()===color.toLowerCase()?'true':'false')+'"></button>').join('')+'</div><div class="background-color-row"><input type="color" data-background-color-picker value="'+(/^#[0-9a-f]{6}$/i.test(item.backgroundColor||'')?item.backgroundColor:'#071329')+'" aria-label="Selector de color"><input data-prop="backgroundColor" value="'+esc(item.backgroundColor||'transparent')+'" placeholder="#071329 o rgb(7,19,41)" aria-label="Color HEX o RGB"></div><small class="background-editor-note">El color se aplica inmediatamente y se conserva al cambiar de modo.</small></div><div class="background-image-fields" data-background-panel="image" '+(item.backgroundMode==='image'?'':'hidden')+'><label>URL de imagen<input data-prop="backgroundImage" value="'+esc(item.backgroundImage||'')+'" placeholder="https://… o /assets/fondo.webp"></label><div class="background-image-actions"><label class="upload-button" for="background-image-upload">'+(item.backgroundImage?'Cambiar':'Subir imagen')+'</label><input id="background-image-upload" data-background-upload type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" hidden><button type="button" class="small" data-background-clear-image>Eliminar</button></div><label>Tamaño de imagen<select data-prop="backgroundSize"><option value="cover" '+((item.backgroundSize||'cover')==='cover'?'selected':'')+'>Cubrir</option><option value="contain" '+(item.backgroundSize==='contain'?'selected':'')+'>Contener</option><option value="auto" '+(item.backgroundSize==='auto'?'selected':'')+'>Original</option></select></label><label>Posición de imagen<select data-prop="backgroundPosition"><option value="center" '+((item.backgroundPosition||'center')==='center'?'selected':'')+'>Centro</option><option value="top" '+(item.backgroundPosition==='top'?'selected':'')+'>Arriba</option><option value="bottom" '+(item.backgroundPosition==='bottom'?'selected':'')+'>Abajo</option><option value="left" '+(item.backgroundPosition==='left'?'selected':'')+'>Izquierda</option><option value="right" '+(item.backgroundPosition==='right'?'selected':'')+'>Derecha</option></select></label></div><label>Estilo de fondo CSS (opcional)<input data-prop="background" value="'+esc(item.background||'')+'" placeholder="linear-gradient(...)"></label></section>'+'<label>Familia tipográfica<select data-prop="fontFamily">'+FONT_OPTIONS.map(([value,label])=>'<option value="'+value+'" '+(String(item.fontFamily||'inherit')===value?'selected':'')+' style="font-family:'+(value==='inherit'?'inherit':value)+',sans-serif">'+label+'</option>').join('')+(FONT_OPTIONS.some(([value])=>String(item.fontFamily||'inherit')===value)?'':'<option value="'+esc(item.fontFamily||'')+'" selected>'+esc(item.fontFamily||'')+'</option>')+'</select></label>'+'<label>Peso tipográfico<select data-prop="fontWeight">'+weightOptions+'</select></label><label>Alineación del texto<select data-prop="textAlign">'+alignOptions+'</select></label><label>Estilo tipográfico<select data-prop="fontStyle"><option value="normal" '+((item.fontStyle||'normal')==='normal'?'selected':'')+'>Normal</option><option value="italic" '+(item.fontStyle==='italic'?'selected':'')+'>Cursiva</option></select></label>'+
  +(item.type==='shape'?'<label>Forma<select data-prop="shapeKind">'+SHAPE_KINDS.map(([v,l])=>'<option value="'+v+'" '+((item.shapeKind||'rounded')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Radio de borde<input type="number" min="0" max="200" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'"><input type="range" min="0" max="200" step="1" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'" aria-label="Radio de borde"></label><label>Grosor de borde<input type="number" min="0" max="20" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'"><input type="range" min="0" max="20" step="1" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'" aria-label="Grosor de borde"></label><label>Color de borde<input type="color" data-prop="borderColor" value="'+(/^#[0-9a-f]{6}$/i.test(item.borderColor||'')?item.borderColor:'#ffffff')+'"></label>':'')
  +(item.type==='button'?'<label>Estilo de botón<select data-prop="buttonStyle">'+BUTTON_STYLES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonStyle||'gold')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Forma del botón<select data-prop="buttonShape">'+BUTTON_SHAPES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonShape||'pill')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Tamaño del botón<select data-prop="buttonSize">'+BUTTON_SIZES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonSize||'medium')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Sombra del botón<select data-prop="buttonShadow">'+BUTTON_SHADOWS.map(([v,l])=>'<option value="'+v+'" '+((item.buttonShadow||'soft')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Enlace<input data-prop="link" value="'+esc(item.link||'')+'" placeholder="https://… o #sección"></label><label>Radio de borde<input type="number" min="0" max="60" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'"><input type="range" min="0" max="60" step="1" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'" aria-label="Radio de borde"></label>':'')
@@ -719,7 +1123,7 @@ function render(){
  $('tabs').innerHTML='';
  const sectionLabel = SECTION_DEFS.find(x => x.id === state.activeSectionId)?.label || (C.customSections||[]).find((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId)?.title || 'Sección personalizada';
  const viewModeLabel = $('app')?.classList.contains('is-mobile-view') ? 'Vista móvil (390 px)' : 'Vista escritorio';
- const gridMarkup='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+'"><aside class="canvas-tools"><nav class="rail-nav" aria-label="Paneles del editor"><button type="button" class="rail-tab-btn" data-rail-tab="tools" aria-pressed="'+(railTab==='tools')+'">🛠<span>Herramientas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="layers" aria-pressed="'+(railTab==='layers')+'">▤<span>Capas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="properties" aria-pressed="'+(railTab==='properties')+'">⚙<span>Propiedades</span></button><button type="button" class="rail-tab-btn" data-rail-tab="sections" aria-pressed="'+(railTab==='sections')+'">▦<span>Secciones</span></button></nav><div class="rail-panel'+(railTab==='tools'?' is-open':'')+'" data-rail-panel="tools"><strong>HERRAMIENTAS</strong><button type="button" data-canvas-mode-toggle title="Alternar entre edición y vista pública" aria-label="Alternar entre edición y vista pública">'+uiIcon(state.canvasMode==='public'?'edit':'eye')+'<span class="tool-label">'+(state.canvasMode==='public'?'Editar':'Público')+'</span></button><button type="button" data-tool="select" aria-pressed="true" title="Seleccionar y mover elementos" aria-label="Seleccionar y mover elementos">'+uiIcon('select')+'<span class="tool-label">Mover</span></button><button type="button" data-inspector-toggle aria-controls="canvas-inspector" aria-expanded="'+(inspectorOpen?'true':'false')+'" title="Mostrar u ocultar inspector" aria-label="Mostrar u ocultar inspector">'+uiIcon('inspector')+'<span class="tool-label">'+(inspectorOpen?'Panel':'Inspector')+'</span></button><button type="button" data-add="text" title="Añadir texto" aria-label="Añadir texto">'+uiIcon('text')+'<span class="tool-label">Texto</span></button><button type="button" data-add="image" title="Añadir imagen" aria-label="Añadir imagen">'+uiIcon('image')+'<span class="tool-label">Imagen</span></button><button type="button" data-add="background" title="Editar fondo" aria-label="Editar fondo">'+uiIcon('background')+'<span class="tool-label">Fondo</span></button><button type="button" data-add="video" title="Añadir vídeo" aria-label="Añadir vídeo">'+uiIcon('video')+'<span class="tool-label">Vídeo</span></button><button type="button" data-add="pdf" title="Añadir PDF" aria-label="Añadir PDF">'+uiIcon('pdf')+'<span class="tool-label">PDF</span></button><button type="button" data-add="shape" title="Añadir forma" aria-label="Añadir forma">'+uiIcon('shape')+'<span class="tool-label">Forma</span></button><button type="button" data-add="button" title="Añadir botón" aria-label="Añadir botón">'+uiIcon('button')+'<span class="tool-label">Botón</span></button><button type="button" data-add="icon" title="Añadir icono" aria-label="Añadir icono">'+uiIcon('star')+'<span class="tool-label">Icono</span></button><button type="button" data-add="emoji" title="Añadir emoji" aria-label="Añadir emoji">'+uiIcon('emoji')+'<span class="tool-label">Emoji</span></button><span class="tool-group">Figuras</span><button type="button" data-shape="circle" title="Círculo" aria-label="Añadir círculo"><span class="tool-glyph">●</span><span class="tool-label">Círculo</span></button><button type="button" data-shape="square" title="Cuadrado" aria-label="Añadir cuadrado"><span class="tool-glyph">■</span><span class="tool-label">Cuadrado</span></button><button type="button" data-shape="rounded" title="Rectángulo redondeado" aria-label="Añadir rectángulo redondeado"><span class="tool-glyph">▬</span><span class="tool-label">Redondeado</span></button><button type="button" data-shape="triangle" title="Triángulo" aria-label="Añadir triángulo"><span class="tool-glyph">▲</span><span class="tool-label">Triángulo</span></button><button type="button" data-shape="diamond" title="Rombo" aria-label="Añadir rombo"><span class="tool-glyph">◆</span><span class="tool-label">Rombo</span></button><button type="button" data-shape="star" title="Estrella" aria-label="Añadir estrella"><span class="tool-glyph">★</span><span class="tool-label">Estrella</span></button><button type="button" data-shape="arrow" title="Flecha" aria-label="Añadir flecha"><span class="tool-glyph">➜</span><span class="tool-label">Flecha</span></button><button type="button" data-shape="line" title="Línea" aria-label="Añadir línea"><span class="tool-glyph">─</span><span class="tool-label">Línea</span></button><span class="tool-group">Widgets</span><button type="button" data-widget="card" title="Añadir tarjeta" aria-label="Añadir tarjeta">'+uiIcon('widget')+'<span class="tool-label">Tarjeta</span></button><button type="button" data-widget="quote" title="Añadir cita o testimonio" aria-label="Añadir cita o testimonio">'+uiIcon('text')+'<span class="tool-label">Cita</span></button><button type="button" data-widget="cta" title="Añadir llamada a la acción" aria-label="Añadir llamada a la acción">'+uiIcon('button')+'<span class="tool-label">CTA</span></button><button type="button" data-widget="counter" title="Añadir contador" aria-label="Añadir contador">'+uiIcon('clock')+'<span class="tool-label">Contador</span></button><button type="button" data-add-section title="Añadir una sección" aria-label="Añadir una sección"><span class="add-section-plus" aria-hidden="true">+</span><span class="tool-label">Sección</span></button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></div><div class="rail-panel'+(railTab==='layers'?' is-open':'')+'" data-rail-panel="layers">'+layerListMarkup()+'</div><div class="rail-panel'+(railTab==='sections'?' is-open':'')+'" data-rail-panel="sections"><strong>SECCIONES</strong>'+sectionListMarkup()+'</div><div class="rail-panel'+(railTab==='properties'?' is-open':'')+'" data-rail-panel="properties"><strong>PROPIEDADES</strong><p class="rail-note">Selecciona un elemento para editar sus propiedades en el panel de la derecha.</p><button type="button" class="rail-open-properties" data-inspector-toggle>Abrir Propiedades</button></div></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="split">Texto + imagen (50/50)</option><option value="hero">Imagen completa + texto</option><option value="fullBleed">Fondo visual completo</option><option value="gallery">Galería de imágenes</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset" aria-label="Restablecer zoom" title="Restablecer zoom">Ajustar</button><button type="button" class="thumbs-toggle-bottom toolbar-thumbs-toggle" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span data-thumbs-label>Miniaturas</span></button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status" data-section-label="'+esc(sectionLabel)+'">Lienzo lógico 960 px · '+viewModeLabel+' · '+esc(sectionLabel)+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"'+(inspectorOpen?'':' hidden')+'><div class="inspector-tabs"><strong>Propiedades</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div>'+layerListMarkup()+'<div class="align-tools"><strong>Alineación</strong><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button><button type="button" data-align="distribute-h" title="Distribuir horizontalmente">Distribuir H</button><button type="button" data-align="distribute-v" title="Distribuir verticalmente">Distribuir V</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"'+(state.thumbsCollapsed?' hidden':'')+'></nav></div><nav class="mobile-panel-tabs" aria-label="Paneles del editor"><button type="button" data-mobile-tab="tools">Herramientas</button><button type="button" data-mobile-tab="layers">Capas</button><button type="button" data-mobile-tab="properties">Propiedades</button><button type="button" data-mobile-tab="sections">Secciones</button></nav>';
+ const gridMarkup='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+'"><aside class="canvas-tools"><nav class="rail-nav" aria-label="Paneles del editor"><button type="button" class="rail-tab-btn" data-rail-tab="tools" aria-pressed="'+(railTab==='tools')+'">🛠<span>Herramientas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="layers" aria-pressed="'+(railTab==='layers')+'">▤<span>Capas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="properties" aria-pressed="'+(railTab==='properties')+'">⚙<span>Propiedades</span></button><button type="button" class="rail-tab-btn" data-rail-tab="sections" aria-pressed="'+(railTab==='sections')+'">▦<span>Secciones</span></button></nav><div class="rail-panel'+(railTab==='tools'?' is-open':'')+'" data-rail-panel="tools"><strong>HERRAMIENTAS</strong><button type="button" data-canvas-mode-toggle title="Alternar entre edición y vista pública" aria-label="Alternar entre edición y vista pública">'+uiIcon(state.canvasMode==='public'?'edit':'eye')+'<span class="tool-label">'+(state.canvasMode==='public'?'Editar':'Público')+'</span></button><button type="button" data-tool="select" aria-pressed="true" title="Seleccionar y mover elementos" aria-label="Seleccionar y mover elementos">'+uiIcon('select')+'<span class="tool-label">Mover</span></button><button type="button" data-inspector-toggle aria-controls="canvas-inspector" aria-expanded="'+(inspectorOpen?'true':'false')+'" title="Mostrar u ocultar inspector" aria-label="Mostrar u ocultar inspector">'+uiIcon('inspector')+'<span class="tool-label">'+(inspectorOpen?'Panel':'Inspector')+'</span></button><button type="button" data-add="text" title="Añadir texto" aria-label="Añadir texto">'+uiIcon('text')+'<span class="tool-label">Texto</span></button><button type="button" data-add="image" title="Añadir imagen" aria-label="Añadir imagen">'+uiIcon('image')+'<span class="tool-label">Imagen</span></button><button type="button" data-add="background" title="Editar fondo" aria-label="Editar fondo">'+uiIcon('background')+'<span class="tool-label">Fondo</span></button><button type="button" data-add="video" title="Añadir vídeo" aria-label="Añadir vídeo">'+uiIcon('video')+'<span class="tool-label">Vídeo</span></button><button type="button" data-add="pdf" title="Añadir PDF" aria-label="Añadir PDF">'+uiIcon('pdf')+'<span class="tool-label">PDF</span></button><button type="button" data-add="shape" title="Añadir forma" aria-label="Añadir forma">'+uiIcon('shape')+'<span class="tool-label">Forma</span></button><button type="button" data-add="button" title="Añadir botón" aria-label="Añadir botón">'+uiIcon('button')+'<span class="tool-label">Botón</span></button><button type="button" data-add="icon" title="Añadir icono" aria-label="Añadir icono">'+uiIcon('star')+'<span class="tool-label">Icono</span></button><button type="button" data-add="emoji" title="Añadir emoji" aria-label="Añadir emoji">'+uiIcon('emoji')+'<span class="tool-label">Emoji</span></button><span class="tool-group">Figuras</span><button type="button" data-shape="circle" title="Círculo" aria-label="Añadir círculo"><span class="tool-glyph">●</span><span class="tool-label">Círculo</span></button><button type="button" data-shape="square" title="Cuadrado" aria-label="Añadir cuadrado"><span class="tool-glyph">■</span><span class="tool-label">Cuadrado</span></button><button type="button" data-shape="rounded" title="Rectángulo redondeado" aria-label="Añadir rectángulo redondeado"><span class="tool-glyph">▬</span><span class="tool-label">Redondeado</span></button><button type="button" data-shape="triangle" title="Triángulo" aria-label="Añadir triángulo"><span class="tool-glyph">▲</span><span class="tool-label">Triángulo</span></button><button type="button" data-shape="diamond" title="Rombo" aria-label="Añadir rombo"><span class="tool-glyph">◆</span><span class="tool-label">Rombo</span></button><button type="button" data-shape="star" title="Estrella" aria-label="Añadir estrella"><span class="tool-glyph">★</span><span class="tool-label">Estrella</span></button><button type="button" data-shape="arrow" title="Flecha" aria-label="Añadir flecha"><span class="tool-glyph">➜</span><span class="tool-label">Flecha</span></button><button type="button" data-shape="line" title="Línea" aria-label="Añadir línea"><span class="tool-glyph">─</span><span class="tool-label">Línea</span></button><span class="tool-group">Widgets</span><button type="button" data-widget="card" title="Añadir tarjeta" aria-label="Añadir tarjeta">'+uiIcon('widget')+'<span class="tool-label">Tarjeta</span></button><button type="button" data-widget="quote" title="Añadir cita o testimonio" aria-label="Añadir cita o testimonio">'+uiIcon('text')+'<span class="tool-label">Cita</span></button><button type="button" data-widget="cta" title="Añadir llamada a la acción" aria-label="Añadir llamada a la acción">'+uiIcon('button')+'<span class="tool-label">CTA</span></button><button type="button" data-widget="counter" title="Añadir contador" aria-label="Añadir contador">'+uiIcon('clock')+'<span class="tool-label">Contador</span></button><button type="button" data-add-section title="Añadir una sección" aria-label="Añadir una sección"><span class="add-section-plus" aria-hidden="true">+</span><span class="tool-label">Sección</span></button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></div><div class="rail-panel'+(railTab==='layers'?' is-open':'')+'" data-rail-panel="layers">'+layerListMarkup()+'</div><div class="rail-panel'+(railTab==='sections'?' is-open':'')+'" data-rail-panel="sections"><strong>SECCIONES</strong>'+sectionListMarkup()+'</div><div class="rail-panel'+(railTab==='properties'?' is-open':'')+'" data-rail-panel="properties"><strong>PROPIEDADES</strong><p class="rail-note">Selecciona un elemento para editar sus propiedades en el panel de la derecha.</p><button type="button" class="rail-open-properties" data-inspector-toggle>Abrir Propiedades</button></div></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="hero">Hero · UNMASK THE GAME.</option><option value="gallery">Galería · colección real</option><option value="testimonial">Testimonio · Identity Pursuit</option><option value="contact">Contacto · correo y teléfono reales</option><option value="split">Texto + imagen (50/50)</option><option value="fullBleed">Fondo visual completo</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset" aria-label="Restablecer zoom" title="Restablecer zoom">Ajustar</button><button type="button" data-guides-toggle aria-pressed="'+(showGuides?'true':'false')+'" title="Mostrar u ocultar reglas y rejilla">Reglas</button><button type="button" data-export="png" title="Exportar la sección actual como imagen PNG">PNG</button><button type="button" data-export="pdf" title="Exportar la sección actual como PDF (diálogo de impresión)">PDF</button><button type="button" data-export="page-pdf" title="Exportar toda la página como PDF (diálogo de impresión)">PDF página</button><button type="button" class="thumbs-toggle-bottom toolbar-thumbs-toggle" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span data-thumbs-label>Miniaturas</span></button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status" data-section-label="'+esc(sectionLabel)+'">Lienzo lógico 960 px · '+viewModeLabel+' · '+esc(sectionLabel)+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Inspector de elementos"'+(inspectorOpen?'':' hidden')+'><div class="inspector-tabs"><strong>Propiedades</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar inspector" title="Cerrar inspector">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div>'+layerListMarkup()+'<div class="align-tools"><strong>Alineación</strong><span class="align-note">Con varios elementos seleccionados, alinear usa el grupo seleccionado, no el lienzo.</span><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button><button type="button" data-align="distribute-h" title="Distribuir horizontalmente">Distribuir H</button><button type="button" data-align="distribute-v" title="Distribuir verticalmente">Distribuir V</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"'+(state.thumbsCollapsed?' hidden':'')+'></nav></div><nav class="mobile-panel-tabs" aria-label="Paneles del editor"><button type="button" data-mobile-tab="tools">Herramientas</button><button type="button" data-mobile-tab="layers">Capas</button><button type="button" data-mobile-tab="properties">Propiedades</button><button type="button" data-mobile-tab="sections">Secciones</button></nav>';
  const panelRoot=$('panel');
  const currentGrid=panelRoot.querySelector('.canvas-editor-grid');
  let renderFocusState=null;
@@ -810,7 +1214,7 @@ function render(){
   const modelIds=window.AlchemistPublicRenderer.sectionIds?.()||SECTION_DEFS.map(entry=>entry.id).concat((C.customSections||[]).map((entry,index)=>'custom-'+String(entry.id||index)));
   const structureChanged=renderedIds.length!==modelIds.length||renderedIds.some((id,index)=>id!==modelIds[index]);
   if(!renderedIds.length||structureChanged)window.AlchemistPublicRenderer.renderThumbnails();
-  else rail.querySelectorAll('.canvas-thumbnail').forEach(button=>button.classList.toggle('is-active',button.dataset.sectionId===state.activeSectionId));}observeThumbnailHydration();
+  else rail.querySelectorAll('.canvas-thumbnail').forEach(button=>button.classList.toggle('is-active',button.dataset.sectionId===state.activeSectionId));}observeThumbnailHydration();renderPersistentGuides();
  if(renderScrollState){
   const restoreScroll=(element,position)=>{
    if(!element||!position)return;
@@ -1169,7 +1573,7 @@ async function enter(){
   C=loaded.content;contentSha=loaded.contentSha;
   if(!Array.isArray(C.gallery))C.gallery=[];
   if(!Array.isArray(C.customSections))C.customSections=[];
-  buildSiteSections();lastSnapshot=snapshot();dirty=false;render();
+  buildSiteSections();lastSnapshot=snapshot();dirty=false;lastSavedAt=Date.now();setSaveStatus('saved');recordVersion({sha:loaded.contentSha,commit:null});startAutosaveWatcher();render();
   $('login').hidden=true;$('app').hidden=false;
  }catch(error){
   // 'me' ya validó la sesión antes de entrar: un fallo de load distinto de
@@ -1183,7 +1587,7 @@ async function enter(){
   }
  }finally{if(go){go.disabled=false;go.textContent=goLabel||'Entrar';}}
 }
-function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};dirty=false;lastSnapshot=null;undoStack.length=0;redoStack.length=0;state.activeSectionId='home';state.selectedElementId=null;selectedIds=[];clipboardItems=null;state.zoom=1;state.sectionModel={schemaVersion:1,sections:{},views:{}};$('save')?.classList.remove('dirty');syncHistoryButtons();try{sessionStorage.removeItem('t');}catch(_){}}
+function lock(){$('app').hidden=true;$('login').hidden=false;token='';contentSha='';C={};dirty=false;autosaveConflict=false;lastSavedAt=0;lastSnapshot=null;undoStack.length=0;redoStack.length=0;state.activeSectionId='home';state.selectedElementId=null;selectedIds=[];clipboardItems=null;state.zoom=1;state.sectionModel={schemaVersion:1,sections:{},views:{}};$('save')?.classList.remove('dirty');syncHistoryButtons();try{sessionStorage.removeItem('t');}catch(_){}}
 async function login(){
  const password=$('pw').value;if(!password)return;
  const go=$('go'),goLabel=go?go.textContent:'';
@@ -1226,17 +1630,20 @@ $('panel').addEventListener('click',event=>{
   syncEditorPanelState();
   return;
  }
- const addSection=event.target.closest('[data-add-section]');if(addSection){syncSectionsToContent();const template=$('panel').querySelector('[data-section-template]')?.value||'split';const item={id:'section-'+Date.now(),title:'Nueva sección',text:'',image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#071329',preset:template,template};C.customSections=[...(C.customSections||[]),item];buildSiteSections();state.activeSectionId='custom-'+item.id;state.selectedElementId=null;selectedIds=[];commitSnapshot();render();return;}const shapeBtn=event.target.closest('[data-shape]');if(shapeBtn){addElement('shape',{shapeKind:shapeBtn.dataset.shape});return;}
+ const addSection=event.target.closest('[data-add-section]');if(addSection){syncSectionsToContent();const template=$('panel').querySelector('[data-section-template]')?.value||'split';const real=REAL_SECTION_TEMPLATES[template];const item={id:'section-'+Date.now(),title:real?real.title:'Nueva sección',text:real?real.text:'',image:real?real.image:'',videoUrl:'',font:'sans',color:'#f2f2f2',background:'#071329',preset:real?real.preset:template,template};const customIndex=(C.customSections||[]).length;C.customSections=[...(C.customSections||[]),item];if(real){const elements=buildRealTemplateElements(template,'custom-'+item.id,customIndex);if(elements)C.sectionEditors['custom-'+item.id]={id:'custom-'+item.id,height:real.height||540,elements};}buildSiteSections();state.activeSectionId='custom-'+item.id;state.selectedElementId=null;selectedIds=[];commitSnapshot();render();return;}const shapeBtn=event.target.closest('[data-shape]');if(shapeBtn){addElement('shape',{shapeKind:shapeBtn.dataset.shape});return;}
 const widgetBtn=event.target.closest('[data-widget]');if(widgetBtn){addElement('widget',{widgetKind:widgetBtn.dataset.widget});return;}
 const emojiPick=event.target.closest('[data-emoji-pick]');if(emojiPick){const item=selectedElement();if(item&&item.type==='emoji'){item.content=emojiPick.dataset.emojiPick;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
 const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='background'){addElement('background');return;}if(['image','video','pdf'].includes(add.dataset.add)){addElement(add.dataset.add);$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
- const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
+ const exportBtn=event.target.closest('[data-export]');if(exportBtn){const kind=exportBtn.dataset.export;if(kind==='png')exportSectionPNG();else if(kind==='pdf')exportSectionPDF();else if(kind==='page-pdf')exportPagePDF();return;}
+const guidesBtn=event.target.closest('[data-guides-toggle]');if(guidesBtn){showGuides=!showGuides;try{localStorage.setItem('alchemist_guides',showGuides?'1':'0');}catch(_){}render();return;}
+const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();return;}
+const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
  const layerAction=event.target.closest('[data-layer-action]');if(layerAction){const section=activeSection(),item=section?.elements.find(x=>x.id===layerAction.dataset.layerId);if(item){const op=layerAction.dataset.layerAction;if(op==='hide')item.visible=item.visible===false?true:false;if(op==='lock')item.locked=item.locked!==true;if(op==='up')moveLayer(item.id,1);if(op==='down')moveLayer(item.id,-1);setSelection([item.id]);commitSnapshot();render();}return;}
  const mobileTab=event.target.closest('[data-mobile-tab]');if(mobileTab){const tab=mobileTab.dataset.mobileTab;if(tab==='tools'){inspectorOpen=false;state.thumbsCollapsed=true;}if(tab==='layers'||tab==='properties'){inspectorOpen=true;state.thumbsCollapsed=true;}if(tab==='sections'){inspectorOpen=false;state.thumbsCollapsed=false;}render();requestAnimationFrame(()=>{if(tab==='sections')fitThumbnailScales($('canvas-thumbnails'));});if(tab==='layers'){const list=$('panel').querySelector('.layer-list');list?.scrollIntoView({block:'nearest'});}return;}
  const layer=event.target.closest('[data-layer]');if(layer){setSelection([layer.dataset.layer]);inspectorOpen=true;if (window.matchMedia?.('(max-width:900px)').matches && !state.thumbsCollapsed) { state.thumbsCollapsed = true; thumbsAutoCollapsed = true; }render();return;}
  const zoom=event.target.closest('[data-zoom]');if(zoom){applyCanvasZoom(zoom.dataset.zoom==='in'?state.zoom+.1:zoom.dataset.zoom==='out'?state.zoom-.1:1);return;}
  const action=event.target.closest('[data-element-action]');if(action){const item=selectedElement();if(!item)return;const op=action.dataset.elementAction;if(op==='lock')item.locked=item.locked!==true;if(op==='delete'){const idsToDelete=selectedIds.length?selectedIds:[item.id];activeSection().elements=activeSection().elements.filter(x=>!idsToDelete.includes(x.id));selectedIds=[];state.selectedElementId=null;}if(op==='hide')item.visible=item.visible===false?true:false; if(op==='front')item.zIndex=Math.max(...activeSection().elements.map(x=>x.zIndex||0))+1;if(op==='back')item.zIndex=Math.min(...activeSection().elements.map(x=>x.zIndex||0))-1;if(op==='duplicate'){const copy={...item,id:'el-'+Date.now(),name:(item.name||'Elemento')+' copia',x:item.x+24,y:item.y+24,zIndex:Math.max(...activeSection().elements.map(x=>x.zIndex||0))+1};delete copy.binding;delete copy.contentBinding;delete copy.linkBinding;activeSection().elements.push(copy);state.selectedElementId=copy.id;}commitSnapshot();render();return;}
- const align=event.target.closest('[data-align]');if(align){const a=align.dataset.align;if(a==='distribute-h'||a==='distribute-v'){distributeLayers(a==='distribute-h'?'h':'v');commitSnapshot();render();return;}const item=selectedElement(),section=activeSection();if(!item)return;if(a==='left')item.x=0;if(a==='center')item.x=Math.round((960-item.width)/2);if(a==='right')item.x=960-item.width;if(a==='top')item.y=0;if(a==='middle')item.y=Math.round((section.height-item.height)/2);if(a==='bottom')item.y=section.height-item.height;commitSnapshot();render();}
+ const align=event.target.closest('[data-align]');if(align){const a=align.dataset.align;if(a==='distribute-h'||a==='distribute-v'){distributeLayers(a==='distribute-h'?'h':'v');commitSnapshot();render();return;}const section=activeSection(),items=selectedItems();if(!section||!items.length)return;if(items.length>1){const minX=Math.min(...items.map(x=>Number(x.x||0))),minY=Math.min(...items.map(x=>Number(x.y||0))),maxX=Math.max(...items.map(x=>Number(x.x||0)+Number(x.width||0))),maxY=Math.max(...items.map(x=>Number(x.y||0)+Number(x.height||0)));items.forEach(item=>{if(item.locked===true)return;if(a==='left')item.x=minX;if(a==='center')item.x=Math.round(minX+(maxX-minX-Number(item.width||0))/2);if(a==='right')item.x=maxX-Number(item.width||0);if(a==='top')item.y=minY;if(a==='middle')item.y=Math.round(minY+(maxY-minY-Number(item.height||0))/2);if(a==='bottom')item.y=maxY-Number(item.height||0);});}else{const item=items[0];if(a==='left')item.x=0;if(a==='center')item.x=Math.round((960-item.width)/2);if(a==='right')item.x=960-item.width;if(a==='top')item.y=0;if(a==='middle')item.y=Math.round((section.height-item.height)/2);if(a==='bottom')item.y=section.height-item.height;}commitSnapshot();render();}
 });
 $('panel').addEventListener('input',event=>{
  const path=event.target.dataset.path;if(!path)return;
@@ -1330,13 +1737,7 @@ function validateSectionResourcesBeforeSave(content){
  }else if(content.sections!==undefined){errors.push('sections debe ser un arreglo.');}
  return [...new Set(errors)];
 }
-$('save').onclick=async()=>{if(!dirty){toast('No hay cambios pendientes.');return;}if(!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return;const button=$('save');button.disabled=true;try{syncSectionsToContent();const validationErrors=validateSectionResourcesBeforeSave(C);if(validationErrors.length){throw new Error('Guardado bloqueado por validación de recursos: '+validationErrors.slice(0,4).join(' ')+(validationErrors.length>4?' (y '+(validationErrors.length-4)+' errores más).':''));}const saved=await api('save',{content:C,expectedSha:contentSha});if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');contentSha=saved.contentSha;dirty=false;undoStack.length=0;redoStack.length=0;lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));}catch(error){
-  if(Number(error?.status||0)===409){
-   toast('Otro guardado cambió el contenido. Recarga para verlo antes de guardar.');
-   if(confirm('Otro guardado cambió el contenido desde que entraste. ¿Recargar la versión más reciente? Perderás los cambios sin guardar.')){await enter();}
-  }else if(Number(error?.status||0)===401){lock();toast('Sesión expirada. Vuelve a entrar.');}
-  else toast(error.message);
- }finally{button.disabled=false;}};
+$('save').onclick=()=>{saveNow({manual:true});};
 $('undo').onclick=()=>{applyHistory(undoStack,redoStack);};$('redo').onclick=()=>{applyHistory(redoStack,undoStack);};
 $('out').onclick=()=>{if(!dirty||confirm('Hay cambios sin guardar. ¿Salir?'))lock();};
 addEventListener('keydown',event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey)return;if(['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName)||event.target?.isContentEditable)return;const k=event.key.toLowerCase();if(k==='z'){event.preventDefault();if(event.shiftKey)applyHistory(redoStack,undoStack);else applyHistory(undoStack,redoStack);}if(k==='y'){event.preventDefault();applyHistory(redoStack,undoStack);}if(k==='c'){if(copySelected())event.preventDefault();}
@@ -1344,4 +1745,11 @@ if(k==='v'){if(pasteClipboard())event.preventDefault();}
 if(k==='d'){const items=selectedItems();if(items.length){event.preventDefault();const copies=items.map(it=>duplicateElement(it)).filter(Boolean);if(copies.length)setSelection(copies.map(c=>c.id));commitSnapshot();render();}}});
 addEventListener('keydown',event=>{if(event.ctrlKey||event.metaKey||event.altKey)return;if(['INPUT','TEXTAREA','SELECT'].includes(event.target?.tagName)||event.target?.isContentEditable)return;const items=selectedItems();if(!items.length||state.canvasMode==='public')return;if(event.key==='Delete'){event.preventDefault();const ids=new Set(items.map(x=>x.id));activeSection().elements=activeSection().elements.filter(x=>!ids.has(x.id));selectedIds=[];state.selectedElementId=null;commitSnapshot();render();return;}if(event.key.startsWith('Arrow')){event.preventDefault();const step=event.shiftKey?10:1;const dx=event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0,dy=event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0;items.forEach(it=>{if(it.locked===true)return;it.x=Number(it.x||0)+dx;it.y=Number(it.y||0)+dy;syncElementDom($('canvas-stage'),it);});syncSectionsToContent();commitSnapshot();}});
 addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-initViewAndZoom();initHeaderControls();syncHistoryButtons();(async()=>{try{token=sessionStorage.getItem('t')||'';if(!token)return;await api('me',{});enter();}catch(_){lock();}})();
+initViewAndZoom();initHeaderControls();syncHistoryButtons();
+$('versionsBtn')?.addEventListener('click',openVersions);
+$('versionsClose')?.addEventListener('click',closeVersions);
+$('versionsModal')?.addEventListener('click',event=>{if(event.target===$('versionsModal'))closeVersions();const btn=event.target.closest('[data-version-restore]');if(btn)restoreVersion(btn.dataset.versionRestore);});
+$('cropApply')?.addEventListener('click',applyCrop);
+$('cropCancel')?.addEventListener('click',closeCrop);
+$('cropOverlay')?.addEventListener('click',event=>{if(event.target===$('cropOverlay'))closeCrop();});
+(async()=>{try{token=sessionStorage.getItem('t')||'';if(!token)return;await api('me',{});enter();}catch(_){lock();}})();

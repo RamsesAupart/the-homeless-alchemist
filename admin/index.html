@@ -1052,6 +1052,29 @@ body{height:100dvh;overflow:hidden}
  .slide-select{order:3;flex:1 1 120px;min-width:110px;max-width:150px}
 }
 
+/* Fase 1: autoguardado, versiones, exportar, recorte, reglas */
+.save-status{font-size:.8rem;color:#c6c1e7;white-space:nowrap}
+.save-status[data-status="dirty"]{color:#ffd36c}
+.save-status[data-status="error"],.save-status[data-status="conflict"]{color:#ffb9c2}
+.modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(3,6,20,.72);padding:1rem}
+.modal-card{width:min(100%,30rem);max-height:85vh;overflow:auto;background:#0d1d3a;border:1px solid #51419a;border-radius:16px;padding:1.1rem;display:grid;gap:.8rem}
+.modal-card h2{margin:0;font-size:1.15rem;color:#f2c45b}
+.modal-card p{margin:0;color:#d8e3f5}
+.version-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.6rem .2rem;border-bottom:1px solid #344a70}
+.version-row small{display:block;color:#b8c4da}
+.versions-note{color:#b8c4da;font-size:.85rem}
+.crop-canvas-wrap{display:grid;place-items:center;background:#050914;border:1px solid #51419a;border-radius:12px;padding:.5rem}
+#cropCanvas{max-width:100%;touch-action:none;cursor:crosshair}
+.crop-actions{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end}
+.canvas-grid-layer{position:absolute;inset:0;pointer-events:none;z-index:1}
+.canvas-grid-line{position:absolute;background:rgba(237,200,91,.28)}
+.canvas-grid-line.is-v{top:0;bottom:0;width:1px}
+.canvas-grid-line.is-h{left:0;right:0;height:1px}
+.canvas-grid-line.is-center{background:rgba(237,200,91,.55)}
+.align-note{grid-column:1/-1;font-size:.68rem;color:#b8c4da}
+.image-tools{display:grid;gap:.45rem;padding:.6rem;border:1px solid #51419a;border-radius:12px;background:#100c37}
+.image-tools small{color:#b8c4da}
+@media(max-width:560px){.save-status{display:none}}
 </style>
 </head>
 <body>
@@ -1069,10 +1092,12 @@ body{height:100dvh;overflow:hidden}
     <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><strong class="brand-title">Alchemy Dashboard</strong></div>
     <div class="view-mode-controls" role="group" aria-label="Modo de vista"><button class="btn ghost view-mode-btn" id="viewMobile" type="button" title="Vista móvil" aria-label="Vista móvil" aria-pressed="false"><span>Móvil</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg></button><button class="btn ghost view-mode-btn" id="viewDesktop" type="button" title="Vista escritorio" aria-label="Vista escritorio" aria-pressed="true"><span>Escritorio</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="14" rx="1.8"/><path d="M8 21h8m-4-4v4"/></svg></button></div>
     <select id="slideSelect" class="slide-select" aria-label="Diapositiva actual"></select><div class="header-zoom" role="group" aria-label="Zoom del lienzo"><button type="button" id="zoomOutTop" aria-label="Alejar">−</button><span id="zoomTopLabel">100%</span><button type="button" id="zoomInTop" aria-label="Acercar">+</button></div><div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
-    <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>Deshacer</span></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg><span>Rehacer</span></button><button class="btn ghost" id="out" type="button" title="Salir del panel" aria-label="Salir del panel"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
+    <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>Deshacer</span></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg><span>Rehacer</span></button><button class="btn ghost" id="out" type="button" title="Salir del panel" aria-label="Salir del panel"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button><span id="saveStatus" class="save-status" role="status" data-status="saved">Guardado ✓</span><button class="btn ghost" id="versionsBtn" type="button" title="Ver versiones guardadas">Versiones</button>
   </div></header>
   <main><div id="panel"></div></main>
 </div>
+<div id="versionsModal" class="modal-backdrop" hidden><div class="modal-card" role="dialog" aria-label="Versiones guardadas"><h2>Versiones guardadas</h2><p>Cada vez que se guarda, queda una versión en este navegador. Elige una para volver a ella.</p><div id="versionsList"></div><button type="button" class="btn ghost" id="versionsClose">Cerrar</button></div></div>
+<div id="cropOverlay" class="modal-backdrop" hidden><div class="modal-card" role="dialog" aria-label="Recortar imagen"><h2>Recortar imagen</h2><p>Arrastra sobre la imagen para elegir el recorte. Al aplicar, se sube como imagen nueva.</p><div class="crop-canvas-wrap"><canvas id="cropCanvas"></canvas></div><div class="crop-actions"><button type="button" class="btn ghost" id="cropCancel">Cancelar</button><button type="button" class="btn" id="cropApply">Aplicar recorte</button></div></div></div>
 <div id="toast" hidden></div>
 
 <script src="/admin/section-model.js" defer></script>
