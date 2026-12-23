@@ -668,11 +668,8 @@ body{height:100dvh;overflow:hidden}
 .canvas-editor-grid.inspector-collapsed.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0 0;grid-template-areas:"tools stage . ."}
 .canvas-editor-grid .canvas-inspector,.canvas-editor-grid .canvas-thumbnails{min-width:0;min-height:0;max-height:none;grid-row:1;overflow:auto;overscroll-behavior:contain}
 .canvas-editor-grid .canvas-inspector{grid-area:inspector}
-.canvas-editor-grid .canvas-thumbnails{grid-area:thumbs;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;align-content:start;gap:9px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding:9px}
+.canvas-editor-grid .canvas-thumbnails{grid-area:thumbs}
 .canvas-editor-grid.inspector-collapsed .canvas-inspector,.canvas-editor-grid.thumbs-collapsed .canvas-thumbnails{display:none}
-.canvas-thumbnail{display:grid;flex:none;width:100%;min-width:0;min-height:0;grid-template-rows:auto auto;gap:7px}
-.canvas-thumbnail-viewport{width:100%;min-height:76px;aspect-ratio:16/9}
-.canvas-thumbnail-label{display:block;min-height:2.2em;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .canvas-tools [data-thumbs-toggle]{min-height:42px;white-space:normal;line-height:1.15}
 .canvas-stage-scroll{overflow:auto}
 .canvas-stage,#canvas-stage,.canvas-selection-controls{overflow:visible}
@@ -706,13 +703,9 @@ body{height:100dvh;overflow:hidden}
  position:relative;inset:auto;width:auto;max-height:none;min-height:0;grid-row:auto
 }
 .canvas-editor-grid .canvas-inspector{grid-area:inspector}
-.canvas-editor-grid .canvas-thumbnails{
- grid-area:thumbs;display:grid;overflow-x:hidden;overflow-y:auto;
- touch-action:pan-y;overscroll-behavior:contain
-}
+.canvas-editor-grid .canvas-thumbnails{grid-area:thumbs}
 .canvas-editor-grid.inspector-collapsed .canvas-inspector,
 .canvas-editor-grid.thumbs-collapsed #canvas-thumbnails{display:none}
-.canvas-thumbnail{width:100%;min-width:0}
 .canvas-selection-controls .canvas-rotate{width:44px;height:44px;min-width:44px;min-height:44px;top:-56px}
 }
 @media(max-width:560px){
@@ -721,13 +714,9 @@ body{height:100dvh;overflow:hidden}
 .canvas-tools button{min-height:40px;font-size:.58rem;line-height:1.1;padding:.3rem .08rem}
 .canvas-tools [data-inspector-toggle],.canvas-tools [data-thumbs-toggle]{min-height:44px;font-size:.58rem;padding:.3rem .08rem}
 .canvas-editor-grid .canvas-inspector,.canvas-editor-grid .canvas-thumbnails{padding:7px}
-.canvas-thumbnail-viewport{min-height:62px}
 .canvas-thumbnail-label{font-size:.68rem}
 .canvas-stage-scroll{padding:8px 8px calc(48px + env(safe-area-inset-bottom,0px))}
 .canvas-selection-controls .canvas-rotate{top:-56px}
-}
-@media(max-width:900px){
- .canvas-thumbnails{touch-action:pan-y;-webkit-overflow-scrolling:touch}
 }
 
 
@@ -736,7 +725,6 @@ body{height:100dvh;overflow:hidden}
 .canvas-inspector[hidden],#canvas-thumbnails[hidden]{display:none!important}
 .thumbs-toggle-bottom{position:absolute;right:14px;bottom:12px;z-index:30;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:min(220px,42%);padding:8px 11px;border:1px solid rgba(237,189,76,.72);border-radius:10px;background:rgba(5,15,34,.97);color:#ffda80;font:inherit;font-size:.76rem;font-weight:650;line-height:1.2;box-shadow:0 5px 16px #0007;white-space:normal;text-align:center;overflow-wrap:anywhere}
 .thumbs-toggle-bottom:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.canvas-thumbnails{padding-bottom:62px}
 .canvas-tools strong,.canvas-tools button{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-overflow:clip}
 .canvas-tools button{line-height:1.15}
 .layer-item span:nth-child(2){flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
@@ -763,8 +751,8 @@ body{height:100dvh;overflow:hidden}
  #app>header #undo span,#app>header #redo span,.view-mode-btn span{display:none}
 }
 .canvas-inspector,.canvas-tools{min-width:0;overflow-x:hidden;overflow-y:auto}
-@media(max-width:900px){.thumbs-toggle-bottom{right:12px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:116px;min-width:44px;min-height:44px;font-size:.66rem}.canvas-thumbnails{padding-bottom:58px}.canvas-tools button{overflow-wrap:anywhere;white-space:normal}}
-@media(max-width:560px){.thumbs-toggle-bottom{right:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:104px;min-height:44px;padding:7px;font-size:.62rem}.canvas-thumbnails{padding-bottom:58px}}
+@media(max-width:900px){.thumbs-toggle-bottom{right:12px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:116px;min-width:44px;min-height:44px;font-size:.66rem}.canvas-tools button{overflow-wrap:anywhere;white-space:normal}}
+@media(max-width:560px){.thumbs-toggle-bottom{right:10px;bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:104px;min-height:44px;padding:7px;font-size:.62rem}}
 
 
 /* Ajustes finales de layout y controles contraescalados */
@@ -897,7 +885,6 @@ body{height:100dvh;overflow:hidden}
  .canvas-editor-grid>.canvas-tools{grid-area:tools}
  .canvas-editor-grid>.canvas-main{grid-area:stage;width:100%;max-width:100%}
  .canvas-editor-grid>.canvas-inspector{grid-area:inspector}
- .canvas-editor-grid>#canvas-thumbnails{grid-area:thumbs;width:100%}
  .canvas-main{min-width:0;min-height:0}
  .canvas-toolbar{width:100%;max-width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start}
  .canvas-status{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -907,39 +894,9 @@ body{height:100dvh;overflow:hidden}
  .canvas-tools{min-width:0;overflow-x:hidden}
  .canvas-tools>strong{white-space:normal;overflow:visible;overflow-wrap:normal;text-align:center}
  .canvas-tools button .tool-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
- .canvas-editor-grid{
-  --tools-w:60px;
-  grid-template-columns:minmax(60px,60px) minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) auto var(--thumbs-h,112px);
-  grid-template-areas:"tools stage" "inspector inspector" "thumbs thumbs";
-  gap:8px
- }
- /* Correccion sobreposicion <=900px: el inspector y las miniaturas tenian
-    asignada la misma celda (fila 2, columnas 1/-1), asi que se tapaban
-    cuando ambos se pintaban. Ahora cada uno tiene su propia fila: el
-    inspector en la fila 2 y las miniaturas en la fila 3. La fila del
-    inspector es auto y colapsa a 0 cuando esta oculto. */
- .canvas-editor-grid.inspector-collapsed{
-  grid-template-rows:minmax(0,1fr) var(--thumbs-h,112px);
-  grid-template-areas:"tools stage" "thumbs thumbs"
- }
+ /* Grid de paneles, rail y tarjetas en movil: solo en el bloque canonico final (regla #panel). */
  .canvas-editor-grid>.canvas-tools{grid-column:1;grid-row:1;min-width:0}
  .canvas-editor-grid>.canvas-main{grid-column:2;grid-row:1;min-width:0;width:100%}
- .canvas-editor-grid>.canvas-inspector{grid-area:inspector;min-width:0}
- /* El rail de miniaturas volvia a ser una columna vertical (display:grid
-    del bloque de paneles laterales <=900px) dentro de una fila de 112px:
-    las miniaturas se apilaban y se tapaban entre si. Vuelve a ser un
-    rail horizontal con desplazamiento lateral. */
- .canvas-editor-grid>#canvas-thumbnails{grid-area:thumbs;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding-bottom:8px}
- .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;min-width:124px;width:auto}
- .canvas-editor-grid.inspector-open{
-  grid-template-rows:minmax(0,1fr) minmax(140px,min(34dvh,260px));
-  grid-template-areas:"tools stage" "inspector inspector"
- }
- .canvas-editor-grid.inspector-open>.canvas-inspector{grid-column:1/-1;grid-row:2}
- .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
- .canvas-editor-grid.thumbs-collapsed:not(.inspector-open){grid-template-rows:minmax(0,1fr);grid-template-areas:"tools stage"}
- .canvas-editor-grid.thumbs-collapsed:not(.inspector-open)>#canvas-thumbnails{display:none}
  .canvas-stage-scroll{justify-content:flex-start;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:560px){
@@ -977,42 +934,8 @@ body{height:100dvh;overflow:hidden}
 }
 
 
-/* Ventana unica de paneles en movil (<=900px): inspector y miniaturas
-   comparten la misma ventana debajo del lienzo. Antes las miniaturas
-   vivian en una franja permanente debajo del lienzo y se recortaban:
-   el rail era una columna vertical de ancho 100% y cada miniatura se
-   escalaba por alto, asi que solo asomaba su parte superior y el resto
-   quedaba fuera del panel. Ahora solo se ve un panel a la vez dentro
-   de esta ventana: Capas/Propiedades muestran el inspector y Secciones
-   muestra las miniaturas en horizontal, cada una de 124px, sin recortes.
-   Cuando ningun panel esta abierto, la fila colapsa y el lienzo ocupa
-   todo el alto. Este bloque va al final del <style> para ganar la
-   cascada a todos los bloques anteriores. */
-@media(max-width:900px){
- .canvas-editor-grid,.canvas-editor-grid.inspector-open,.canvas-editor-grid.inspector-collapsed,.canvas-editor-grid.thumbs-collapsed,.canvas-editor-grid.inspector-open.thumbs-collapsed,.canvas-editor-grid.inspector-collapsed.thumbs-collapsed,.canvas-editor-grid.inspector-open:not(.thumbs-collapsed),.canvas-editor-grid.inspector-collapsed:not(.thumbs-collapsed),.canvas-editor-grid.thumbs-collapsed:not(.inspector-open){
-  grid-template-columns:minmax(60px,60px) minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) auto;
-  grid-template-areas:"tools stage" "panel panel";
-  gap:8px
- }
- .canvas-editor-grid>.canvas-tools{grid-column:1;grid-row:1}
- .canvas-editor-grid>.canvas-main{grid-column:2;grid-row:1}
- .canvas-editor-grid>.canvas-inspector,.canvas-editor-grid.inspector-open>.canvas-inspector{grid-area:panel;grid-column:auto;grid-row:auto;min-width:0;max-height:min(34dvh,260px);overflow-y:auto}
- .canvas-editor-grid>#canvas-thumbnails{grid-area:panel;grid-column:auto;grid-row:auto;display:flex;flex-wrap:nowrap;align-items:stretch;gap:9px;height:112px;min-height:112px;padding:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
- .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;width:124px;min-width:124px;max-width:124px;height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:5px}
- .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail-viewport{flex:1;min-height:0;width:100%;aspect-ratio:auto}
- .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail-label{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- /* Solo un panel visible a la vez: si el inspector esta abierto, las
-    miniaturas no se pintan; si las miniaturas estan cerradas, tampoco. */
- .canvas-editor-grid:not(.inspector-open)>.canvas-inspector{display:none}
- .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
- .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
-}
-@media(max-width:560px){
- .canvas-editor-grid>#canvas-thumbnails{height:96px;min-height:96px}
- .canvas-editor-grid #canvas-thumbnails .canvas-thumbnail{flex:0 0 112px;width:112px;min-width:112px;max-width:112px}
- .canvas-editor-grid>.canvas-inspector,.canvas-editor-grid.inspector-open>.canvas-inspector{max-height:min(36dvh,250px)}
-}
+/* Ventana unica de paneles en movil: eliminada. Su grid ("panel panel"), su rail
+   y sus reglas de ocultado viven ahora solo en el bloque canonico final. */
 
 /* Miniaturas: regla final unica, escritorio y movil. Por que hacia falta:
    - En escritorio (>=901px) ninguna correccion anterior llego nunca: todas
@@ -1036,13 +959,23 @@ body{height:100dvh;overflow:hidden}
    (dos IDs) para ganar a TODAS las reglas anteriores, en ambos anchos,
    con alturas fijas y explicitas: escritorio, columna lateral con tarjetas
    de vista previa de 124px de alto; movil, fila horizontal de 124px con
-   desplazamiento lateral. Las reglas de ocultado (inspector abierto y
-   miniaturas cerradas en movil) se redeclaran aqui con la misma
+   desplazamiento lateral y vista previa de 66px (50px a <=560px). Es la
+   UNICA fuente de verdad del rail, la tarjeta, la vista previa y el grid
+   de paneles: los bloques lateral, compacto y de ventana unica que lo
+   parcheaban fueron eliminados. Las reglas de ocultado (inspector abierto
+   y miniaturas cerradas en movil) se redeclaran aqui con la misma
    especificidad para que el riel no reaparezca tapando al inspector. */
 #panel #canvas-thumbnails{padding:8px}
 #panel #canvas-thumbnails .canvas-thumbnail{overflow:hidden}
 #panel #canvas-thumbnails .canvas-thumbnail-viewport{overflow:hidden;position:relative}
 @media(min-width:901px){
+ /* Grid canonico de escritorio: 4 columnas (herramientas, lienzo, inspector, miniaturas). */
+ #panel .canvas-editor-grid{--tools-w:76px;--inspector-w:286px;--thumbs-w:238px;grid-template-columns:var(--tools-w) minmax(0,1fr) var(--inspector-w) var(--thumbs-w);grid-template-rows:minmax(0,1fr);grid-template-areas:"tools stage inspector thumbs"}
+ #panel .canvas-editor-grid.inspector-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0 var(--thumbs-w);grid-template-areas:"tools stage . thumbs"}
+ #panel .canvas-editor-grid.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) var(--inspector-w) 0;grid-template-areas:"tools stage inspector ."}
+ #panel .canvas-editor-grid.inspector-collapsed.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0 0;grid-template-areas:"tools stage . ."}
+ #panel .canvas-editor-grid>.canvas-inspector{grid-area:inspector}
+ #panel .canvas-editor-grid>#canvas-thumbnails{grid-area:thumbs}
  #panel #canvas-thumbnails{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:9px;padding:8px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
  #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 auto;width:100%;min-width:0;max-width:none;display:grid;grid-template-rows:124px auto;gap:5px}
  #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:none;width:100%;height:124px;min-height:124px;max-height:124px;aspect-ratio:auto}
@@ -1050,16 +983,28 @@ body{height:100dvh;overflow:hidden}
  #panel .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
 }
 @media(max-width:900px){
+ /* Grid canonico de movil: lienzo + una sola fila "panel" debajo; inspector y miniaturas
+    comparten esa celda y solo se pinta uno a la vez (reglas de ocultado de abajo). */
+ #panel .canvas-editor-grid{grid-template-columns:minmax(60px,60px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"tools stage" "panel panel";gap:8px}
+ #panel .canvas-editor-grid>.canvas-tools{grid-column:1;grid-row:1}
+ #panel .canvas-editor-grid>.canvas-main{grid-column:2;grid-row:1}
+ #panel .canvas-editor-grid>.canvas-inspector{grid-area:panel;max-height:min(34dvh,260px);overflow-y:auto}
+ #panel .canvas-editor-grid>#canvas-thumbnails{grid-area:panel}
+ #panel .canvas-editor-grid:not(.inspector-open)>.canvas-inspector{display:none}
  #panel #canvas-thumbnails{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:9px;height:112px;min-height:112px;max-height:112px;padding:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
- #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;width:124px;min-width:124px;max-width:124px;height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px}
- #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:1 1 auto;min-height:0;width:100%;height:auto;aspect-ratio:auto}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 124px;width:124px;min-width:124px;max-width:124px;height:100%;min-height:0;display:grid;grid-template-rows:66px auto;gap:4px}
+ /* Altura explicita de la vista previa en movil (66px): rail 112 - padding 16 - tarjeta 10 - etiqueta/gap 18.
+    Antes era flex:1 dentro de tarjeta height:100% dentro de fila auto: cadena circular que colapsaba a 0. */
+ #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:none;width:100%;height:66px;min-height:66px;max-height:66px;aspect-ratio:auto}
  #panel #canvas-thumbnails .canvas-thumbnail-label{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #panel .canvas-editor-grid.inspector-open>#canvas-thumbnails{display:none}
  #panel .canvas-editor-grid.thumbs-collapsed>#canvas-thumbnails{display:none}
 }
 @media(max-width:560px){
+ #panel .canvas-editor-grid{grid-template-columns:minmax(44px,44px) minmax(0,1fr)}
  #panel #canvas-thumbnails{height:96px;min-height:96px;max-height:96px}
- #panel #canvas-thumbnails .canvas-thumbnail{flex-basis:112px;width:112px;min-width:112px;max-width:112px}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex-basis:112px;width:112px;min-width:112px;max-width:112px;grid-template-rows:50px auto}
+ #panel #canvas-thumbnails .canvas-thumbnail-viewport{height:50px;min-height:50px;max-height:50px}
 }
 
 </style>
