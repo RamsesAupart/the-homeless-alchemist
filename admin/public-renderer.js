@@ -136,7 +136,13 @@
   const scale=document.createElement('span');
   scale.className='thumbnail-scale';
   const estimatedHeight=sectionHeight(entry.id);
-  scale.style.cssText='display:block;position:absolute;left:0;top:0;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;transform:scale(.1);transform-origin:top left';
+  // Escala inicial: si el riel ya tiene una miniatura medida, usar su ancho real; si no,
+  // .1 es SOLO un placeholder hasta el primer fitThumbnailScales() (admin/script.js), que
+  // ahora reintenta cuando el viewport se hace visible en vez de retornar en silencio con w/h 0.
+  const knownViewport=rail?.querySelector('.canvas-thumbnail-viewport');
+  const knownWidth=knownViewport?.clientWidth||0;
+  const initialScale=knownWidth>0?(knownWidth/logicalWidth).toFixed(4):'0.1000';
+  scale.style.cssText='display:block;position:absolute;left:0;top:0;width:'+logicalWidth+'px;height:'+estimatedHeight+'px;transform:scale('+initialScale+');transform-origin:top left';
   scale.dataset.logicalWidth=String(logicalWidth);
   scale.dataset.logicalHeight=String(estimatedHeight);
   const clone=preparedClone===undefined?prepareThumbnailClone(entry,doc):preparedClone;
