@@ -17,34 +17,34 @@
     {
       "title": "Grand commemoration!",
       "sub": "High Impact Event - Playa del Carmen 2023",
-      "img": "event-1.jpg"
+      "img": "Grand commemoration!"
     },
     {
       "title": "Strangers?",
       "sub": "Night at Casa Mnantial - Tulum 2023",
-      "img": "event-2.jpg"
+      "img": "Strangers?"
     },
     {
       "title": "The opportunity to see beyond!",
       "sub": "High Impact Event - Playa del Carmen 2023",
-      "img": "event-3.jpg"
+      "img": "The opportunity to see beyond!"
     },
     {
       "title": "Seeing through the mirror!",
       "sub": "Strangers?",
-      "img": "event-4.jpg"
+      "img": "Seeing through the mirror!"
     }
   ],
   "identity": [
     {
       "title": "CAROLINE MYSS",
       "sub": "Identity Pursuit.",
-      "img": "identity-1.jpg"
+      "img": "CAROLINE MYSS"
     },
     {
       "title": "KEN BECK",
       "sub": "More of Identity Pursuit",
-      "img": "identity-2.jpg"
+      "img": "KEN BECK"
     }
   ],
   "subscribe": {
@@ -63,7 +63,8 @@
     "play": "How to play",
     "contact": "Contact",
     "order": "home,collection,events,play,subscribe,contact",
-    "subscribe": "Tienda"
+    "subscribe": "Tienda",
+    "hidden": ""
   },
   "sectionTitles": {
     "video": "The Hero's Journey",
@@ -74,10 +75,10 @@
     "contact": "Contact us"
   },
   "gallery": [
-    "gallery-1.jpg",
-    "gallery-2.jpg",
-    "gallery-3.jpg",
-    "gallery-4.jpg",
+    "",
+    "",
+    "",
+    "",
     "gallery-5.jpg",
     "gallery-6.jpg",
     "gallery-7.jpg",
@@ -418,23 +419,24 @@
           "locked": false
         },
         {
-          "id": "home-hero-btn-1",
+          "role": "background",
           "type": "button",
-          "name": "Botón hero 1",
-          "isBackground": false,
-          "content": "Who are you?",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 80,
           "y": 450,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 6,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "home-hero-btn-1",
+          "name": "Botón hero 1",
+          "isBackground": true,
+          "content": "Who are you?",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -449,23 +451,24 @@
           "linkBinding": "heroButtons.0.href"
         },
         {
-          "id": "home-hero-btn-2",
+          "role": "background",
           "type": "button",
-          "name": "Botón hero 2",
-          "isBackground": false,
-          "content": "Contact us",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
-          "x": 380,
-          "y": 450,
+          "x": 285,
+          "y": 556,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 6,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "home-hero-btn-2",
+          "name": "Botón hero 2",
+          "isBackground": true,
+          "content": "Contact us",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -480,23 +483,24 @@
           "linkBinding": "heroButtons.1.href"
         },
         {
-          "id": "home-hero-btn-3",
+          "role": "background",
           "type": "button",
-          "name": "Botón Tienda",
-          "isBackground": false,
-          "content": "Tienda",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 680,
           "y": 450,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 6,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "home-hero-btn-3",
+          "name": "Botón Tienda",
+          "isBackground": true,
+          "content": "Tienda",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -802,20 +806,21 @@
           "contentBinding": "events.0.title"
         },
         {
-          "id": "events-preset-card-2",
+          "role": "card",
           "type": "image",
+          "x": 255,
+          "y": 150,
+          "width": 205,
+          "height": 280,
+          "zIndex": 4,
+          "id": "events-preset-card-2",
           "name": "Tarjeta 2",
           "isBackground": false,
           "content": "Strangers?",
           "src": "event-2.jpg",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 255,
-          "y": 150,
-          "width": 205,
-          "height": 280,
           "rotation": 0,
-          "zIndex": 4,
           "opacity": 1,
           "visible": true,
           "backgroundColor": "transparent",
@@ -959,20 +964,21 @@
           "contentBinding": null
         },
         {
-          "id": "collection-preset-card-2",
+          "role": "card",
           "type": "image",
+          "x": 255,
+          "y": 150,
+          "width": 205,
+          "height": 280,
+          "zIndex": 4,
+          "id": "collection-preset-card-2",
           "name": "Tarjeta 2",
           "isBackground": false,
           "content": "",
           "src": "gallery-2.jpg",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 255,
-          "y": 150,
-          "width": 205,
-          "height": 280,
           "rotation": 0,
-          "zIndex": 4,
           "opacity": 1,
           "visible": true,
           "backgroundColor": "transparent",
@@ -1035,23 +1041,24 @@
           "contentBinding": null
         },
         {
-          "id": "collection-gallery-prev",
+          "role": "gallery-prev",
           "type": "button",
-          "name": "Flecha anterior",
-          "isBackground": false,
-          "content": "‹",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 30,
           "y": 450,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 6,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "collection-gallery-prev",
+          "name": "Flecha anterior",
+          "isBackground": true,
+          "content": "‹",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -1061,27 +1068,27 @@
           "buttonSize": "medium",
           "buttonShadow": "soft",
           "buttonShape": "pill",
-          "link": "",
-          "role": "gallery-prev"
+          "link": ""
         },
         {
-          "id": "collection-gallery-next",
+          "role": "gallery-next",
           "type": "button",
-          "name": "Flecha siguiente",
-          "isBackground": false,
-          "content": "›",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 680,
           "y": 450,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 6,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "collection-gallery-next",
+          "name": "Flecha siguiente",
+          "isBackground": true,
+          "content": "›",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -1091,8 +1098,7 @@
           "buttonSize": "medium",
           "buttonShadow": "soft",
           "buttonShape": "pill",
-          "link": "",
-          "role": "gallery-next"
+          "link": ""
         }
       ]
     },
@@ -1226,7 +1232,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.home"
+          "binding": "menu.home",
+          "src": "",
+          "locked": false
         },
         {
           "id": "nav-menu-collection",
@@ -1246,7 +1254,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.collection"
+          "binding": "menu.collection",
+          "src": "",
+          "locked": false
         },
         {
           "id": "nav-menu-events",
@@ -1266,7 +1276,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.events"
+          "binding": "menu.events",
+          "src": "",
+          "locked": false
         },
         {
           "id": "nav-menu-play",
@@ -1286,7 +1298,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.play"
+          "binding": "menu.play",
+          "src": "",
+          "locked": false
         },
         {
           "id": "nav-menu-subscribe",
@@ -1306,7 +1320,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.subscribe"
+          "binding": "menu.subscribe",
+          "src": "",
+          "locked": false
         },
         {
           "id": "nav-menu-contact",
@@ -1326,7 +1342,9 @@
           "fontFamily": "inherit",
           "fontSize": 20,
           "fontWeight": "400",
-          "binding": "menu.contact"
+          "binding": "menu.contact",
+          "src": "",
+          "locked": false
         }
       ]
     },
@@ -1510,20 +1528,21 @@
           "contentBinding": "identity.0.title"
         },
         {
-          "id": "identity-preset-card-2",
+          "role": "card",
           "type": "image",
+          "x": 255,
+          "y": 150,
+          "width": 205,
+          "height": 280,
+          "zIndex": 4,
+          "id": "identity-preset-card-2",
           "name": "Tarjeta 2",
           "isBackground": false,
           "content": "KEN BECK",
           "src": "identity-2.jpg",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 255,
-          "y": 150,
-          "width": 205,
-          "height": 280,
           "rotation": 0,
-          "zIndex": 4,
           "opacity": 1,
           "visible": true,
           "backgroundColor": "transparent",
