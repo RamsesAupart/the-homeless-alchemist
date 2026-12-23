@@ -332,9 +332,9 @@ function validateContent(content) {
   str('promo', content.promo, 200);
   const hero = obj('hero', content.hero, new Set(['title', 'l1', 'l2']));
   if (hero) { str('hero.title', hero.title, 200); str('hero.l1', hero.l1, 200); str('hero.l2', hero.l2, 200); }
-  const welcome = obj('welcome', content.welcome, new Set(['title', 'h1', 't1', 't2', 'subtitle1', 'text1', 'subtitle2', 'text2']));
+  const welcome = obj('welcome', content.welcome, new Set(['title', 'h1', 'h2', 't1', 't2', 'subtitle1', 'text1', 'subtitle2', 'text2']));
   if (welcome) {
-    for (const key of ['title', 'h1', 'subtitle1', 'subtitle2']) str('welcome.' + key, welcome[key], 500);
+    for (const key of ['title', 'h1', 'h2', 'subtitle1', 'subtitle2']) str('welcome.' + key, welcome[key], 500);
     for (const key of ['t1', 't2', 'text1', 'text2']) str('welcome.' + key, welcome[key], 2000);
   }
   if (content.videoId !== undefined && (typeof content.videoId !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(content.videoId))) {
@@ -505,7 +505,7 @@ function contentsUrl(path = '') {
 
 async function githubJson(url, options = {}) {
   const response = await fetch(url, { ...options, headers: { ...githubHeaders(), ...(options.headers || {}) } });
-  await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     // No se filtra el mensaje de GitHub: el cliente solo ve el estado.
     const error = new Error('GitHub respondió ' + response.status);
