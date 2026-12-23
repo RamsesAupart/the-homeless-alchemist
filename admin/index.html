@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Panel · The Homeless Alchemist</title>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Abril+Fatface&family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Bebas+Neue&family=Bitter:wght@400;500;600;700&family=Crimson+Text:wght@400;600;700&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Serif+Display&family=Fira+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Merriweather:wght@400;700;900&family=Montserrat:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Raleway:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Special+Elite&family=Urbanist:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Abril+Fatface&family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Bebas+Neue&family=Bitter:wght@400;500;600;700&family=Crimson+Text:wght@400;600;700&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Serif+Display&family=Fira+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Merriweather:wght@400;700;900&family=Montserrat:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Raleway:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Special+Elite&family=Urbanist:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
 :root{--bg:#080824;--card:#21165d;--card2:#171044;--ink:#f7f5ff;--mut:#c6c1e7;--line:#51419a;--gold:#edc85b;--red:#f22949;--blue:#3158f5;color-scheme:dark}
@@ -1007,6 +1007,51 @@ body{height:100dvh;overflow:hidden}
  #panel #canvas-thumbnails .canvas-thumbnail-viewport{height:50px;min-height:50px;max-height:50px}
 }
 
+
+/* Rediseño estilo Canva (2026-12-23): barra superior con diapositiva y zoom,
+   rail izquierdo con pestañas, miniaturas debajo del lienzo en escritorio,
+   multiselección y edición de texto directa. Va al final para ganar al CSS anterior. */
+.slide-select{order:2;flex:0 1 230px;min-width:150px;max-width:230px;padding:.55rem .6rem;border:1px solid #405579;border-radius:10px;background:#091a35;color:#f5f6fb;font-size:.85rem;font-weight:600}
+.header-zoom{order:2;display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.header-zoom button{min-width:30px;height:34px;padding:.3rem .5rem;border:1px solid #4b5e7e;border-radius:8px;background:transparent;color:#e7edf8;font-size:.95rem;cursor:pointer}
+.header-zoom button:hover{border-color:var(--gold);color:#ffda80}
+.header-zoom span{min-width:44px;text-align:center;font-size:.8rem;font-weight:700;color:#e7edf8}
+.rail-nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.rail-tab-btn{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;min-height:48px!important;padding:6px 2px!important;font-size:.68rem!important}
+.rail-tab-btn[aria-pressed="true"]{border-color:var(--gold)!important;color:#ffda80!important;background:rgba(237,189,76,.16)!important}
+.rail-panel{display:none}
+.rail-panel.is-open{display:flex;flex-direction:column;gap:8px}
+.rail-note{margin:0;font-size:.72rem;line-height:1.4;color:#c6d5ec}
+.rail-open-properties{width:100%;padding:.6rem;border:1px solid rgba(237,189,76,.7);border-radius:9px;background:rgba(237,189,76,.14);color:#ffda80;font-weight:700;cursor:pointer}
+.rail-section-btn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:40px!important;padding:.45rem .6rem!important;text-align:left!important}
+.rail-section-btn.is-active{border-color:var(--gold)!important;color:#ffda80!important;background:rgba(237,189,76,.14)!important}
+.rail-section-num{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(237,189,76,.18);color:#ffda80;font-size:.7rem;font-weight:800}
+.canvas-element.is-multi-selected{border:1px dashed #edbd4c;outline:1px dashed rgba(237,189,76,.4)}
+.canvas-element-content[contenteditable="true"]{outline:2px solid #edbd4c;outline-offset:2px;cursor:text}
+@media(min-width:901px){
+ #panel .canvas-editor-grid{--tools-w:200px;--inspector-w:300px;grid-template-columns:var(--tools-w) minmax(0,1fr) var(--inspector-w);grid-template-rows:minmax(0,1fr) 138px;grid-template-areas:"tools stage inspector" "tools thumbs thumbs"}
+ #panel .canvas-editor-grid.inspector-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0;grid-template-areas:"tools stage ." "tools thumbs thumbs"}
+ #panel .canvas-editor-grid.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) var(--inspector-w);grid-template-rows:minmax(0,1fr);grid-template-areas:"tools stage inspector"}
+ #panel .canvas-editor-grid.inspector-collapsed.thumbs-collapsed{grid-template-columns:var(--tools-w) minmax(0,1fr) 0;grid-template-rows:minmax(0,1fr);grid-template-areas:"tools stage ."}
+ #panel #canvas-thumbnails{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:9px;height:138px;min-height:138px;max-height:138px;padding:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+ #panel #canvas-thumbnails .canvas-thumbnail{flex:0 0 150px;width:150px;min-width:150px;max-width:150px;height:100%;min-height:0;display:grid;grid-template-rows:88px auto;gap:4px}
+ #panel #canvas-thumbnails .canvas-thumbnail-viewport{flex:none;width:100%;height:88px;min-height:88px;max-height:88px;aspect-ratio:auto}
+ #panel .canvas-tools button{flex-direction:row;justify-content:flex-start;gap:8px;min-height:40px;padding:.5rem .6rem;text-align:left}
+ #panel .canvas-tools button .tool-label{font-size:.72rem}
+ #panel .canvas-tools .rail-tab-btn{flex-direction:column;justify-content:center;gap:2px;min-height:48px;padding:6px 2px;text-align:center}
+ #panel .canvas-tools .rail-tab-btn span{font-size:.68rem}
+}
+@media(max-width:900px){
+ .header-zoom{display:none}
+ .slide-select{flex:1 1 140px;min-width:120px;max-width:170px;font-size:.78rem}
+ .rail-nav{display:none}
+ .rail-panel{display:none!important}
+ .rail-panel[data-rail-panel="tools"]{display:flex!important;flex-direction:column;gap:8px}
+}
+@media(max-width:560px){
+ .slide-select{order:3;flex:1 1 120px;min-width:110px;max-width:150px}
+}
+
 </style>
 </head>
 <body>
@@ -1023,7 +1068,7 @@ body{height:100dvh;overflow:hidden}
   <header><div class="in">
     <div class="brand-lockup"><div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="/hearts-emblem.png" alt=""></div><strong class="brand-title">Alchemy Dashboard</strong></div>
     <div class="view-mode-controls" role="group" aria-label="Modo de vista"><button class="btn ghost view-mode-btn" id="viewMobile" type="button" title="Vista móvil" aria-label="Vista móvil" aria-pressed="false"><span>Móvil</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg></button><button class="btn ghost view-mode-btn" id="viewDesktop" type="button" title="Vista escritorio" aria-label="Vista escritorio" aria-pressed="true"><span>Escritorio</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="14" rx="1.8"/><path d="M8 21h8m-4-4v4"/></svg></button></div>
-    <div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
+    <select id="slideSelect" class="slide-select" aria-label="Diapositiva actual"></select><div class="header-zoom" role="group" aria-label="Zoom del lienzo"><button type="button" id="zoomOutTop" aria-label="Alejar">−</button><span id="zoomTopLabel">100%</span><button type="button" id="zoomInTop" aria-label="Acercar">+</button></div><div id="tabs" aria-label="Navegación del panel"></div><div class="sp"></div>
     <a class="public-site-link" href="/" target="_blank" rel="noopener noreferrer" aria-label="Abrir sitio público en una pestaña nueva"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Ver sitio público</span></a><button class="btn ghost history-btn" id="undo" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>Deshacer</span></button><button class="btn ghost history-btn" id="redo" type="button" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h2"/></svg><span>Rehacer</span></button><button class="btn ghost" id="out" type="button" title="Salir del panel" aria-label="Salir del panel"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>Salir</button><button class="btn save-main" id="save" type="button" title="Guardar cambios del sitio de prueba"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14l3 3v15H3V3zM7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar</button>
   </div></header>
   <main><div id="panel"></div></main>
