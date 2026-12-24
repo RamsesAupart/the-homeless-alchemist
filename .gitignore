@@ -1,0 +1,13 @@
+# Dependencias y archivos generados (no se versionan)
+node_modules/
+.vercel/
+*.log
+
+# Variables de entorno locales (nunca se suben secretos)
+.env
+.env.local
+.env.*.local
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
