@@ -46,9 +46,13 @@ nav a:hover{color:var(--gold-hi)}
 .hero h1{font:400 clamp(2.4rem,9vw,4.5rem)/1.05 var(--type);margin:0 0 1rem}
 .hero p{font-size:1.25rem;margin:0 0 .4rem;max-width:30rem}
 .btns{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:2rem}
-.btn{position:relative;isolation:isolate;display:inline-block;padding:1rem 2.2rem;background:transparent;color:#fff;font:500 .85rem var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;border:0;cursor:pointer}
-.btn::before{content:"";position:absolute;inset:0;transform:translate(-8px,8px);z-index:-2;background:repeating-linear-gradient(-45deg,#fff 0 2px,transparent 2px 5px)}.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--gold)}
-.btn:hover::after{background:var(--gold-hi)}
+.btn{position:relative;display:inline-block;padding:.65rem 1.5rem;background:var(--gold);color:#fff;font:600 .8rem var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:0;border-radius:4px;cursor:pointer}
+.btn:hover{background:var(--gold-hi)}
+.btn-hatched{isolation:isolate}
+.btn-hatched::before{content:"";position:absolute;inset:0;transform:translate(-4px,4px);z-index:-1;background:repeating-linear-gradient(-45deg,#fff 0 1px,transparent 1px 4px);border-radius:4px}
+.btn-white{background:#fff;color:#1c1c1c}
+.btn-white:hover{background:#f2f2f2}
+.btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .dots{position:absolute;z-index:3;left:0;right:0;bottom:1rem;display:flex;justify-content:center;gap:.9rem}
 .dots button{width:.8rem;height:.8rem;border-radius:50%;border:1px solid #fff;background:transparent;padding:0;cursor:pointer}
 .dots button.on{background:#fff}
@@ -134,8 +138,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 .admin-editor-public-blocks iframe{max-width:100%;border-radius:12px}
 .admin-editor-public-blocks .custom-video{display:block;position:relative;width:100%;max-width:48rem;aspect-ratio:16/9;margin:0 auto;border:0}
 .admin-editor-public-blocks .custom-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.admin-editor-public-blocks .canvas-button{display:inline-block;padding:.7rem 1.4rem;border-radius:999px;font-weight:700;text-decoration:none;text-align:center}
-.admin-editor-public-blocks .canvas-button-gold{background:linear-gradient(135deg,#d4a900,#edbd4c);color:#1a1206}
+.admin-editor-public-blocks .canvas-button{display:inline-block;padding:.65rem 1.5rem;border-radius:4px;font-weight:700;text-decoration:none;text-align:center}
+.admin-editor-public-blocks .canvas-button-gold{background:#b8860b;color:#fff}
 .admin-editor-public-blocks .canvas-button-dark{background:#0b1f3a;color:#f4e9d0}
 .admin-editor-public-blocks .canvas-button-light{background:#fff;color:#0b1f3a;border:2px solid #0b1f3a}
 .admin-editor-public-blocks .canvas-button-ghost{background:transparent;color:inherit;border:2px solid currentColor}
@@ -154,7 +158,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 .canvas-button-shape-pill{border-radius:999px}
 .canvas-button-shape-soft{border-radius:18px}
 .canvas-button-shape-square{border-radius:4px}
-.hero .btns .canvas-button-gold{background:linear-gradient(135deg,#d4a900,#edbd4c);color:#1a1206}
+.hero .btns .canvas-button-gold{background:#b8860b;color:#fff}
 .hero .btns .canvas-button-dark{background:#0b1f3a;color:#f4e9d0}
 .hero .btns .canvas-button-light{background:#fff;color:#0b1f3a;border:2px solid #0b1f3a}
 .hero .btns .canvas-button-ghost{background:transparent;color:#fff;border:2px solid currentColor}
@@ -203,7 +207,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <h1>UNMASK THE GAME.</h1>
       <p>YOU ARE MORE THAN YOU THINK YOU ARE</p>
       <p>THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF.</p>
-      <div class="btns"><a class="btn" href="#welcome">Who are you?</a><a class="btn" href="#contact">Contact us</a></div>
+      <div class="btns"><a class="btn btn-hatched" href="#welcome">Who are you?</a><a class="btn btn-hatched" href="#contact">Contact us</a></div>
     </div>
     <div class="dots" id="dots"></div>
   </div>
@@ -311,7 +315,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         <h2>Contact us</h2>
         <h3>Write to us at the following email address: davinolivier@proton.me</h3>
         <p class="lead" style="margin:0">We love hearing from our customers, so write to us anytime and we'll get back to you with the information you need!</p>
-        <div class="btns"><a class="btn" href="https://wa.me/33786642454" target="_blank" rel="noopener">Send us a message</a></div>
+        <div class="btns"><a class="btn btn-white" href="https://wa.me/33786642454" target="_blank" rel="noopener">Send us a message</a></div>
       </div>
       <div>
         <h3>The Homeless Alchemist</h3>
@@ -330,7 +334,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 
 <div id="cookies" hidden>
   <span>This website uses cookies to analyze website traffic and optimize your site experience.</span>
-  <div><button class="btn" id="no">Decline</button><button class="btn" id="yes">Accept</button></div>
+  <div><button class="btn btn-ghost" id="no">Decline</button><button class="btn" id="yes">Accept</button></div>
 </div>
 
 <script>
@@ -376,7 +380,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       .then(function(response){if(!response.ok)throw new Error('No se pudo cargar content.json');return response.json()})
       .then(function(data){
         function text(selector,value){var el=document.querySelector(selector);if(el&&typeof value==='string'&&value.trim())el.textContent=value}
-        var publicButtonClasses=function(el){var st=['gold','dark','light','ghost'].indexOf(el&&el.buttonStyle)>=0?el.buttonStyle:'gold';var sz=['small','medium','large'].indexOf(el&&el.buttonSize)>=0?el.buttonSize:'medium';var sh=['none','soft','strong'].indexOf(el&&el.buttonShadow)>=0?el.buttonShadow:'soft';var sp=['pill','soft','square'].indexOf(el&&el.buttonShape)>=0?el.buttonShape:'pill';var sv=['rose','green','purple','blue','red','outline'].indexOf(el&&el.buttonStyleVariant)>=0?el.buttonStyleVariant:'';return 'canvas-button canvas-button-'+st+' canvas-button-size-'+sz+' canvas-button-shadow-'+sh+' canvas-button-shape-'+sp+(sv?' canvas-button-'+sv:'');};
+        var publicButtonClasses=function(el){var st=['gold','dark','light','ghost'].indexOf(el&&el.buttonStyle)>=0?el.buttonStyle:'gold';var sz=['small','medium','large'].indexOf(el&&el.buttonSize)>=0?el.buttonSize:'medium';var sh=['none','soft','strong'].indexOf(el&&el.buttonShadow)>=0?el.buttonShadow:'soft';var sp=['pill','soft','square'].indexOf(el&&el.buttonShape)>=0?el.buttonShape:'square';var sv=['rose','green','purple','blue','red','outline'].indexOf(el&&el.buttonStyleVariant)>=0?el.buttonStyleVariant:'';return 'canvas-button canvas-button-'+st+' canvas-button-size-'+sz+' canvas-button-shadow-'+sh+' canvas-button-shape-'+sp+(sv?' canvas-button-'+sv:'');};
         var safePublicLink=function(v){if(typeof v!=='string'||!v.trim())return '';var raw=v.trim();if(raw.charAt(0)==='#')return raw;try{var u=new URL(raw,location.origin);return (u.protocol==='https:'||u.protocol==='http:')?raw:'';}catch(e){return '';}};
         if(data.menu){
           var nav=document.getElementById('nav');
