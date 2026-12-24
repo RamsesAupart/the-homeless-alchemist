@@ -121,9 +121,11 @@ const SECTION_DEFS = [
   {id:'marketing',label:'Marketing',selector:'#marketing',height:460},
   {id:'events',label:'Eventos',selector:'#events',height:620},
   {id:'collection',label:'Colección',selector:'#collection',height:620},
+  {id:'shop',label:'Tienda',selector:'#shop',height:540},
   {id:'identity',label:'Identidad',selector:'#identity',height:620},
   {id:'play',label:'Cómo jugar',selector:'#play',height:540},
   {id:'subscribe',label:'Suscripción',selector:'#subscribe',height:420},
+  {id:'reservations',label:'Reservas',selector:'#reservations',height:460},
   {id:'contact',label:'Contacto',selector:'#contact',height:420}
 ];
 let C={}, token='', dirty=false, contentSha='', blobFiles=[];
@@ -210,9 +212,9 @@ function defaultElements(id){
   welcome:[['text','Título',C.welcome?.title||'',50,45,860,80],['text','Texto',C.welcome?.t1||'',50,155,410,190],['text','Texto secundario',C.welcome?.t2||'',500,155,410,190]],
   video:[['text','Título',C.sectionTitles?.video||'',50,35,860,70],['video','Vídeo',C.videoUrl||C.videoId||'',180,135,600,340]],
   marketing:[['text','Promoción',C.promo||'',60,60,840,110]],
-  events:[['text','Título',C.sectionTitles?.events||'',40,35,880,70],...(C.events||[]).slice(0,4).map((x,i)=>['image','Evento '+(i+1),x.title||'',30+i*225,150,205,280,x.img||''])],
+  events:[['text','Título',C.sectionTitles?.events||'',40,35,880,70],...(C.events||[]).slice(0,4).map((x,i)=>[x.video?'video':'image','Evento '+(i+1),x.title||'',30+i*225,150,205,280,x.video||x.img||''])],
   collection:[['text','Título',C.sectionTitles?.collection||'',40,35,880,70],...(C.gallery||[]).slice(0,5).map((x,i)=>['image','Imagen '+(i+1),'',30+i*180,160,160,220,x])],
-  identity:[['text','Título',C.sectionTitles?.identity||'',40,35,880,70],...(C.identity||[]).map((x,i)=>['image','Identidad '+(i+1),x.title||'',120+i*360,150,300,280,x.img||''])],
+  identity:[['text','Título',C.sectionTitles?.identity||'',40,35,880,70],...(C.identity||[]).map((x,i)=>[x.video?'video':'image','Identidad '+(i+1),x.title||'',120+i*360,150,300,280,x.video||x.img||''])],
   play:[['text','Título',C.sectionTitles?.play||'',50,35,860,70]],
   subscribe:[['text','Título',C.subscribe?.title||'',60,45,840,80],['text','Descripción',C.subscribe?.text||'',120,155,720,120]],
   contact:[['text','Título',C.sectionTitles?.contact||'',50,35,860,70],['text','Correo',C.contact?.displayEmail||C.contact?.email||'',80,150,800,60]]
@@ -231,9 +233,9 @@ function defaultElements(id){
  };
  return (map[id]||[]).map((v,i)=>{
   const item={id:id+'-element-'+i,type:v[0],name:v[1],content:v[2],x:v[3],y:v[4],width:v[5],height:v[6],src:v[7]||'',rotation:0,zIndex:i+1,opacity:1,visible:true,backgroundColor:'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:v[0]==='text'?28:16,fontWeight:'400'};
-  if(id==='events'&&i>0){item.binding='events.'+(i-1)+'.img';item.bindingField='src';item.contentBinding='events.'+(i-1)+'.title';}
+  if(id==='events'&&i>0){const ev=(C.events||[])[i-1]||{};if(ev.video){item.binding='events.'+(i-1)+'.video';item.bindingField='src';}else{item.binding='events.'+(i-1)+'.img';item.bindingField='src';}item.contentBinding='events.'+(i-1)+'.title';}
   else if(id==='collection'&&i>0){item.binding='gallery.'+(i-1);item.bindingField='src';}
-  else if(id==='identity'&&i>0){item.binding='identity.'+(i-1)+'.img';item.bindingField='src';item.contentBinding='identity.'+(i-1)+'.title';}
+  else if(id==='identity'&&i>0){const iv=(C.identity||[])[i-1]||{};if(iv.video){item.binding='identity.'+(i-1)+'.video';item.bindingField='src';}else{item.binding='identity.'+(i-1)+'.img';item.bindingField='src';}item.contentBinding='identity.'+(i-1)+'.title';}
   else if(bindings[id]?.[i])item.binding=bindings[id][i];
   return item;
  });
@@ -293,7 +295,16 @@ function viewImageSrc(item){
  if(direct)return direct;
  return viewImageFallbacks.get(item)||'';
 }
+function ensureShopReservations(){
+ if(!C.shop||typeof C.shop!=='object'||Array.isArray(C.shop))C.shop={title:'Shop',text:'',products:[]};
+ if(!Array.isArray(C.shop.products))C.shop.products=[];
+ if(typeof C.shop.title!=='string')C.shop.title='Shop';
+ if(typeof C.shop.text!=='string')C.shop.text='';
+ if(!C.reservations||typeof C.reservations!=='object'||Array.isArray(C.reservations))C.reservations={title:'Online dating',text:'',service:'Project demonstration',duration:'1 h',details:'Details via WhatsApp',buttonLabel:'GET A RESERVATION'};
+ for(const key of ['title','text','service','duration','details','buttonLabel'])if(typeof C.reservations[key]!=='string')C.reservations[key]='';
+}
 function buildSiteSections(){
+ ensureShopReservations();
  C.sectionEditors=C.sectionEditors&&typeof C.sectionEditors==='object'?C.sectionEditors:{};
  const imported=AlchemistSectionModel.fromContent(C);
  state.sectionModel={schemaVersion:AlchemistSectionModel.version,sections:{},views:{}};
@@ -309,6 +320,16 @@ function buildSiteSections(){
    ...canonical.legacy,id:def.id,height:view.height,elements:view.elements
   },{height:view.height});
   state.sectionModel.views[def.id]=view;
+ });
+ SECTION_DEFS.forEach(def=>{
+  if(def.id!=='events'&&def.id!=='identity')return;
+  const list=C[def.id]||[],view=state.sectionModel.views[def.id];if(!view)return;
+  (view.elements||[]).forEach(item=>{
+   if(!item||item.type!=='image'||typeof item.binding!=='string')return;
+   const match=item.binding.match(new RegExp('^'+def.id+'\\.(\\d+)\\.img$'));if(!match)return;
+   const entry=list[Number(match[1])]||{};if(!entry.video)return;
+   item.type='video';item.src=entry.video;item.binding=def.id+'.'+match[1]+'.video';item.bindingField='src';
+  });
  });
  (Array.isArray(C.customSections)?C.customSections:[]).forEach((item,i)=>{
   const id='custom-'+String(item.id||i),preset=item.preset||item.template;
@@ -787,7 +808,23 @@ function layerListMarkup(){
 }
 function sectionListMarkup(){
  const options=sectionOptions();
- return '<div class="rail-sections">'+options.map((opt,i)=>'<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>').join('')+'</div>';
+ return '<div class="rail-sections">'+options.map((opt,i)=>'<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>').join('')+shopReservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
+}
+function shopReservationsEditorMarkup(){
+ if(state.activeSectionId==='shop'){
+  const shop=C.shop||{title:'Shop',text:'',products:[]},products=Array.isArray(shop.products)?shop.products:[];
+  return '<div class="rail-section-editor"><strong>Tienda · productos</strong><p class="rail-note">Sin carrito ni pago: los botones de cada producto abren WhatsApp. Añade productos aquí; la tienda empieza vacía.</p><label>Título<input data-path="shop.title" value="'+esc(shop.title||'')+'"></label><label>Texto<input data-path="shop.text" value="'+esc(shop.text||'')+'"></label>'+(products.length?products.map((prod,i)=>'<div class="rail-product-editor"><strong>Producto '+(i+1)+'</strong><label>Nombre<input data-path="shop.products.'+i+'.name" value="'+esc(prod.name||'')+'" placeholder="Nombre del producto"></label><label>Precio<input data-path="shop.products.'+i+'.price" value="'+esc(prod.price||'')+'" placeholder="$19.99 MXN"></label><label>Foto (URL)<input data-path="shop.products.'+i+'.image" value="'+esc(prod.image||'')+'" placeholder="https://… o /assets/producto.jpg"></label><label>Descripción<textarea data-path="shop.products.'+i+'.description" placeholder="Descripción del producto">'+esc(prod.description||'')+'</textarea></label><button type="button" class="small danger" data-shop-remove="'+i+'">Quitar producto</button></div>').join(''):'<p class="rail-note">No hay productos todavía. Pulsa «Añadir producto» y rellena nombre, precio, foto y descripción.</p>')+'<button type="button" class="small" data-shop-add>Añadir producto</button></div>';
+ }
+ if(state.activeSectionId==='reservations'){
+  const res=C.reservations||{};
+  return '<div class="rail-section-editor"><strong>Reservas · Online dating</strong><p class="rail-note">Sin registro ni pago: el botón abre WhatsApp.</p><label>Título<input data-path="reservations.title" value="'+esc(res.title||'')+'"></label><label>Texto<input data-path="reservations.text" value="'+esc(res.text||'')+'"></label><label>Servicio<input data-path="reservations.service" value="'+esc(res.service||'')+'"></label><label>Duración<input data-path="reservations.duration" value="'+esc(res.duration||'')+'"></label><label>Detalles<input data-path="reservations.details" value="'+esc(res.details||'')+'"></label><label>Texto del botón<input data-path="reservations.buttonLabel" value="'+esc(res.buttonLabel||'')+'"></label></div>';
+ }
+ return '';
+}
+function eventVideoEditorMarkup(){
+ if(state.activeSectionId!=='events'&&state.activeSectionId!=='identity')return '';
+ const list=state.activeSectionId==='events'?C.events:C.identity;
+ return '<div class="rail-section-editor"><strong>Vídeos · '+(state.activeSectionId==='events'?'Eventos':'Identidad')+'</strong><p class="rail-note">Pega el enlace de Vimeo o YouTube de cada uno. Si está vacío, se sigue viendo la foto.</p>'+(Array.isArray(list)?list.map((item,i)=>'<label>'+esc(item.title||('Elemento '+(i+1)))+'<input data-path="'+state.activeSectionId+'.'+i+'.video" value="'+esc(item.video||'')+'" placeholder="https://vimeo.com/… o YouTube"></label>').join(''):'')+'</div>';
 }
 function copySelected(){
  const items=selectedItems();if(!items.length)return false;
@@ -845,6 +882,21 @@ function youtubeEmbed(value){
   return /^[A-Za-z0-9_-]{6,20}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0':'';
  }catch(_){return '';}
 }
+function vimeoEmbed(value){
+ const bare=String(value||'').trim();
+ if(/^\d{5,12}$/.test(bare))return 'https://player.vimeo.com/video/'+bare+'?playsinline=1';
+ try{const url=new URL(value);const host=url.hostname.replace(/^www\./,'').toLowerCase();
+  if(host==='vimeo.com'||host==='player.vimeo.com'){
+   const id=(url.pathname.match(/\/(?:video\/)?(\d+)/)||[])[1]||'';
+   return /^\d{5,12}$/.test(id)?'https://player.vimeo.com/video/'+id+'?playsinline=1':'';
+  }
+ }catch(_){return '';}
+ return '';
+}
+function videoEmbed(value){
+ const yt=youtubeEmbed(value);if(yt)return yt;
+ return vimeoEmbed(value);
+}
 function safeBackground(value){const candidate=String(value??'').trim();return candidate&&typeof CSS!=='undefined'&&CSS.supports?.('background',candidate)?candidate:'';}
 function safeColor(value,fallback='transparent'){
  const candidate=String(value??'').trim();if(!candidate||/^url\s*\(/i.test(candidate))return fallback;
@@ -873,8 +925,8 @@ function elementBodyMarkup(item){
   return body;
  }
  if(item.type==='video'){
-  const src=resolveAssetUrl(item.src),embed=src?youtubeEmbed(src):'';
-  return embed?'<iframe class="canvas-video-frame" src="'+esc(embed)+'" title="'+esc(item.name||'Vídeo')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>':src?'<video data-canvas-asset src="'+esc(src)+'" controls playsinline preload="metadata"></video><span class="canvas-asset-error" hidden>No se pudo cargar el vídeo. Comprueba el formato o los permisos del recurso.</span>':'<div class="canvas-video-placeholder">Vídeo<br><small>Añade una URL de YouTube, MP4 o WebM</small></div>';
+  const src=resolveAssetUrl(item.src),embed=src?videoEmbed(src):'';
+  return embed?'<iframe class="canvas-video-frame" src="'+esc(embed)+'" title="'+esc(item.name||'Vídeo')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>':src?'<video data-canvas-asset src="'+esc(src)+'" controls playsinline preload="metadata"></video><span class="canvas-asset-error" hidden>No se pudo cargar el vídeo. Comprueba el formato o los permisos del recurso.</span>':'<div class="canvas-video-placeholder">Vídeo<br><small>Añade una URL de YouTube, Vimeo, MP4 o WebM</small></div>';
  }
  if(item.type==='pdf'){
   const src=resolveAssetUrl(item.src);
@@ -1058,7 +1110,7 @@ const FIGURE_GROUPS=[("Básicas", [("rect", "Rectángulo"), ("rounded", "Redonde
 function shapeClipFor(item){if(!item)return '';if(item.shapeVariant&&NEW_SHAPE_CLIPS[item.shapeVariant])return NEW_SHAPE_CLIPS[item.shapeVariant];return SHAPE_CLIPS[item.shapeKind]||'';}
 function figureValueFor(item){if(!item)return 'rounded';if(item.shapeVariant&&NEW_SHAPE_CLIPS[item.shapeVariant])return 'variant:'+item.shapeVariant;const k=item.shapeKind||'rounded';return k==='square'?'rect':k;}
 function textShadowCssFor(item){if(!item)return '';if(item.textShadow==='soft')return '0 2px 6px rgba(0,0,0,.55)';if(item.textShadow==='strong')return '0 3px 10px rgba(0,0,0,.8)';return '';}
-const SITE_SECTION_LINKS=[['#hero','Inicio (hero)'],['#welcome','Bienvenida'],['#video','Vídeo'],['#marketing','Marketing'],['#events','Eventos'],['#collection','Colección'],['#identity','Identidad'],['#play','Cómo jugar'],['#subscribe','Tienda / Suscripción'],['#contact','Contacto']];
+const SITE_SECTION_LINKS=[['#hero','Inicio (hero)'],['#welcome','Bienvenida'],['#video','Vídeo'],['#marketing','Marketing'],['#events','Eventos'],['#collection','Colección'],['#shop','Tienda'],['#identity','Identidad'],['#play','Cómo jugar'],['#subscribe','Suscripción'],['#reservations','Reservas'],['#contact','Contacto']];
 function deriveLinkType(item){if(!item)return 'none';if(item.linkType&&['none','external','section','action'].includes(item.linkType))return item.linkType;const l=String(item.link||'').trim();if(!l)return item.linkAction?'action':'none';if(l.charAt(0)==='#')return 'section';return 'external';}
 const TEXT_STYLE_PRESETS=[['title','Título grande'],['subtitle','Subtítulo'],['body','Texto normal'],['caption','Nota pequeña'],['quote','Cita']];
 function applyTextStylePreset(item,preset){if(preset==='title'){item.fontSize=48;item.fontWeight='800';item.fontStyle='normal';}else if(preset==='subtitle'){item.fontSize=28;item.fontWeight='600';item.fontStyle='normal';}else if(preset==='body'){item.fontSize=18;item.fontWeight='400';item.fontStyle='normal';}else if(preset==='caption'){item.fontSize=14;item.fontWeight='400';item.fontStyle='normal';}else if(preset==='quote'){item.fontSize=24;item.fontWeight='400';item.fontStyle='italic';}}
@@ -1911,6 +1963,8 @@ const libInsert=event.target.closest('[data-library-insert]');if(libInsert){cons
 const libRemove=event.target.closest('[data-library-remove]');if(libRemove){writeMediaLibrary(readMediaLibrary().filter(x=>x.url!==libRemove.dataset.libraryRemove));render();toast('Imagen quitada de la biblioteca.');return;}
 const libUpload=event.target.closest('[data-library-upload]');if(libUpload){$('canvas-image-upload')?.click();toast('Elige una imagen: quedará guardada en la biblioteca.');return;}
 const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='background'){addElement('background');return;}if(['image','video','pdf'].includes(add.dataset.add)){addElement(add.dataset.add);$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
+ const shopAdd=event.target.closest('[data-shop-add]');if(shopAdd){ensureShopReservations();C.shop.products.push({id:'product-'+Date.now(),name:'',price:'',image:'',description:''});commitSnapshot();render();toast('Producto añadido. Rellena su nombre, precio, foto y descripción.');return;}
+ const shopRemove=event.target.closest('[data-shop-remove]');if(shopRemove){ensureShopReservations();const idx=Number(shopRemove.dataset.shopRemove);if(Number.isInteger(idx))C.shop.products.splice(idx,1);commitSnapshot();render();return;}
  const exportBtn=event.target.closest('[data-export]');if(exportBtn){const kind=exportBtn.dataset.export;if(kind==='png')exportSectionPNG();else if(kind==='pdf')exportSectionPDF();else if(kind==='page-pdf')exportPagePDF();return;}
 const guidesBtn=event.target.closest('[data-guides-toggle]');if(guidesBtn){showGuides=!showGuides;try{localStorage.setItem('alchemist_guides',showGuides?'1':'0');}catch(_){}render();return;}
 const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();return;}

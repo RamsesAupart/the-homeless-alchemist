@@ -256,7 +256,7 @@ function validateVisualSections(content) {
  * así que ahí se validan los valores conocidos y cualquier campo que parezca
  * una URL, un enlace o CSS, sin inventar una lista cerrada de claves.
  */
-const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons']);
+const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'shop', 'reservations']);
 const URL_FIELDS = new Set(['src', 'image', 'url', 'videoUrl', 'href', 'link', 'backgroundImage']);
 const BINDING_FIELDS = new Set(['binding', 'bindingField', 'contentBinding', 'linkBinding']);
 
@@ -348,10 +348,11 @@ function validateContent(content) {
       const itemLabel = name + '[' + index + ']';
       if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(itemLabel + ': elemento inválido.'); return; }
       for (const key of Object.keys(item)) {
-        if (!['title', 'sub', 'img'].includes(key)) errors.push(itemLabel + '.' + key + ': clave desconocida.');
+        if (!['title', 'sub', 'img', 'video'].includes(key)) errors.push(itemLabel + '.' + key + ': clave desconocida.');
       }
       str(itemLabel + '.title', item.title, 200);
       str(itemLabel + '.sub', item.sub, 500);
+      if (item.video != null && item.video !== '' && !isSafeResourceUrl(item.video)) errors.push(itemLabel + '.video: URL no permitida.');
       if (item.img != null && !isSafeResourceUrl(item.img, { allowDataImage: true })) errors.push(itemLabel + '.img: URL no permitida.');
     });
   }
@@ -364,11 +365,38 @@ function validateContent(content) {
       if (typeof contact[key] === 'string' && /[<>]/.test(contact[key])) errors.push('contact.' + key + ': valor inválido.');
     }
   }
+  const shop = obj('shop', content.shop, new Set(['title', 'text', 'products']));
+  if (shop) {
+    str('shop.title', shop.title, 200);
+    str('shop.text', shop.text, 1000);
+    if (shop.products !== undefined) {
+      if (!Array.isArray(shop.products)) errors.push('shop.products: debe ser un arreglo.');
+      else {
+        if (shop.products.length > 50) errors.push('shop.products: demasiados productos.');
+        shop.products.forEach((item, index) => {
+          const itemLabel = 'shop.products[' + index + ']';
+          if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(itemLabel + ': producto inválido.'); return; }
+          for (const key of Object.keys(item)) {
+            if (!['id', 'name', 'price', 'image', 'description'].includes(key)) errors.push(itemLabel + '.' + key + ': clave desconocida.');
+          }
+          str(itemLabel + '.id', item.id, 200);
+          str(itemLabel + '.name', item.name, 200);
+          str(itemLabel + '.price', item.price, 100);
+          str(itemLabel + '.description', item.description, 2000);
+          if (item.image != null && item.image !== '' && !isSafeResourceUrl(item.image, { allowDataImage: true })) errors.push(itemLabel + '.image: URL no permitida.');
+        });
+      }
+    }
+  }
+  const reservations = obj('reservations', content.reservations, new Set(['title', 'text', 'service', 'duration', 'details', 'buttonLabel']));
+  if (reservations) {
+    for (const key of ['title', 'text', 'service', 'duration', 'details', 'buttonLabel']) str('reservations.' + key, reservations[key], 500);
+  }
   const menu = obj('menu', content.menu, new Set(['home', 'collection', 'events', 'play', 'subscribe', 'contact', 'order', 'hidden']));
   if (menu) {
     for (const [key, value] of Object.entries(menu)) str('menu.' + key, value, 500);
   }
-  const sectionTitles = obj('sectionTitles', content.sectionTitles, new Set(['video', 'events', 'collection', 'identity', 'play', 'contact', 'home', 'welcome', 'marketing', 'subscribe', 'gallery', 'navigation']));
+  const sectionTitles = obj('sectionTitles', content.sectionTitles, new Set(['video', 'events', 'collection', 'identity', 'play', 'contact', 'home', 'welcome', 'marketing', 'subscribe', 'gallery', 'navigation', 'shop', 'reservations']));
   if (sectionTitles) {
     for (const [key, value] of Object.entries(sectionTitles)) str('sectionTitles.' + key, value, 200);
   }
