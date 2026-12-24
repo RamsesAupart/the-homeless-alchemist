@@ -98,17 +98,6 @@ td{padding:.4rem 0;border-bottom:1px solid var(--line);color:var(--muted)}
 td:first-child{color:var(--ink)}
 .ct h2{text-align:left}
 footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;border-top:1px solid var(--line)}
-.shop-grid{display:grid;gap:1.5rem;margin-top:2rem}
-@media(min-width:48rem){.shop-grid{grid-template-columns:1fr 1fr}}
-.shop-card{border:1px solid var(--line);padding:1.25rem;display:grid;gap:.6rem;background:var(--surface)}
-.shop-card img{width:100%;max-height:20rem;object-fit:cover;border:1px solid var(--line)}
-.shop-card h3{margin:0}
-.shop-card .price{font:600 1.1rem var(--sans);color:var(--gold-hi)}
-.shop-card p{color:var(--muted);margin:0}
-.shop-card .qty{display:flex;gap:.6rem;align-items:center}
-.shop-card .qty input{width:4.5rem;padding:.5rem 0.7rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit}
-.shop-card .btn{padding:.7rem 1.2rem}
-.shop-empty{color:var(--muted);text-align:center;margin-top:2rem}
 .res-card{max-width:38rem;margin:2rem auto 0;border:1px solid var(--line);padding:1.5rem;background:var(--surface);text-align:center;display:grid;gap:.6rem}
 .res-card h3{margin:0}
 .res-card p{color:var(--muted);margin:0}
@@ -197,7 +186,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
     <a class="brand" href="#home" aria-label="UNMASK, the real you"><img src="logo-unmask.png" alt="UNMASK, the real you"></a>
     <button id="menu" aria-label="Menu" aria-expanded="false">&#9776;</button>
     <nav id="nav" aria-label="Main">
-      <a href="#home">Home</a><a href="#collection">Collection</a><a href="#shop">Shop</a><a href="#events">Events</a><a href="#play">How to play</a><a href="#contact">Contact</a>
+      <a href="#home">Home</a><a href="#collection">Collection</a><a href="#events">Events</a><a href="#play">How to play</a><a href="#contact">Contact</a>
     </nav>
   </div>
 </header>
@@ -267,15 +256,6 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         </div>
         <div class="gnav"><button id="gp" aria-label="Previous">&lsaquo;</button><span id="gc">1/8</span><button id="gn" aria-label="Next">&rsaquo;</button></div>
       </div>
-    </div>
-  </section>
-
-  <section id="shop">
-    <div class="wrap">
-      <h2>Shop</h2>
-      <p class="lead ctr" id="shop-text"></p>
-      <div class="shop-grid" id="shop-list"></div>
-      <p class="shop-empty" id="shop-empty" hidden>No products yet. Add products from the panel.</p>
     </div>
   </section>
 
@@ -358,7 +338,6 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 (function(){
   var $=function(i){return document.getElementById(i)};
   var videoEmbedUrl=function(src){try{var u=new URL(String(src||'').trim());var h=u.hostname.replace(/^www\./,'').toLowerCase();if(h==='youtu.be'){var id=u.pathname.split('/').filter(Boolean)[0]||'';if(/^[A-Za-z0-9_-]{6,20}$/.test(id))return 'https://www.youtube-nocookie.com/embed/'+id;}else if(h==='youtube.com'||h==='m.youtube.com'||h==='youtube-nocookie.com'){var id2=u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)||[])[1]||'');if(/^[A-Za-z0-9_-]{6,20}$/.test(id2))return 'https://www.youtube-nocookie.com/embed/'+id2;}else if(h==='vimeo.com'||h==='player.vimeo.com'){var m=u.pathname.match(/\/(?:video\/)?(\d+)/);if(m&&/^\d{5,12}$/.test(m[1]))return 'https://player.vimeo.com/video/'+m[1];}}catch(e){}if(/^\d{5,12}$/.test(String(src||'').trim()))return 'https://player.vimeo.com/video/'+String(src).trim();return '';};
-  var renderShop=function(shop){var list=$('shop-list'),empty=$('shop-empty');if(!list)return;var products=shop&&Array.isArray(shop.products)?shop.products:[];list.textContent='';if(empty)empty.hidden=products.length>0;products.forEach(function(prod){if(!prod||typeof prod!=='object')return;var card=document.createElement('article');card.className='shop-card';if(prod.image){var im=document.createElement('img');im.src=prod.image;im.alt=prod.name||'Product';im.loading='lazy';card.appendChild(im);}var nm=document.createElement('h3');nm.textContent=prod.name||'Product';card.appendChild(nm);if(prod.price){var pr=document.createElement('p');pr.className='price';pr.textContent=prod.price;card.appendChild(pr);}if(prod.description){var ds=document.createElement('p');ds.textContent=prod.description;card.appendChild(ds);}var qty=document.createElement('div');qty.className='qty';var ql=document.createElement('label');ql.textContent='Quantity ';var qi=document.createElement('input');qi.type='number';qi.min='1';qi.value='1';qi.setAttribute('aria-label','Quantity');ql.appendChild(qi);qty.appendChild(ql);card.appendChild(qty);var btns=document.createElement('div');btns.className='btns';[['BUY NOW','Buy now: '],['ADD TO CART','Add to cart: ']].forEach(function(pair){var a=document.createElement('a');a.className='btn';a.textContent=pair[0];a.target='_blank';a.rel='noopener';a.href='https://wa.me/33786642454?text='+encodeURIComponent(pair[1]+(prod.name||'Product')+' x'+(qi.value||'1')+(prod.price?' ('+prod.price+')':''));a.addEventListener('click',function(){a.href='https://wa.me/33786642454?text='+encodeURIComponent(pair[1]+(prod.name||'Product')+' x'+(qi.value||'1')+(prod.price?' ('+prod.price+')':''));});btns.appendChild(a);});card.appendChild(btns);list.appendChild(card);});};
   var renderReservations=function(res){res=res||{};var set=function(id,v){var el=$(id);if(el&&typeof v==='string'&&v)el.textContent=v;};set('res-title',res.title);set('res-text',res.text);set('res-service',res.service);set('res-duration',res.duration);set('res-details',res.details);var btn=$('res-btn');if(btn){if(res.buttonLabel)btn.textContent=res.buttonLabel;btn.href='https://wa.me/33786642454?text='+encodeURIComponent("I'd like to book: "+(res.service||'Project demonstration')+' ('+(res.duration||'1 h')+')');}};
   var m=$('menu'),n=$('nav');
   m.onclick=function(){var o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};
@@ -401,14 +380,14 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         var safePublicLink=function(v){if(typeof v!=='string'||!v.trim())return '';var raw=v.trim();if(raw.charAt(0)==='#')return raw;try{var u=new URL(raw,location.origin);return (u.protocol==='https:'||u.protocol==='http:')?raw:'';}catch(e){return '';}};
         if(data.menu){
           var nav=document.getElementById('nav');
-          var labels={home:'#home',collection:'#collection',shop:'#shop',events:'#events',play:'#play',subscribe:'#subscribe',contact:'#contact'};
-          if(data.menu&&data.menu.subscribe&&nav&&!nav.querySelector('a[href="#shop"]')){var storeLink=document.createElement('a');storeLink.href='#shop';storeLink.textContent=data.menu.subscribe;nav.appendChild(storeLink);}
+          var labels={home:'#home',collection:'#collection',events:'#events',play:'#play',subscribe:'#subscribe',contact:'#contact'};
+          if(data.menu&&data.menu.subscribe&&nav&&!nav.querySelector('a[href="#subscribe"]')){var storeLink=document.createElement('a');storeLink.href='#subscribe';storeLink.textContent=data.menu.subscribe;nav.appendChild(storeLink);}
           if(data.menu&&data.menu.hidden){String(data.menu.hidden).split(',').forEach(function(k){var l=nav&&nav.querySelector('a[href="'+(labels[k.trim()]||'__none')+'"]');if(l)l.style.display='none';});}
           Object.keys(labels).forEach(function(key){var link=nav&&nav.querySelector('a[href="'+labels[key]+'"]');if(link&&data.menu[key])link.textContent=data.menu[key]});
-          if(nav&&data.menu.order){var order=String(data.menu.order).split(',').map(function(x){return x.trim()});if(order.indexOf('shop')<0)order.splice(order.indexOf('collection')+1,0,'shop');order.forEach(function(key){var link=nav.querySelector('a[href="'+(labels[key]||'__none')+'"]');if(link)nav.appendChild(link)})}
+          if(nav&&data.menu.order){var order=String(data.menu.order).split(',').map(function(x){return x.trim()});order.forEach(function(key){var link=nav.querySelector('a[href="'+(labels[key]||'__none')+'"]');if(link)nav.appendChild(link)})}
         }
         if(data.sectionTitles){
-          var sectionMap={video:'#video h2',events:'#events h2',collection:'#collection h2',shop:'#shop h2',identity:'#identity h2',play:'#play h2',reservations:'#reservations h2',contact:'#contact h2'};
+          var sectionMap={video:'#video h2',events:'#events h2',collection:'#collection h2',identity:'#identity h2',play:'#play h2',reservations:'#reservations h2',contact:'#contact h2'};
           Object.keys(sectionMap).forEach(function(key){text(sectionMap[key],data.sectionTitles[key])});
         }
         if(Array.isArray(data.gallery)){var galleryNodes=document.querySelectorAll('#track img');data.gallery.forEach(function(src,i){if(galleryNodes[i]&&src)galleryNodes[i].src=src})}
@@ -433,9 +412,6 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         if(Array.isArray(data.identity)){var identityNodes=document.querySelectorAll('#identity .ev');data.identity.forEach(function(item,i){var node=identityNodes[i];if(!node)return;var img=node.querySelector('img'),h=node.querySelector('h3'),p=node.querySelector('p');if(item.video){var emb=videoEmbedUrl(item.video);if(emb&&img){var wrap=document.createElement('div');wrap.className='ev-media';var fr=document.createElement('iframe');fr.src=emb;fr.title=item.title||'Video';fr.loading='lazy';fr.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';fr.allowFullscreen=true;wrap.appendChild(fr);img.replaceWith(wrap);}}else if(img&&item.img)img.src=item.img;if(h&&item.title)h.textContent=item.title;if(p&&item.sub)p.textContent=item.sub})}
         text('#subscribe h2',data.subscribe&&data.subscribe.title);
         text('#subscribe .lead',data.subscribe&&data.subscribe.text);
-        text('#shop h2',data.shop&&data.shop.title);
-        text('#shop-text',data.shop&&data.shop.text);
-        renderShop(data.shop);
         renderReservations(data.reservations);
         if(data.contact){var email=data.contact.displayEmail||data.contact.email;var heading=document.querySelector('#contact h3');if(heading&&data.contact.displayEmail)heading.textContent='Write to us at the following email address: '+data.contact.displayEmail;var mail=document.querySelector('#contact a[href^="mailto:"]');if(mail&&email){mail.href='mailto:'+email;mail.textContent=data.contact.email||email}var phone=document.querySelector('#contact a[href^="tel:"]');if(phone&&data.contact.phone){phone.href='tel:'+data.contact.phone.replace(/[^+0-9]/g,'');phone.textContent=data.contact.phone}}
 
@@ -723,7 +699,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
             if(link)b.href=link;return b;
           }
         }
-        var editorTargets={home:'#hero',welcome:'#welcome',video:'#video',marketing:'#marketing',events:'#events',collection:'#collection',shop:'#shop',identity:'#identity',play:'#play',subscribe:'#subscribe',reservations:'#reservations',contact:'#contact'};
+        var editorTargets={home:'#hero',welcome:'#welcome',video:'#video',marketing:'#marketing',events:'#events',collection:'#collection',identity:'#identity',play:'#play',subscribe:'#subscribe',reservations:'#reservations',contact:'#contact'};
         // Sin mapear: 'gallery' no tiene sección propia en la página pública
         // (sus imágenes viven en #collection #track y ya las renderiza la ruta
         // heredada de C.gallery) y 'navigation' tampoco (su único elemento es

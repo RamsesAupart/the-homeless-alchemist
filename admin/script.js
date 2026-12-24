@@ -121,7 +121,6 @@ const SECTION_DEFS = [
   {id:'marketing',label:'Marketing',selector:'#marketing',height:460},
   {id:'events',label:'Eventos',selector:'#events',height:620},
   {id:'collection',label:'Colección',selector:'#collection',height:620},
-  {id:'shop',label:'Tienda',selector:'#shop',height:540},
   {id:'identity',label:'Identidad',selector:'#identity',height:620},
   {id:'play',label:'Cómo jugar',selector:'#play',height:540},
   {id:'subscribe',label:'Suscripción',selector:'#subscribe',height:420},
@@ -295,16 +294,12 @@ function viewImageSrc(item){
  if(direct)return direct;
  return viewImageFallbacks.get(item)||'';
 }
-function ensureShopReservations(){
- if(!C.shop||typeof C.shop!=='object'||Array.isArray(C.shop))C.shop={title:'Shop',text:'',products:[]};
- if(!Array.isArray(C.shop.products))C.shop.products=[];
- if(typeof C.shop.title!=='string')C.shop.title='Shop';
- if(typeof C.shop.text!=='string')C.shop.text='';
+function ensureReservations(){
  if(!C.reservations||typeof C.reservations!=='object'||Array.isArray(C.reservations))C.reservations={title:'Online dating',text:'',service:'Project demonstration',duration:'1 h',details:'Details via WhatsApp',buttonLabel:'GET A RESERVATION'};
  for(const key of ['title','text','service','duration','details','buttonLabel'])if(typeof C.reservations[key]!=='string')C.reservations[key]='';
 }
 function buildSiteSections(){
- ensureShopReservations();
+ ensureReservations();
  C.sectionEditors=C.sectionEditors&&typeof C.sectionEditors==='object'?C.sectionEditors:{};
  const imported=AlchemistSectionModel.fromContent(C);
  state.sectionModel={schemaVersion:AlchemistSectionModel.version,sections:{},views:{}};
@@ -808,13 +803,9 @@ function layerListMarkup(){
 }
 function sectionListMarkup(){
  const options=sectionOptions();
- return '<div class="rail-sections">'+options.map((opt,i)=>'<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>').join('')+shopReservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
+ return '<div class="rail-sections">'+options.map((opt,i)=>'<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>').join('')+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
 }
-function shopReservationsEditorMarkup(){
- if(state.activeSectionId==='shop'){
-  const shop=C.shop||{title:'Shop',text:'',products:[]},products=Array.isArray(shop.products)?shop.products:[];
-  return '<div class="rail-section-editor"><strong>Tienda · productos</strong><p class="rail-note">Sin carrito ni pago: los botones de cada producto abren WhatsApp. Añade productos aquí; la tienda empieza vacía.</p><label>Título<input data-path="shop.title" value="'+esc(shop.title||'')+'"></label><label>Texto<input data-path="shop.text" value="'+esc(shop.text||'')+'"></label>'+(products.length?products.map((prod,i)=>'<div class="rail-product-editor"><strong>Producto '+(i+1)+'</strong><label>Nombre<input data-path="shop.products.'+i+'.name" value="'+esc(prod.name||'')+'" placeholder="Nombre del producto"></label><label>Precio<input data-path="shop.products.'+i+'.price" value="'+esc(prod.price||'')+'" placeholder="$19.99 MXN"></label><label>Foto (URL)<input data-path="shop.products.'+i+'.image" value="'+esc(prod.image||'')+'" placeholder="https://… o /assets/producto.jpg"></label><label>Descripción<textarea data-path="shop.products.'+i+'.description" placeholder="Descripción del producto">'+esc(prod.description||'')+'</textarea></label><button type="button" class="small danger" data-shop-remove="'+i+'">Quitar producto</button></div>').join(''):'<p class="rail-note">No hay productos todavía. Pulsa «Añadir producto» y rellena nombre, precio, foto y descripción.</p>')+'<button type="button" class="small" data-shop-add>Añadir producto</button></div>';
- }
+function reservationsEditorMarkup(){
  if(state.activeSectionId==='reservations'){
   const res=C.reservations||{};
   return '<div class="rail-section-editor"><strong>Reservas · Online dating</strong><p class="rail-note">Sin registro ni pago: el botón abre WhatsApp.</p><label>Título<input data-path="reservations.title" value="'+esc(res.title||'')+'"></label><label>Texto<input data-path="reservations.text" value="'+esc(res.text||'')+'"></label><label>Servicio<input data-path="reservations.service" value="'+esc(res.service||'')+'"></label><label>Duración<input data-path="reservations.duration" value="'+esc(res.duration||'')+'"></label><label>Detalles<input data-path="reservations.details" value="'+esc(res.details||'')+'"></label><label>Texto del botón<input data-path="reservations.buttonLabel" value="'+esc(res.buttonLabel||'')+'"></label></div>';
@@ -1110,7 +1101,7 @@ const FIGURE_GROUPS=[("Básicas", [("rect", "Rectángulo"), ("rounded", "Redonde
 function shapeClipFor(item){if(!item)return '';if(item.shapeVariant&&NEW_SHAPE_CLIPS[item.shapeVariant])return NEW_SHAPE_CLIPS[item.shapeVariant];return SHAPE_CLIPS[item.shapeKind]||'';}
 function figureValueFor(item){if(!item)return 'rounded';if(item.shapeVariant&&NEW_SHAPE_CLIPS[item.shapeVariant])return 'variant:'+item.shapeVariant;const k=item.shapeKind||'rounded';return k==='square'?'rect':k;}
 function textShadowCssFor(item){if(!item)return '';if(item.textShadow==='soft')return '0 2px 6px rgba(0,0,0,.55)';if(item.textShadow==='strong')return '0 3px 10px rgba(0,0,0,.8)';return '';}
-const SITE_SECTION_LINKS=[['#hero','Inicio (hero)'],['#welcome','Bienvenida'],['#video','Vídeo'],['#marketing','Marketing'],['#events','Eventos'],['#collection','Colección'],['#shop','Tienda'],['#identity','Identidad'],['#play','Cómo jugar'],['#subscribe','Suscripción'],['#reservations','Reservas'],['#contact','Contacto']];
+const SITE_SECTION_LINKS=[['#hero','Inicio (hero)'],['#welcome','Bienvenida'],['#video','Vídeo'],['#marketing','Marketing'],['#events','Eventos'],['#collection','Colección'],['#identity','Identidad'],['#play','Cómo jugar'],['#subscribe','Suscripción'],['#reservations','Reservas'],['#contact','Contacto']];
 function deriveLinkType(item){if(!item)return 'none';if(item.linkType&&['none','external','section','action'].includes(item.linkType))return item.linkType;const l=String(item.link||'').trim();if(!l)return item.linkAction?'action':'none';if(l.charAt(0)==='#')return 'section';return 'external';}
 const TEXT_STYLE_PRESETS=[['title','Título grande'],['subtitle','Subtítulo'],['body','Texto normal'],['caption','Nota pequeña'],['quote','Cita']];
 function applyTextStylePreset(item,preset){if(preset==='title'){item.fontSize=48;item.fontWeight='800';item.fontStyle='normal';}else if(preset==='subtitle'){item.fontSize=28;item.fontWeight='600';item.fontStyle='normal';}else if(preset==='body'){item.fontSize=18;item.fontWeight='400';item.fontStyle='normal';}else if(preset==='caption'){item.fontSize=14;item.fontWeight='400';item.fontStyle='normal';}else if(preset==='quote'){item.fontSize=24;item.fontWeight='400';item.fontStyle='italic';}}
@@ -1963,8 +1954,6 @@ const libInsert=event.target.closest('[data-library-insert]');if(libInsert){cons
 const libRemove=event.target.closest('[data-library-remove]');if(libRemove){writeMediaLibrary(readMediaLibrary().filter(x=>x.url!==libRemove.dataset.libraryRemove));render();toast('Imagen quitada de la biblioteca.');return;}
 const libUpload=event.target.closest('[data-library-upload]');if(libUpload){$('canvas-image-upload')?.click();toast('Elige una imagen: quedará guardada en la biblioteca.');return;}
 const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='background'){addElement('background');return;}if(['image','video','pdf'].includes(add.dataset.add)){addElement(add.dataset.add);$('canvas-image-upload').click();return;}addElement(add.dataset.add);return;}
- const shopAdd=event.target.closest('[data-shop-add]');if(shopAdd){ensureShopReservations();C.shop.products.push({id:'product-'+Date.now(),name:'',price:'',image:'',description:''});commitSnapshot();render();toast('Producto añadido. Rellena su nombre, precio, foto y descripción.');return;}
- const shopRemove=event.target.closest('[data-shop-remove]');if(shopRemove){ensureShopReservations();const idx=Number(shopRemove.dataset.shopRemove);if(Number.isInteger(idx))C.shop.products.splice(idx,1);commitSnapshot();render();return;}
  const exportBtn=event.target.closest('[data-export]');if(exportBtn){const kind=exportBtn.dataset.export;if(kind==='png')exportSectionPNG();else if(kind==='pdf')exportSectionPDF();else if(kind==='page-pdf')exportPagePDF();return;}
 const guidesBtn=event.target.closest('[data-guides-toggle]');if(guidesBtn){showGuides=!showGuides;try{localStorage.setItem('alchemist_guides',showGuides?'1':'0');}catch(_){}render();return;}
 const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();return;}

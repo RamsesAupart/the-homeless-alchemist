@@ -4,7 +4,7 @@
  const PUBLIC_SECTIONS=[
   ['navigation','Navegación','header'],['home','Inicio','#hero'],['welcome','Bienvenida','#welcome'],
   ['video','Vídeo','#video'],['marketing','Marketing','#marketing'],['events','Eventos','#events'],
-  ['collection','Colección','#collection'],['shop','Tienda','#shop'],['identity','Identidad','#identity'],['play','Cómo jugar','#play'],
+  ['collection','Colección','#collection'],['identity','Identidad','#identity'],['play','Cómo jugar','#play'],
   ['subscribe','Suscripción','#subscribe'],['reservations','Reservas','#reservations'],['contact','Contacto','#contact']
  ];
  let htmlPromise=null,frame=null,lastContent='',renderSequence=0,thumbnailHeightFrame=null,documentQueue=Promise.resolve(),pendingDocumentPromise=null,pendingDocumentContent='';
@@ -343,7 +343,7 @@
   const next=Number(width)===390?390:960,changed=next!==thumbnailViewportWidth;thumbnailViewportWidth=next;
   const rail=document.getElementById('canvas-thumbnails');if(changed&&rail?.isConnected)renderThumbnails();
  }
- function sectionHeight(id){return ({navigation:180,home:620,welcome:540,video:540,marketing:460,events:620,collection:620,shop:540,identity:620,play:540,subscribe:420,reservations:460,contact:420})[id]||480;}
+ function sectionHeight(id){return ({navigation:180,home:620,welcome:540,video:540,marketing:460,events:620,collection:620,identity:620,play:540,subscribe:420,reservations:460,contact:420})[id]||480;}
  // El <base> del iframe público no se hereda al insertar nodos en Shadow DOM.
  // Convertimos los recursos relativos a URLs absolutas desde la raíz del sitio.
  function resolvePublicAssetUrl(value){
