@@ -1110,6 +1110,18 @@ body{height:100dvh;overflow:hidden}
  #panel .canvas-editor-grid.rail-tab-shapes .icon-grid{max-height:200px}
 }
 
+/* Paneles de móvil: Capas y Secciones como Formas (tira completa bajo el lienzo)
+   + pestaña inferior activa en dorado, igual que las pestañas del rail.
+   Propiedades no tiene tira: su único panel es el inspector de la derecha,
+   que en móvil ocupa la fila completa bajo el lienzo. */
+@media(max-width:900px){
+ .mobile-panel-tabs button[aria-pressed="true"]{border-color:var(--gold)!important;color:#ffda80!important;background:rgba(237,189,76,.16)!important}
+ #panel .canvas-editor-grid.rail-tab-layers>.canvas-main,#panel .canvas-editor-grid.rail-tab-sections>.canvas-main{grid-column:1 / -1;grid-row:1}
+ #panel .canvas-editor-grid.rail-tab-layers>.canvas-tools,#panel .canvas-editor-grid.rail-tab-sections>.canvas-tools{grid-column:1 / -1;grid-row:2;max-height:min(38dvh,320px)}
+ #panel .canvas-editor-grid.rail-tab-layers .rail-panel,#panel .canvas-editor-grid.rail-tab-sections .rail-panel{display:none!important}
+ #panel .canvas-editor-grid.rail-tab-layers .rail-panel[data-rail-panel="layers"],#panel .canvas-editor-grid.rail-tab-sections .rail-panel[data-rail-panel="sections"]{display:flex!important;flex-direction:column;gap:8px}
+}
+
 .rail-shapes-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .rail-shapes-group{grid-column:1 / -1;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#9db4d6;margin-top:6px}
 .rail-shapes-grid button{justify-content:flex-start}
