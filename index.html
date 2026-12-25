@@ -27,13 +27,13 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 .promo{background:var(--gold);color:#fff;text-align:center;font-size:.9rem;padding:.55rem 1rem;font-weight:500}
-header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:4px solid var(--gold)}
+header{position:sticky;top:0;z-index:20;background:#161616;border-bottom:4px solid var(--gold)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:4rem}
 .brand{text-decoration:none;line-height:1}
-.brand img{height:3.4rem;width:auto}.brand .lt{display:none}@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .brand .dk{display:none}:root:not([data-theme="dark"]) .brand .lt{display:block}}.brand b{font:800 2rem var(--logo);letter-spacing:-.02em;color:var(--gold)}
+.brand img{height:3.4rem;width:auto;background:#fff;border-radius:4px;padding:.3rem .6rem}.brand .lt{display:none}@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .brand .dk{display:none}:root:not([data-theme="dark"]) .brand .lt{display:block}}.brand b{font:800 2rem var(--logo);letter-spacing:-.02em;color:var(--gold)}
 .brand b i{font-style:normal;color:#6f8aa6}
 .brand small{display:block;font-size:.55rem;letter-spacing:.25em;color:var(--muted);margin-top:.15rem}
-#menu{background:none;border:0;color:#1b315e;font-size:1.7rem;cursor:pointer;padding:.4rem}
+#menu{background:none;border:0;color:#fff;font-size:1.7rem;cursor:pointer;padding:.4rem}
 nav{display:none;position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--line);min-width:12rem;color:var(--ink)}
 nav.open{display:block}
 nav a{display:block;padding:.8rem 1.25rem;text-decoration:none}
@@ -227,7 +227,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 
   <section id="video" style="background:var(--surface)">
     <div class="wrap">
-      <h2>The Hero's Journey</h2>
+      <h2>Video</h2>
       <p class="lead ctr">Take a look at this amazing video</p>
       <div class="video" id="vbox"><iframe id="vid" data-src="https://www.youtube.com/embed/s8nFACrLxr0" title="FINDING JOE | Full Movie (HD)" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     </div>
@@ -302,7 +302,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <p class="lead ctr" id="res-text"></p>
       <div class="res-card">
         <h3 id="res-service">Project demonstration</h3>
-        <p id="res-duration">1 h</p>
+        <p id="res-duration">1 h | Only if get product</p>
         <p id="res-details">Details via WhatsApp</p>
         <div class="btns" style="justify-content:center"><a class="btn" id="res-btn" href="https://wa.me/33786642454?text=I%27d%20like%20to%20book%3A%20Project%20demonstration%20(1%20h)" target="_blank" rel="noopener">GET A RESERVATION</a></div>
       </div>
@@ -328,7 +328,12 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
   <div id="custom-sections"></div>
 </main>
 
-<footer><div class="wrap">Copyright &copy; 2026 The Homeless Alchemist. All rights reserved.</div></footer>
+<footer><div class="wrap">
+<p style="margin:0 0 .5rem"><b style="color:var(--ink)">The Homeless Alchemist</b></p>
+<p style="margin:0 0 .5rem"><a href="mailto:davinolivier@gmail.com">davinolivier@gmail.com</a> &middot; <a href="tel:+33786642454">+33 7 86 64 24 54</a></p>
+<p style="margin:0 0 .5rem">Hours: Mon&ndash;Sun, By appointment</p>
+<p style="margin:0">Copyright &copy; 2026 The Homeless Alchemist. All rights reserved.</p>
+</div></footer>
 
 <div id="lightbox" hidden role="dialog" aria-label="Photo viewer"><button class="lb-close" id="lb-close" aria-label="Close">×</button><button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous photo">‹</button><img id="lb-img" src="" alt="Collection photo"><button class="lb-nav lb-next" id="lb-next" aria-label="Next photo">›</button></div>
 
@@ -342,7 +347,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 (function(){
   var $=function(i){return document.getElementById(i)};
   var videoEmbedUrl=function(src){try{var u=new URL(String(src||'').trim());var h=u.hostname.replace(/^www\./,'').toLowerCase();if(h==='youtu.be'){var id=u.pathname.split('/').filter(Boolean)[0]||'';if(/^[A-Za-z0-9_-]{6,20}$/.test(id))return 'https://www.youtube-nocookie.com/embed/'+id;}else if(h==='youtube.com'||h==='m.youtube.com'||h==='youtube-nocookie.com'){var id2=u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)||[])[1]||'');if(/^[A-Za-z0-9_-]{6,20}$/.test(id2))return 'https://www.youtube-nocookie.com/embed/'+id2;}else if(h==='vimeo.com'||h==='player.vimeo.com'){var m=u.pathname.match(/\/(?:video\/)?(\d+)/);if(m&&/^\d{5,12}$/.test(m[1]))return 'https://player.vimeo.com/video/'+m[1];}}catch(e){}if(/^\d{5,12}$/.test(String(src||'').trim()))return 'https://player.vimeo.com/video/'+String(src).trim();return '';};
-  var renderReservations=function(res){res=res||{};var set=function(id,v){var el=$(id);if(el&&typeof v==='string'&&v)el.textContent=v;};set('res-title',res.title);set('res-text',res.text);set('res-service',res.service);set('res-duration',res.duration);set('res-details',res.details);var btn=$('res-btn');if(btn){if(res.buttonLabel)btn.textContent=res.buttonLabel;btn.href='https://wa.me/33786642454?text='+encodeURIComponent("I'd like to book: "+(res.service||'Project demonstration')+' ('+(res.duration||'1 h')+')');}};
+  var renderReservations=function(res){res=res||{};var set=function(id,v){var el=$(id);if(el&&typeof v==='string'&&v)el.textContent=v;};set('res-title',res.title);set('res-text',res.text);set('res-service',res.service);set('res-duration',!res.duration||res.duration==='1 h'?'1 h | Only if get product':res.duration);set('res-details',res.details);var btn=$('res-btn');if(btn){if(res.buttonLabel)btn.textContent=res.buttonLabel;btn.href='https://wa.me/33786642454?text='+encodeURIComponent("I'd like to book: "+(res.service||'Project demonstration')+' ('+(res.duration||'1 h')+')');}};
   var m=$('menu'),n=$('nav');
   m.onclick=function(){var o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};
   n.onclick=function(){n.classList.remove('open');m.setAttribute('aria-expanded','false')};
@@ -393,6 +398,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         if(data.sectionTitles){
           var sectionMap={video:'#video h2',events:'#events h2',collection:'#collection h2',identity:'#identity h2',play:'#play h2',reservations:'#reservations h2',contact:'#contact h2'};
           Object.keys(sectionMap).forEach(function(key){text(sectionMap[key],data.sectionTitles[key])});
+          text('#video h2','Video');
         }
         if(Array.isArray(data.gallery)){var galleryNodes=document.querySelectorAll('#track img');data.gallery.forEach(function(src,i){if(galleryNodes[i]&&src)galleryNodes[i].src=src})}
         var galleryEls=data.sectionEditors&&data.sectionEditors.collection&&Array.isArray(data.sectionEditors.collection.elements)?data.sectionEditors.collection.elements:[];
