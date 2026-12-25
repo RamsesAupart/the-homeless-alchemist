@@ -399,6 +399,27 @@
    if(lazy&&node.tagName==='IMG'&&!node.getAttribute('src')){const resolved=resolvePublicAssetUrl(lazy);if(resolved)node.setAttribute('src',resolved);}
   });
  }
+ // Paso 2B: fondo real en modo edición. Igual que renderCanvas (DOM público
+ // clonado), pero NO toca el lienzo: devuelve el host por onReady para que
+ // admin/script.js lo coloque y dibuje encima los marcadores editables.
+ function renderEditCanvas(stage,id,fallbackHeight,onReady){
+  if(!stage){if(onReady)onReady({stage,sectionId:id,error:new Error('Sin lienzo')});return;}
+  publicDocument().then(doc=>{
+   if(!stage.isConnected){if(onReady)onReady({stage,sectionId:id,error:new Error('Lienzo cambiado')});return;}
+   const entry=sectionEntries().find(item=>item.id===id);
+   const source=entry?findSection(doc,id,entry.index):null;
+   if(!source){if(onReady)onReady({stage,sectionId:id,error:new Error('Esta sección no tiene composición pública')});return;}
+   const host=document.createElement('div');host.className='canvas-public-shadow-host';host.dataset.editBackground='true';
+   host.style.cssText='display:block;position:relative;width:960px;min-height:'+Number(fallbackHeight||sectionHeight(id))+'px;overflow:hidden;background:transparent;pointer-events:none';
+   const root=host.attachShadow({mode:'open'});copyPublicStyles(root,doc);
+   const clone=source.cloneNode(true);
+   normalizeMediaReferences(clone);
+   clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{const placeholder=doc.createElement('div');placeholder.textContent=media.tagName==='IFRAME'?'Vista previa del reproductor':'Contenido multimedia';placeholder.style.cssText='display:grid;place-items:center;min-height:100px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial';media.replaceWith(placeholder);});
+   clone.style.setProperty('display','block','important');clone.style.setProperty('width','960px','important');clone.style.setProperty('max-width','none','important');clone.style.setProperty('min-height','0','important');clone.style.setProperty('margin','0','important');
+   root.append(clone);
+   if(onReady)onReady({stage,sectionId:id,host,root,clone,height:Number(fallbackHeight||sectionHeight(id))});
+  }).catch(error=>{if(onReady)onReady({stage,sectionId:id,error});});
+ }
  function renderCanvas(stage,id,fallbackHeight){
   if(!stage)return;
   publicDocument().then(doc=>{
@@ -419,5 +440,5 @@
   }).catch(error=>{if(!stage.isConnected)return;const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='No se pudo cargar la composición pública: '+error.message;stage.replaceChildren(missing);});
  }
  function refresh(){lastContent='';renderThumbnails();if(window.AlchemistEditorState?.canvasMode==='public'){const stage=document.getElementById('canvas-stage');if(stage)renderCanvas(stage,window.AlchemistEditorState.activeSectionId,stage.offsetHeight);}}
- window.AlchemistPublicRenderer={renderThumbnails,refreshThumbnail,renderCanvas,refresh,setThumbnailViewportWidth,sectionIds:()=>sectionEntries().map(entry=>entry.id),thumbnailViewportWidth:()=>thumbnailWidth(),version:'central-hydrated-public-dom-v7'};
+ window.AlchemistPublicRenderer={renderThumbnails,refreshThumbnail,renderCanvas,renderEditCanvas,refresh,setThumbnailViewportWidth,sectionIds:()=>sectionEntries().map(entry=>entry.id),thumbnailViewportWidth:()=>thumbnailWidth(),version:'central-hydrated-public-dom-v7'};
 })();
