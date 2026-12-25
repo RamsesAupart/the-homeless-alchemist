@@ -12,7 +12,7 @@ const SESSION_VERSION = ENV.SESSION_VERSION || '';
 // Las sesiones nuevas duran 4 horas (antes 12). El flujo de login no cambia:
 // al vencer, el panel pide entrar de nuevo.
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
-const WRITABLE_BRANCH = 'cleanup/admin-api';
+const WRITABLE_BRANCH = 'feature/godaddy-copy';
 
 // Freno por intentos de login, por IP. Nota honesta: este registro vive en
 // la memoria de cada instancia de Vercel, no es compartido entre instancias,
@@ -256,7 +256,7 @@ function validateVisualSections(content) {
  * así que ahí se validan los valores conocidos y cualquier campo que parezca
  * una URL, un enlace o CSS, sin inventar una lista cerrada de claves.
  */
-const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations']);
+const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles']);
 const URL_FIELDS = new Set(['src', 'image', 'url', 'videoUrl', 'href', 'link', 'backgroundImage']);
 const BINDING_FIELDS = new Set(['binding', 'bindingField', 'contentBinding', 'linkBinding']);
 
@@ -369,11 +369,30 @@ function validateContent(content) {
   if (reservations) {
     for (const key of ['title', 'text', 'service', 'duration', 'details', 'buttonLabel']) str('reservations.' + key, reservations[key], 500);
   }
+  const mosaic = obj('mosaic', content.mosaic, new Set(['title']));
+  if (mosaic) { str('mosaic.title', mosaic.title, 500); }
+  if (content.textStyles !== undefined) {
+    if (!content.textStyles || typeof content.textStyles !== 'object' || Array.isArray(content.textStyles)) {
+      errors.push('textStyles: debe ser un objeto.');
+    } else {
+      for (const [key, style] of Object.entries(content.textStyles)) {
+        if (!/^[A-Za-z0-9_.]+$/.test(key)) { errors.push('textStyles.' + key + ': clave inválida.'); continue; }
+        if (!style || typeof style !== 'object' || Array.isArray(style)) { errors.push('textStyles.' + key + ': estilo inválido.'); continue; }
+        for (const k of Object.keys(style)) {
+          if (!['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'color', 'textAlign'].includes(k)) errors.push('textStyles.' + key + '.' + k + ': clave desconocida.');
+        }
+        if (style.fontFamily != null) str('textStyles.' + key + '.fontFamily', style.fontFamily, 80);
+        if (style.fontSize != null && (typeof style.fontSize !== 'number' || !Number.isFinite(style.fontSize) || style.fontSize < 8 || style.fontSize > 200)) errors.push('textStyles.' + key + '.fontSize: tamaño fuera del rango permitido.');
+        if (style.letterSpacing != null && (typeof style.letterSpacing !== 'number' || !Number.isFinite(style.letterSpacing) || style.letterSpacing < -0.1 || style.letterSpacing > 0.5)) errors.push('textStyles.' + key + '.letterSpacing: espaciado fuera del rango permitido.');
+        if (style.color != null) validateCssResource(String(style.color), 'textStyles.' + key + '.color', errors);
+      }
+    }
+  }
   const menu = obj('menu', content.menu, new Set(['home', 'collection', 'events', 'play', 'subscribe', 'contact', 'order', 'hidden']));
   if (menu) {
     for (const [key, value] of Object.entries(menu)) str('menu.' + key, value, 500);
   }
-  const sectionTitles = obj('sectionTitles', content.sectionTitles, new Set(['video', 'events', 'collection', 'identity', 'play', 'contact', 'home', 'welcome', 'marketing', 'subscribe', 'gallery', 'navigation', 'reservations']));
+  const sectionTitles = obj('sectionTitles', content.sectionTitles, new Set(['video', 'events', 'collection', 'identity', 'play', 'contact', 'home', 'welcome', 'marketing', 'subscribe', 'gallery', 'navigation', 'reservations', 'mosaic']));
   if (sectionTitles) {
     for (const [key, value] of Object.entries(sectionTitles)) str('sectionTitles.' + key, value, 200);
   }
