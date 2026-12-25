@@ -91,6 +91,9 @@ h3{font:500 1.35rem/1.3 var(--sans);margin:0 0 .6rem}
 .gold .txt p{color:var(--cream)}
 .gold h3{color:#fff}
 .gold .ev img{border-color:rgba(255,255,255,.35)}
+.mosaic{display:grid;gap:1rem;grid-template-columns:1fr 1fr;margin-top:1.5rem}
+@media(min-width:48rem){.mosaic{grid-template-columns:repeat(3,1fr)}}
+.mosaic img{width:100%;height:16rem;object-fit:cover;border:1px solid var(--line)}
 .how .ph{display:grid;gap:1rem;margin-top:2rem}
 @media(min-width:48rem){.how .ph{grid-template-columns:1fr 1fr}}
 .how .ph .tall{max-width:26rem;margin:0 auto}
@@ -263,9 +266,9 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <h2>Discover our collection of The Homeless Alchemist</h2>
       <div class="gal">
         <div class="track" id="track">
-          <img src="gallery-1.jpg" alt="Archetype wall art"><img src="gallery-2.jpg" alt="The Jester and The Creator posters"><img src="gallery-3.jpg" alt="Lover, Revolutionary and Sage t-shirts"><img src="gallery-4.jpg" alt="Merchandise on linen"><img src="gallery-5.jpg" alt="Backpack, tie, umbrella and flip-flops"><img src="gallery-6.jpg" alt="Earrings, cap, bag and necklace"><img src="gallery-7.jpg" alt="Pendants and tie"><img src="gallery-9.jpg" alt="UNMASK tote bag">
+          <img src="gallery-1.jpg" alt="Archetype wall art"><img src="gallery-2.jpg" alt="The Jester and The Creator posters"><img src="gallery-3.jpg" alt="Lover, Revolutionary and Sage t-shirts"><img src="gallery-4.jpg" alt="Merchandise on linen"><img src="gallery-5.jpg" alt="Backpack, tie, umbrella and flip-flops"><img src="gallery-6.jpg" alt="Earrings, cap, bag and necklace"><img src="gallery-7.jpg" alt="Pendants and tie"><img src="gallery-9.jpg" alt="UNMASK tote bag"><img src="mask-woman.jpg" alt="A woman half-covered by a black leather mask">
         </div>
-        <div class="gnav"><button id="gp" aria-label="Previous">&lsaquo;</button><span id="gc">1/8</span><button id="gn" aria-label="Next">&rsaquo;</button></div>
+        <div class="gnav"><button id="gp" aria-label="Previous">&lsaquo;</button><span id="gc">1/9</span><button id="gn" aria-label="Next">&rsaquo;</button></div>
       </div>
     </div>
   </section>
@@ -275,7 +278,15 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <h2>Identity Pursuit.</h2>
       <div class="ev"><img src="identity-1.jpg" alt="The UNMASK game box"><div class="txt"><h3>CAROLINE MYSS</h3><p>Identity Pursuit.</p></div></div>
       <div class="ev rev"><img src="identity-2.jpg" alt="Inside the box: cards, chips and rule book"><div class="txt"><h3>KEN BECK</h3><p>More of Identity Pursuit</p></div></div>
-      <p class="ctr" style="margin:2.5rem auto 0;max-width:38rem;font:400 1.3rem/1.5 var(--type);color:#fff">Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products.</p>
+    </div>
+  </section>
+
+  <section id="mosaic">
+    <div class="wrap">
+      <h2>Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products.</h2>
+      <div class="mosaic">
+        <img src="gallery-1.jpg" alt="Archetype wall art"><img src="gallery-2.jpg" alt="The Jester and The Creator posters"><img src="gallery-3.jpg" alt="Lover, Revolutionary and Sage t-shirts"><img src="gallery-4.jpg" alt="Merchandise on linen"><img src="gallery-5.jpg" alt="Backpack, tie, umbrella and flip-flops"><img src="gallery-6.jpg" alt="Earrings, cap, bag and necklace"><img src="gallery-7.jpg" alt="Pendants and tie"><img src="gallery-9.jpg" alt="UNMASK tote bag"><img src="mask-woman.jpg" alt="A woman half-covered by a black leather mask">
+      </div>
     </div>
   </section>
 
