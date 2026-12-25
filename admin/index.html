@@ -1087,6 +1087,21 @@ body{height:100dvh;overflow:hidden}
 .canvas-grid-line.is-v{top:0;bottom:0;width:1px}
 .canvas-grid-line.is-h{left:0;right:0;height:1px}
 .canvas-grid-line.is-center{background:rgba(237,200,91,.55)}
+.canvas-rulers{position:absolute;inset:0;pointer-events:none;z-index:2}
+.canvas-ruler-corner{position:absolute;left:0;top:0;width:26px;height:26px;background:#0b1b35}
+.canvas-ruler-h{position:absolute;left:26px;top:0;height:26px;background:#0b1b35;overflow:hidden}
+.canvas-ruler-v{position:absolute;left:0;top:26px;width:26px;background:#0b1b35;overflow:hidden}
+.canvas-ruler-tick{position:absolute;background:rgba(237,243,255,.55)}
+.canvas-ruler-tick.is-major{background:rgba(237,243,255,.9)}
+.canvas-ruler-tick.is-center{background:#f2c45b}
+.canvas-ruler-tick.is-v{top:0;width:1px}
+.canvas-ruler-tick.is-h{left:0;height:1px}
+.canvas-ruler-label{position:absolute;color:#c8d3e8;font-size:9px;line-height:1;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.canvas-ruler-label.is-center{color:#f2c45b}
+.canvas-ruler-label.is-major{color:#edf3ff}
+.canvas-ruler-h .canvas-ruler-label{top:2px}
+.canvas-ruler-v .canvas-ruler-label{left:2px}
 .align-note{grid-column:1/-1;font-size:.68rem;color:#b8c4da}
 .image-tools{display:grid;gap:.45rem;padding:.6rem;border:1px solid #51419a;border-radius:12px;background:#100c37}
 .image-tools small{color:#b8c4da}
