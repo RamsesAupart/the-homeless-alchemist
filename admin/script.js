@@ -466,13 +466,14 @@ function setSaveStatus(status){
 function refreshSavedLabel(){const el=$('saveStatus');if(el&&el.dataset.status==='saved')el.textContent=savedAgoLabel();}
 /* Un solo camino de guardado para el botón manual y el autoguardado: misma
  * validación, mismo expectedSha y mismo manejo del conflicto 409. El
- * autoguardado nunca sobrescribe un conflicto y no vacía el historial de
- * deshacer, para que Ctrl+Z siga funcionando después de guardar solo. */
+ * autoguardado nunca sobrescribe un conflicto. Ni el guardado manual ni el
+ * autoguardado vacían el historial de deshacer, para que Ctrl+Z siga
+ * funcionando después de guardar. */
 async function saveNow(options){
  const manual=!!(options&&options.manual);
  if(saveInProgress)return false;
  if(!dirty){if(manual)toast('No hay cambios pendientes.');return false;}
- if(manual&&!confirm('Guardar cambios del sitio de PRUEBA en cleanup/admin-api. ¿Continuar?'))return false;
+ if(manual&&!confirm('Guardar los cambios de tu sitio. ¿Continuar?'))return false;
  const button=$('save');if(button)button.disabled=true;
  saveInProgress=true;setSaveStatus('saving');
  try{
@@ -482,10 +483,9 @@ async function saveNow(options){
   const saved=await api('save',{content:C,expectedSha:contentSha});
   if(!saved.contentSha)throw new Error('GitHub no confirmó la nueva versión.');
   contentSha=saved.contentSha;dirty=false;lastSavedAt=Date.now();autosaveConflict=false;
-  if(manual){undoStack.length=0;redoStack.length=0;}
   lastSnapshot=snapshot();$('save').classList.remove('dirty');syncHistoryButtons();setSaveStatus('saved');
   recordVersion({sha:saved.contentSha,commit:saved.commit||null});
-  if(manual)toast('Guardado en content.json · '+(saved.branch||'cleanup/admin-api')+' · '+String(saved.commit||'confirmado').slice(0,7));
+  if(manual)toast('Guardado en content.json · '+(saved.branch||'tu sitio')+' · '+String(saved.commit||'confirmado').slice(0,7));
   return true;
  }catch(error){
   if(Number(error&&error.status||0)===409){
@@ -514,7 +514,7 @@ function startAutosaveWatcher(){
 }
 /* Versiones: copias del contenido en este navegador (máx. 8, las más viejas
  * se descartan si no cabe). Cada guardado en GitHub ya es además un commit
- * en la rama cleanup/admin-api, así que la historia del repo es el respaldo. */
+ * en GitHub, así que la historia del repo es el respaldo. */
 function readVersions(){try{const list=JSON.parse(localStorage.getItem(VERSIONS_KEY)||'[]');return Array.isArray(list)?list:[];}catch(_){return[];}}
 function writeVersions(list){try{localStorage.setItem(VERSIONS_KEY,JSON.stringify(list.slice(-VERSIONS_MAX)));return true;}catch(_){return false;}}
 function recordVersion(info){
@@ -535,7 +535,7 @@ function renderVersionsList(){
   const when=new Date(entry.at||Date.now());
   const label=when.toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'});
   return '<div class="version-row"><div><strong>'+esc(label)+'</strong><small>'+(entry.commit?('commit '+esc(String(entry.commit).slice(0,7))+' · '):'')+'versión '+esc(String(entry.sha||'').slice(0,7))+'</small></div><button type="button" class="small" data-version-restore="'+idx+'">Volver a esta versión</button></div>';
- }).reverse().join('')+'<p class="versions-note">Las versiones viven en este navegador (máx. '+VERSIONS_MAX+'). Cada guardado también queda como commit en GitHub, en la rama cleanup/admin-api.</p>';
+ }).reverse().join('')+'<p class="versions-note">Las versiones viven en este navegador (máx. '+VERSIONS_MAX+'). Cada guardado también queda como commit en GitHub.</p>';
 }
 function openVersions(){renderVersionsList();const modal=$('versionsModal');if(modal)modal.hidden=false;}
 function closeVersions(){const modal=$('versionsModal');if(modal)modal.hidden=true;}
