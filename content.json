@@ -728,7 +728,7 @@
           "role": "image",
           "type": "image",
           "x": 5,
-          "y": 0,
+          "y": 687,
           "width": 955,
           "height": 620,
           "zIndex": 13,
@@ -757,7 +757,7 @@
           "locked": false,
           "layoutMobile": {
             "x": 5,
-            "y": 0,
+            "y": 687,
             "width": 955,
             "height": 620
           },
