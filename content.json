@@ -727,10 +727,10 @@
         {
           "role": "image",
           "type": "image",
-          "x": 5,
-          "y": 687,
-          "width": 955,
-          "height": 620,
+          "x": 0,
+          "y": 0,
+          "width": 520,
+          "height": 284,
           "zIndex": 12,
           "id": "el-1798073680746-57eh5",
           "name": "Imagen nueva",
@@ -756,10 +756,10 @@
           "borderColor": "#ffffff",
           "locked": false,
           "layoutMobile": {
-            "x": 5,
-            "y": 687,
-            "width": 955,
-            "height": 620
+            "x": 0,
+            "y": 0,
+            "width": 520,
+            "height": 284
           },
           "layoutDesktop": {
             "x": 32,
