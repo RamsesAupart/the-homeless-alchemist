@@ -17,34 +17,34 @@
     {
       "title": "Grand commemoration!",
       "sub": "High Impact Event - Playa del Carmen 2023",
-      "img": "event-1.jpg"
+      "img": "Grand commemoration!"
     },
     {
       "title": "Strangers?",
       "sub": "Night at Casa Mnantial - Tulum 2023",
-      "img": "event-2.jpg"
+      "img": "Strangers?"
     },
     {
       "title": "The opportunity to see beyond!",
       "sub": "High Impact Event - Playa del Carmen 2023",
-      "img": "event-3.jpg"
+      "img": "The opportunity to see beyond!"
     },
     {
       "title": "Seeing through the mirror!",
       "sub": "Strangers?",
-      "img": "event-4.jpg"
+      "img": "Seeing through the mirror!"
     }
   ],
   "identity": [
     {
       "title": "CAROLINE MYSS",
       "sub": "Identity Pursuit.",
-      "img": "identity-1.jpg"
+      "img": "CAROLINE MYSS"
     },
     {
       "title": "KEN BECK",
       "sub": "More of Identity Pursuit",
-      "img": "identity-2.jpg"
+      "img": "KEN BECK"
     }
   ],
   "subscribe": {
@@ -76,15 +76,15 @@
     "mosaic": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products."
   },
   "gallery": [
-    "gallery-1.jpg",
-    "gallery-2.jpg",
-    "gallery-3.jpg",
-    "gallery-4.jpg",
-    "gallery-5.jpg",
-    "gallery-6.jpg",
-    "gallery-7.jpg",
-    "gallery-9.jpg",
-    "mask-woman.jpg"
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
   ],
   "customSections": [
     {
@@ -140,7 +140,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "image",
@@ -163,13 +175,25 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "title",
           "type": "text",
-          "x": 80,
-          "y": 150,
+          "x": 160,
+          "y": 0,
           "width": 800,
           "height": 100,
           "zIndex": 3,
@@ -189,7 +213,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "hero.title"
+          "binding": "hero.title",
+          "layoutMobile": {
+            "x": 160,
+            "y": 0,
+            "width": 800,
+            "height": 100
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 150,
+            "width": 800,
+            "height": 100
+          }
         },
         {
           "role": "body",
@@ -215,7 +251,19 @@
           "fontWeight": "400",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "hero.l2"
+          "binding": "hero.l2",
+          "layoutMobile": {
+            "x": 172,
+            "y": 0,
+            "width": 660,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 172,
+            "y": 0,
+            "width": 660,
+            "height": 70
+          }
         },
         {
           "role": "subtitle",
@@ -241,7 +289,19 @@
           "fontWeight": "400",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "hero.l1"
+          "binding": "hero.l1",
+          "layoutMobile": {
+            "x": 120,
+            "y": 270,
+            "width": 720,
+            "height": 65
+          },
+          "layoutDesktop": {
+            "x": 120,
+            "y": 270,
+            "width": 720,
+            "height": 65
+          }
         },
         {
           "role": "title",
@@ -271,7 +331,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 360,
+            "height": 90
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 360,
+            "height": 90
+          }
         },
         {
           "role": "image",
@@ -300,7 +372,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -330,7 +414,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "background",
@@ -359,7 +455,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -389,7 +497,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -418,7 +538,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -450,7 +582,19 @@
           "buttonShape": "square",
           "link": "#welcome",
           "binding": "heroButtons.0.label",
-          "linkBinding": "heroButtons.0.href"
+          "linkBinding": "heroButtons.0.href",
+          "layoutMobile": {
+            "x": 80,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          }
         },
         {
           "role": "background",
@@ -482,7 +626,19 @@
           "buttonShape": "square",
           "link": "#contact",
           "binding": "heroButtons.1.label",
-          "linkBinding": "heroButtons.1.href"
+          "linkBinding": "heroButtons.1.href",
+          "layoutMobile": {
+            "x": 285,
+            "y": 556,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 285,
+            "y": 556,
+            "width": 280,
+            "height": 64
+          }
         },
         {
           "role": "background",
@@ -512,7 +668,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 264,
+            "y": 0,
+            "width": 96,
+            "height": 96
+          },
+          "layoutDesktop": {
+            "x": 264,
+            "y": 0,
+            "width": 96,
+            "height": 96
+          }
         },
         {
           "role": "background",
@@ -542,23 +710,36 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          }
         },
         {
-          "id": "el-1798073680746-57eh5",
+          "role": "image",
           "type": "image",
+          "x": 32,
+          "y": 70,
+          "width": 280,
+          "height": 180,
+          "zIndex": 13,
+          "id": "el-1798073680746-57eh5",
           "name": "Imagen nueva",
           "isBackground": false,
           "content": "",
           "src": "identity-1.jpg",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 32,
-          "y": 70,
-          "width": 280,
-          "height": 180,
           "rotation": 0,
-          "zIndex": 13,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
@@ -573,29 +754,42 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 32,
+            "y": 70,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 32,
+            "y": 70,
+            "width": 280,
+            "height": 180
+          }
         },
         {
-          "id": "el-1798073700435-uo4vk",
+          "role": "background",
           "type": "button",
-          "name": "Botón",
-          "isBackground": false,
-          "content": "Explorar",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 40,
           "y": 40,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 14,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "el-1798073700435-uo4vk",
+          "name": "Botón",
+          "isBackground": true,
+          "content": "Explorar",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -609,29 +803,42 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          }
         },
         {
-          "id": "el-1798073707201-czjp5",
+          "role": "background",
           "type": "button",
-          "name": "Botón",
-          "isBackground": false,
-          "content": "Explorar",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 40,
           "y": 40,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 15,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "el-1798073707201-czjp5",
+          "name": "Botón",
+          "isBackground": true,
+          "content": "Explorar",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -645,29 +852,42 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          }
         },
         {
-          "id": "el-1798073708773-70vcf",
+          "role": "background",
           "type": "button",
-          "name": "Botón",
-          "isBackground": false,
-          "content": "Explorar",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
           "x": 40,
           "y": 40,
           "width": 280,
           "height": 64,
-          "rotation": 0,
           "zIndex": 16,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "id": "el-1798073708773-70vcf",
+          "name": "Botón",
+          "isBackground": true,
+          "content": "Explorar",
+          "src": "",
+          "backgroundSize": "cover",
+          "rotation": 0,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 20,
@@ -681,30 +901,43 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 64
+          }
         },
         {
-          "id": "el-1798073717960-ih833",
+          "role": "background",
           "type": "shape",
-          "name": "Forma nueva",
-          "isBackground": false,
-          "content": "",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
-          "backgroundMode": "color",
           "x": 40,
           "y": 456,
           "width": 280,
           "height": 180,
-          "rotation": 0,
           "zIndex": 17,
+          "backgroundColor": "#8C3452",
+          "backgroundImage": "",
+          "id": "el-1798073717960-ih833",
+          "name": "Forma nueva",
+          "isBackground": true,
+          "content": "",
+          "src": "",
+          "backgroundSize": "cover",
+          "backgroundMode": "color",
+          "rotation": 0,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "#8C3452",
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontSize": 28,
@@ -715,7 +948,19 @@
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 456,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 456,
+            "width": 280,
+            "height": 180
+          }
         }
       ]
     },
@@ -746,7 +991,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          }
         },
         {
           "role": "title",
@@ -771,7 +1028,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "welcome.title"
+          "binding": "welcome.title",
+          "layoutMobile": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          }
         },
         {
           "role": "body-secondary",
@@ -796,7 +1065,19 @@
           "fontWeight": "400",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "welcome.t2"
+          "binding": "welcome.t2",
+          "layoutMobile": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          }
         },
         {
           "role": "body",
@@ -821,7 +1102,19 @@
           "fontWeight": "400",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "welcome.t1"
+          "binding": "welcome.t1",
+          "layoutMobile": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          }
         }
       ]
     },
@@ -852,7 +1145,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          }
         },
         {
           "role": "title",
@@ -877,7 +1182,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.video"
+          "binding": "sectionTitles.video",
+          "layoutMobile": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          }
         },
         {
           "role": "body-secondary",
@@ -901,7 +1218,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          }
         },
         {
           "role": "body",
@@ -925,7 +1254,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          }
         }
       ]
     },
@@ -956,7 +1297,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "title",
@@ -981,7 +1334,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.events"
+          "binding": "sectionTitles.events",
+          "layoutMobile": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          }
         },
         {
           "role": "card",
@@ -1006,7 +1371,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "events.0.img",
-          "contentBinding": "events.0.title"
+          "contentBinding": "events.0.title",
+          "layoutMobile": {
+            "x": 30,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1033,7 +1410,19 @@
           "fontWeight": "400",
           "locked": false,
           "binding": "events.1.img",
-          "contentBinding": "events.1.title"
+          "contentBinding": "events.1.title",
+          "layoutMobile": {
+            "x": 255,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 255,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1058,7 +1447,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "events.2.img",
-          "contentBinding": "events.2.title"
+          "contentBinding": "events.2.title",
+          "layoutMobile": {
+            "x": 480,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 480,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1083,7 +1484,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "events.3.img",
-          "contentBinding": "events.3.title"
+          "contentBinding": "events.3.title",
+          "layoutMobile": {
+            "x": 705,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 705,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         }
       ]
     },
@@ -1114,7 +1527,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "title",
@@ -1139,7 +1564,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.collection"
+          "binding": "sectionTitles.collection",
+          "layoutMobile": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          }
         },
         {
           "role": "card",
@@ -1164,7 +1601,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.0",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1189,7 +1638,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.1",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1214,7 +1675,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.2",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1239,7 +1712,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.3",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1264,7 +1749,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.4",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1289,7 +1786,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.5",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1314,7 +1823,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.6",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1339,7 +1860,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.7",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -1364,7 +1897,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.8",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "gallery-prev",
@@ -1394,7 +1939,19 @@
           "buttonSize": "medium",
           "buttonShadow": "soft",
           "buttonShape": "pill",
-          "link": ""
+          "link": "",
+          "layoutMobile": {
+            "x": 30,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          }
         },
         {
           "role": "gallery-next",
@@ -1424,7 +1981,19 @@
           "buttonSize": "medium",
           "buttonShadow": "soft",
           "buttonShape": "pill",
-          "link": ""
+          "link": "",
+          "layoutMobile": {
+            "x": 680,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 680,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          }
         }
       ]
     },
@@ -1455,7 +2024,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 440
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 440
+          }
         },
         {
           "role": "title",
@@ -1480,7 +2061,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.contact"
+          "binding": "sectionTitles.contact",
+          "layoutMobile": {
+            "x": 60,
+            "y": 45,
+            "width": 840,
+            "height": 80
+          },
+          "layoutDesktop": {
+            "x": 60,
+            "y": 45,
+            "width": 840,
+            "height": 80
+          }
         },
         {
           "role": "image",
@@ -1503,7 +2096,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 650,
+            "y": 280,
+            "width": 220,
+            "height": 130
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 280,
+            "width": 220,
+            "height": 130
+          }
         },
         {
           "role": "body",
@@ -1527,7 +2132,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "locked": false,
-          "backgroundColor": "transparent"
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 120,
+            "y": 155,
+            "width": 720,
+            "height": 120
+          },
+          "layoutDesktop": {
+            "x": 120,
+            "y": 155,
+            "width": 720,
+            "height": 120
+          }
         }
       ]
     },
@@ -1560,7 +2177,19 @@
           "fontWeight": "400",
           "binding": "menu.home",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 30,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          }
         },
         {
           "id": "nav-menu-collection",
@@ -1582,7 +2211,19 @@
           "fontWeight": "400",
           "binding": "menu.collection",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 220,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 220,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          }
         },
         {
           "id": "nav-menu-events",
@@ -1604,7 +2245,19 @@
           "fontWeight": "400",
           "binding": "menu.events",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 410,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 410,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          }
         },
         {
           "id": "nav-menu-play",
@@ -1626,7 +2279,19 @@
           "fontWeight": "400",
           "binding": "menu.play",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 600,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 600,
+            "y": 24,
+            "width": 180,
+            "height": 70
+          }
         },
         {
           "id": "nav-menu-subscribe",
@@ -1648,7 +2313,19 @@
           "fontWeight": "400",
           "binding": "menu.subscribe",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 790,
+            "y": 24,
+            "width": 150,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 790,
+            "y": 24,
+            "width": 150,
+            "height": 70
+          }
         },
         {
           "id": "nav-menu-contact",
@@ -1670,7 +2347,19 @@
           "fontWeight": "400",
           "binding": "menu.contact",
           "src": "",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 30,
+            "y": 110,
+            "width": 180,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 110,
+            "width": 180,
+            "height": 70
+          }
         }
       ]
     },
@@ -1699,7 +2388,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          }
         },
         {
           "role": "title",
@@ -1724,7 +2425,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "promo"
+          "binding": "promo",
+          "layoutMobile": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          }
         },
         {
           "role": "body-secondary",
@@ -1748,7 +2461,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          }
         },
         {
           "role": "body",
@@ -1772,7 +2497,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          }
         }
       ]
     },
@@ -1801,7 +2538,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
         },
         {
           "role": "title",
@@ -1826,7 +2575,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.identity"
+          "binding": "sectionTitles.identity",
+          "layoutMobile": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          }
         },
         {
           "role": "card",
@@ -1851,7 +2612,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "identity.0.img",
-          "contentBinding": "identity.0.title"
+          "contentBinding": "identity.0.title",
+          "layoutMobile": {
+            "x": 30,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1878,7 +2651,19 @@
           "fontWeight": "400",
           "locked": false,
           "binding": "identity.1.img",
-          "contentBinding": "identity.1.title"
+          "contentBinding": "identity.1.title",
+          "layoutMobile": {
+            "x": 255,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 255,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1901,7 +2686,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 480,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 480,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         },
         {
           "role": "card",
@@ -1924,7 +2721,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 705,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          },
+          "layoutDesktop": {
+            "x": 705,
+            "y": 150,
+            "width": 205,
+            "height": 280
+          }
         }
       ]
     },
@@ -1953,7 +2762,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          }
         },
         {
           "role": "title",
@@ -1978,7 +2799,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "sectionTitles.play"
+          "binding": "sectionTitles.play",
+          "layoutMobile": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          }
         },
         {
           "role": "body-secondary",
@@ -2002,7 +2835,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          }
         },
         {
           "role": "body",
@@ -2026,7 +2871,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          }
         }
       ]
     },
@@ -2055,7 +2912,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 440
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 440
+          }
         },
         {
           "role": "title",
@@ -2080,7 +2949,19 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "locked": false,
-          "binding": "subscribe.title"
+          "binding": "subscribe.title",
+          "layoutMobile": {
+            "x": 60,
+            "y": 45,
+            "width": 840,
+            "height": 80
+          },
+          "layoutDesktop": {
+            "x": 60,
+            "y": 45,
+            "width": 840,
+            "height": 80
+          }
         },
         {
           "role": "image",
@@ -2103,7 +2984,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 650,
+            "y": 280,
+            "width": 220,
+            "height": 130
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 280,
+            "width": 220,
+            "height": 130
+          }
         },
         {
           "role": "body",
@@ -2128,19 +3021,33 @@
           "fontWeight": "400",
           "locked": false,
           "backgroundColor": "transparent",
-          "binding": "subscribe.text"
+          "binding": "subscribe.text",
+          "layoutMobile": {
+            "x": 120,
+            "y": 155,
+            "width": 720,
+            "height": 120
+          },
+          "layoutDesktop": {
+            "x": 120,
+            "y": 155,
+            "width": 720,
+            "height": 120
+          }
         },
         {
-          "id": "subscribe-register-btn",
-          "type": "button",
           "role": "button",
-          "name": "Botón",
-          "content": "Register",
+          "type": "button",
           "x": 340,
           "y": 320,
           "width": 200,
           "height": 64,
           "zIndex": 2,
+          "backgroundColor": "#0b1b35",
+          "backgroundImage": "",
+          "id": "subscribe-register-btn",
+          "name": "Botón",
+          "content": "Register",
           "fontFamily": "inherit",
           "fontSize": 16,
           "fontWeight": "700",
@@ -2154,7 +3061,23 @@
           "buttonShadow": "soft",
           "buttonShape": "square",
           "linkType": "none",
-          "link": ""
+          "link": "",
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "isBackground": true,
+          "layoutMobile": {
+            "x": 340,
+            "y": 320,
+            "width": 200,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 320,
+            "width": 200,
+            "height": 64
+          }
         }
       ]
     },
@@ -2192,7 +3115,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          }
         },
         {
           "role": "title",
@@ -2216,7 +3151,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 92
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 92
+          }
         },
         {
           "role": "image",
@@ -2239,7 +3186,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 558,
+            "y": 0,
+            "width": 402,
+            "height": 420
+          },
+          "layoutDesktop": {
+            "x": 558,
+            "y": 0,
+            "width": 402,
+            "height": 420
+          }
         },
         {
           "role": "body",
@@ -2263,7 +3222,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "locked": false,
-          "backgroundColor": "transparent"
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          },
+          "layoutDesktop": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          }
         },
         {
           "role": "image",
@@ -2290,7 +3261,19 @@
           "fontWeight": "400",
           "binding": "customSections.0.image",
           "bindingField": "src",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 319,
+            "y": 0,
+            "width": 377,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 319,
+            "y": 0,
+            "width": 377,
+            "height": 540
+          }
         },
         {
           "role": "background",
@@ -2315,7 +3298,19 @@
           "fontFamily": "inherit",
           "fontSize": 28,
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -2342,7 +3337,19 @@
           "fontWeight": "400",
           "binding": "customSections.0.videoUrl",
           "bindingField": "src",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          }
         }
       ]
     },
@@ -2380,7 +3387,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          }
         },
         {
           "role": "title",
@@ -2404,7 +3423,19 @@
           "color": "#ffffff",
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 58,
+            "y": 70,
+            "width": 390,
+            "height": 92
+          },
+          "layoutDesktop": {
+            "x": 58,
+            "y": 70,
+            "width": 390,
+            "height": 92
+          }
         },
         {
           "role": "image",
@@ -2427,7 +3458,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "backgroundColor": "transparent",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 500,
+            "y": 70,
+            "width": 402,
+            "height": 420
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 70,
+            "width": 402,
+            "height": 420
+          }
         },
         {
           "role": "body",
@@ -2451,7 +3494,19 @@
           "fontFamily": "inherit",
           "fontWeight": "400",
           "locked": false,
-          "backgroundColor": "transparent"
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          },
+          "layoutDesktop": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          }
         },
         {
           "role": "background",
@@ -2476,7 +3531,19 @@
           "fontFamily": "inherit",
           "fontSize": 28,
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -2503,7 +3570,19 @@
           "fontWeight": "400",
           "binding": "customSections.1.videoUrl",
           "bindingField": "src",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 80,
+            "y": 80,
+            "width": 280,
+            "height": 180
+          }
         },
         {
           "role": "background",
@@ -2529,7 +3608,19 @@
           "fontFamily": "inherit",
           "fontSize": 28,
           "fontWeight": "400",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          }
         },
         {
           "role": "image",
@@ -2556,7 +3647,19 @@
           "fontWeight": "400",
           "binding": "customSections.1.image",
           "bindingField": "src",
-          "locked": false
+          "locked": false,
+          "layoutMobile": {
+            "x": 164,
+            "y": 26,
+            "width": 280,
+            "height": 180
+          },
+          "layoutDesktop": {
+            "x": 164,
+            "y": 26,
+            "width": 280,
+            "height": 180
+          }
         }
       ]
     },
@@ -2565,25 +3668,43 @@
       "height": 700,
       "elements": [
         {
-          "id": "mosaic-preset-title-1",
-          "type": "text",
           "role": "title",
-          "name": "Título",
-          "content": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products.",
-          "binding": "sectionTitles.mosaic",
+          "type": "text",
           "x": 40,
           "y": 35,
           "width": 880,
           "height": 70,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 36,
           "fontWeight": "600",
+          "id": "mosaic-preset-title-1",
+          "name": "Título",
+          "content": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products.",
+          "binding": "sectionTitles.mosaic",
+          "fontFamily": "inherit",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 40,
+            "y": 35,
+            "width": 880,
+            "height": 70
+          }
         },
         {
           "role": "card",
@@ -2608,7 +3729,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.0",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2633,7 +3766,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.1",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2658,7 +3803,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.2",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 150,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2683,7 +3840,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.3",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2708,7 +3877,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.4",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2733,7 +3914,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.5",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 310,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2758,7 +3951,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.6",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 30,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 30,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2783,7 +3988,19 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.7",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 340,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
         },
         {
           "role": "card",
@@ -2808,7 +4025,54 @@
           "backgroundColor": "transparent",
           "locked": false,
           "binding": "gallery.8",
-          "contentBinding": null
+          "contentBinding": null,
+          "layoutMobile": {
+            "x": 650,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          },
+          "layoutDesktop": {
+            "x": 650,
+            "y": 470,
+            "width": 290,
+            "height": 140
+          }
+        },
+        {
+          "role": "background",
+          "type": "shape",
+          "x": 0,
+          "y": 0,
+          "width": 960,
+          "height": 620,
+          "zIndex": 0,
+          "backgroundColor": "#0b1b35",
+          "backgroundImage": "",
+          "id": "mosaic-preset-background-1",
+          "name": "Fondo de sección",
+          "content": "",
+          "src": "",
+          "isBackground": true,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "locked": false
         }
       ]
     },
@@ -2817,122 +4081,214 @@
       "height": 460,
       "elements": [
         {
-          "id": "reservations-title-1",
-          "type": "text",
           "role": "text",
-          "name": "Título",
-          "content": "Online dating",
-          "binding": "reservations.title",
+          "type": "text",
           "x": 50,
           "y": 35,
           "width": 860,
           "height": 70,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 16,
           "fontWeight": "400",
+          "id": "reservations-title-1",
+          "name": "Título",
+          "content": "Online dating",
+          "binding": "reservations.title",
+          "fontFamily": "inherit",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 50,
+            "y": 35,
+            "width": 860,
+            "height": 70
+          },
+          "layoutDesktop": {
+            "x": 50,
+            "y": 35,
+            "width": 860,
+            "height": 70
+          }
         },
         {
-          "id": "reservations-text-1",
-          "type": "text",
           "role": "text",
-          "name": "Texto",
-          "content": "",
-          "binding": "reservations.text",
+          "type": "text",
           "x": 50,
           "y": 120,
           "width": 860,
           "height": 60,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 16,
+          "id": "reservations-text-1",
+          "name": "Texto",
+          "content": "",
+          "binding": "reservations.text",
+          "fontFamily": "inherit",
           "fontWeight": "400",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 50,
+            "y": 120,
+            "width": 860,
+            "height": 60
+          },
+          "layoutDesktop": {
+            "x": 50,
+            "y": 120,
+            "width": 860,
+            "height": 60
+          }
         },
         {
-          "id": "reservations-service-1",
-          "type": "text",
           "role": "text",
-          "name": "Servicio",
-          "content": "Project demonstration",
-          "binding": "reservations.service",
+          "type": "text",
           "x": 50,
           "y": 200,
           "width": 860,
           "height": 60,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 16,
+          "id": "reservations-service-1",
+          "name": "Servicio",
+          "content": "Project demonstration",
+          "binding": "reservations.service",
+          "fontFamily": "inherit",
           "fontWeight": "400",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 50,
+            "y": 200,
+            "width": 860,
+            "height": 60
+          },
+          "layoutDesktop": {
+            "x": 50,
+            "y": 200,
+            "width": 860,
+            "height": 60
+          }
         },
         {
-          "id": "reservations-duration-1",
-          "type": "text",
           "role": "text",
-          "name": "Duración",
-          "content": "1 h | Only if get product",
-          "binding": "reservations.duration",
+          "type": "text",
           "x": 50,
           "y": 280,
           "width": 860,
           "height": 60,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 16,
+          "id": "reservations-duration-1",
+          "name": "Duración",
+          "content": "1 h | Only if get product",
+          "binding": "reservations.duration",
+          "fontFamily": "inherit",
           "fontWeight": "400",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 50,
+            "y": 280,
+            "width": 860,
+            "height": 60
+          },
+          "layoutDesktop": {
+            "x": 50,
+            "y": 280,
+            "width": 860,
+            "height": 60
+          }
         },
         {
-          "id": "reservations-details-1",
-          "type": "text",
           "role": "text",
-          "name": "Detalles",
-          "content": "Details via WhatsApp",
-          "binding": "reservations.details",
+          "type": "text",
           "x": 50,
           "y": 360,
           "width": 860,
           "height": 60,
           "zIndex": 2,
-          "fontFamily": "inherit",
           "fontSize": 16,
+          "id": "reservations-details-1",
+          "name": "Detalles",
+          "content": "Details via WhatsApp",
+          "binding": "reservations.details",
+          "fontFamily": "inherit",
           "fontWeight": "400",
           "fontStyle": "normal",
           "color": "#ffffff",
           "textAlign": "left",
           "opacity": 1,
-          "visible": true
+          "visible": true,
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "backgroundColor": "transparent",
+          "backgroundImage": "",
+          "isBackground": false,
+          "layoutMobile": {
+            "x": 50,
+            "y": 360,
+            "width": 860,
+            "height": 60
+          },
+          "layoutDesktop": {
+            "x": 50,
+            "y": 360,
+            "width": 860,
+            "height": 60
+          }
         },
         {
-          "id": "reservations-btn-1",
-          "type": "button",
           "role": "button",
-          "name": "Botón",
-          "content": "GET A RESERVATION",
-          "binding": "reservations.buttonLabel",
+          "type": "button",
           "x": 340,
           "y": 450,
           "width": 280,
           "height": 64,
           "zIndex": 2,
+          "backgroundColor": "#0b1b35",
+          "backgroundImage": "",
+          "id": "reservations-btn-1",
+          "name": "Botón",
+          "content": "GET A RESERVATION",
+          "binding": "reservations.buttonLabel",
           "fontFamily": "inherit",
           "fontSize": 16,
           "fontWeight": "700",
@@ -2946,7 +4302,166 @@
           "buttonShadow": "soft",
           "buttonShape": "square",
           "linkType": "none",
-          "link": ""
+          "link": "",
+          "src": "",
+          "rotation": 0,
+          "locked": false,
+          "isBackground": true,
+          "layoutMobile": {
+            "x": 340,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          },
+          "layoutDesktop": {
+            "x": 340,
+            "y": 450,
+            "width": 280,
+            "height": 64
+          }
+        },
+        {
+          "role": "background",
+          "type": "shape",
+          "x": 0,
+          "y": 0,
+          "width": 960,
+          "height": 540,
+          "zIndex": 0,
+          "backgroundColor": "#0b1b35",
+          "backgroundImage": "",
+          "id": "reservations-preset-background-1",
+          "name": "Fondo de sección",
+          "content": "",
+          "src": "",
+          "isBackground": true,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 540
+          },
+          "locked": false
+        },
+        {
+          "role": "title",
+          "type": "text",
+          "x": 56,
+          "y": 48,
+          "width": 848,
+          "height": 76,
+          "zIndex": 3,
+          "fontSize": 38,
+          "fontWeight": "600",
+          "id": "reservations-preset-title-1",
+          "name": "Título",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 48,
+            "width": 848,
+            "height": 76
+          },
+          "locked": false
+        },
+        {
+          "role": "body",
+          "type": "text",
+          "x": 56,
+          "y": 158,
+          "width": 410,
+          "height": 300,
+          "zIndex": 4,
+          "fontSize": 19,
+          "id": "reservations-preset-body-1",
+          "name": "Bloque 1",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 56,
+            "y": 158,
+            "width": 410,
+            "height": 300
+          },
+          "locked": false
+        },
+        {
+          "role": "body-secondary",
+          "type": "text",
+          "x": 500,
+          "y": 158,
+          "width": 404,
+          "height": 300,
+          "zIndex": 5,
+          "fontSize": 18,
+          "id": "reservations-preset-body-secondary-1",
+          "name": "Bloque 1",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "backgroundColor": "transparent",
+          "layoutMobile": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "layoutDesktop": {
+            "x": 500,
+            "y": 158,
+            "width": 404,
+            "height": 300
+          },
+          "locked": false
         }
       ]
     }
@@ -2977,5 +4492,118 @@
     "details": "Details via WhatsApp",
     "buttonLabel": "GET A RESERVATION"
   },
-  "textStyles": {}
+  "textStyles": {
+    "hero.title": {
+      "fontFamily": "inherit",
+      "fontSize": 58,
+      "fontWeight": "700",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "center"
+    },
+    "heroButtons.0.label": {
+      "fontFamily": "inherit",
+      "fontSize": 20,
+      "fontWeight": "700",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "heroButtons.1.label": {
+      "fontFamily": "inherit",
+      "fontSize": 20,
+      "fontWeight": "700",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "welcome.title": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.video": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "promo": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.events": {
+      "fontFamily": "inherit",
+      "fontSize": 36,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.collection": {
+      "fontFamily": "inherit",
+      "fontSize": 36,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.identity": {
+      "fontFamily": "inherit",
+      "fontSize": 36,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.mosaic": {
+      "fontFamily": "inherit",
+      "fontSize": 36,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "sectionTitles.play": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "subscribe.title": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    },
+    "reservations.buttonLabel": {
+      "fontFamily": "inherit",
+      "fontSize": 16,
+      "fontWeight": "700",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "center"
+    },
+    "sectionTitles.contact": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "600",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "left"
+    }
+  }
 }
