@@ -744,7 +744,7 @@
           "filterBrightness": 1,
           "filterContrast": 1,
           "filterSaturation": 1,
-          "visible": false,
+          "visible": true,
           "backgroundColor": "transparent",
           "color": "#ffffff",
           "fontFamily": "inherit",
