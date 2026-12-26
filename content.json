@@ -728,9 +728,9 @@
           "role": "image",
           "type": "image",
           "x": 5,
-          "y": 104,
-          "width": 280,
-          "height": 180,
+          "y": 0,
+          "width": 955,
+          "height": 620,
           "zIndex": 13,
           "id": "el-1798073680746-57eh5",
           "name": "Imagen nueva",
@@ -757,9 +757,9 @@
           "locked": false,
           "layoutMobile": {
             "x": 5,
-            "y": 104,
-            "width": 280,
-            "height": 180
+            "y": 0,
+            "width": 955,
+            "height": 620
           },
           "layoutDesktop": {
             "x": 32,
