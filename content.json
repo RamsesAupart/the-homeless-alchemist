@@ -268,8 +268,8 @@
         {
           "role": "subtitle",
           "type": "text",
-          "x": 120,
-          "y": 270,
+          "x": 220,
+          "y": 449,
           "width": 720,
           "height": 65,
           "zIndex": 4,
@@ -291,8 +291,8 @@
           "locked": false,
           "binding": "hero.l1",
           "layoutMobile": {
-            "x": 120,
-            "y": 270,
+            "x": 220,
+            "y": 449,
             "width": 720,
             "height": 65
           },
@@ -727,8 +727,8 @@
         {
           "role": "image",
           "type": "image",
-          "x": 32,
-          "y": 70,
+          "x": 5,
+          "y": 104,
           "width": 280,
           "height": 180,
           "zIndex": 13,
@@ -756,8 +756,8 @@
           "borderColor": "#ffffff",
           "locked": false,
           "layoutMobile": {
-            "x": 32,
-            "y": 70,
+            "x": 5,
+            "y": 104,
             "width": 280,
             "height": 180
           },
