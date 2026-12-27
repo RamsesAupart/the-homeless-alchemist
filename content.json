@@ -346,47 +346,6 @@
           }
         },
         {
-          "role": "image",
-          "type": "image",
-          "x": 40,
-          "y": 40,
-          "width": 280,
-          "height": 180,
-          "zIndex": 7,
-          "id": "el-1797959492825-51nrh",
-          "name": "Imagen nueva",
-          "isBackground": false,
-          "content": "",
-          "src": "",
-          "backgroundImage": "",
-          "backgroundSize": "cover",
-          "rotation": 0,
-          "opacity": 1,
-          "visible": true,
-          "backgroundColor": "transparent",
-          "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontSize": 28,
-          "fontWeight": "400",
-          "link": "",
-          "borderRadius": 18,
-          "borderWidth": 0,
-          "borderColor": "#ffffff",
-          "locked": false,
-          "layoutMobile": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          },
-          "layoutDesktop": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          }
-        },
-        {
           "role": "background",
           "type": "shape",
           "x": 0,
