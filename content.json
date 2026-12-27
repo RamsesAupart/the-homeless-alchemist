@@ -192,8 +192,8 @@
         {
           "role": "title",
           "type": "text",
-          "x": 0,
-          "y": 145,
+          "x": 130,
+          "y": 156,
           "width": 800,
           "height": 100,
           "zIndex": 3,
@@ -221,8 +221,8 @@
             "height": 100
           },
           "layoutDesktop": {
-            "x": 0,
-            "y": 145,
+            "x": 130,
+            "y": 156,
             "width": 800,
             "height": 100
           }
@@ -230,8 +230,8 @@
         {
           "role": "body",
           "type": "text",
-          "x": 172,
-          "y": 0,
+          "x": 164,
+          "y": 229,
           "width": 660,
           "height": 70,
           "zIndex": 5,
@@ -259,8 +259,8 @@
             "height": 70
           },
           "layoutDesktop": {
-            "x": 172,
-            "y": 0,
+            "x": 164,
+            "y": 229,
             "width": 660,
             "height": 70
           }
@@ -306,8 +306,8 @@
         {
           "role": "title",
           "type": "text",
-          "x": 40,
-          "y": 40,
+          "x": 268,
+          "y": 368,
           "width": 360,
           "height": 90,
           "zIndex": 6,
@@ -339,8 +339,8 @@
             "height": 90
           },
           "layoutDesktop": {
-            "x": 40,
-            "y": 40,
+            "x": 268,
+            "y": 368,
             "width": 360,
             "height": 90
           }
@@ -390,8 +390,8 @@
         {
           "role": "background",
           "type": "video",
-          "x": 271,
-          "y": 85,
+          "x": 544,
+          "y": 113,
           "width": 280,
           "height": 180,
           "zIndex": 10,
@@ -422,8 +422,8 @@
             "height": 180
           },
           "layoutDesktop": {
-            "x": 271,
-            "y": 85,
+            "x": 544,
+            "y": 113,
             "width": 280,
             "height": 180
           }
@@ -519,8 +519,8 @@
         {
           "role": "background",
           "type": "icon",
-          "x": 264,
-          "y": 0,
+          "x": 187,
+          "y": 56,
           "width": 96,
           "height": 96,
           "zIndex": 11,
@@ -552,8 +552,8 @@
             "height": 96
           },
           "layoutDesktop": {
-            "x": 264,
-            "y": 0,
+            "x": 187,
+            "y": 56,
             "width": 96,
             "height": 96
           }
@@ -561,8 +561,8 @@
         {
           "role": "background",
           "type": "button",
-          "x": 40,
-          "y": 40,
+          "x": 120,
+          "y": 528,
           "width": 280,
           "height": 64,
           "zIndex": 14,
@@ -601,8 +601,8 @@
             "height": 64
           },
           "layoutDesktop": {
-            "x": 40,
-            "y": 40,
+            "x": 120,
+            "y": 528,
             "width": 280,
             "height": 64
           }
@@ -610,8 +610,8 @@
         {
           "role": "background",
           "type": "button",
-          "x": 40,
-          "y": 40,
+          "x": 108,
+          "y": 81,
           "width": 280,
           "height": 64,
           "zIndex": 15,
@@ -650,8 +650,8 @@
             "height": 64
           },
           "layoutDesktop": {
-            "x": 40,
-            "y": 40,
+            "x": 108,
+            "y": 81,
             "width": 280,
             "height": 64
           }
