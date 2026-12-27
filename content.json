@@ -2264,8 +2264,8 @@
           "type": "text",
           "name": "Menú Cómo jugar",
           "content": "How to play",
-          "x": 600,
-          "y": 24,
+          "x": 685,
+          "y": 5,
           "width": 180,
           "height": 70,
           "rotation": 0,
@@ -2281,8 +2281,8 @@
           "src": "",
           "locked": false,
           "layoutMobile": {
-            "x": 600,
-            "y": 24,
+            "x": 685,
+            "y": 5,
             "width": 180,
             "height": 70
           },
