@@ -864,6 +864,125 @@ async function removeBackgroundSimple(){
   toast('No se pudo quitar el fondo: el servidor de la imagen no permite leerla en el navegador. Quitar fondos de fotos complejas necesita IA externa y queda pendiente.');
  }
 }
+/* Quitar fondo con IA (Paso 5A): @imgly/background-removal 1.7.0 por CDN
+ * (jsDelivr, versión fija, formato ESM: no hay <script> clásico con
+ * integrity para este archivo generado, por eso se carga con import()
+ * dinámico). El modelo pequeño isnet_quint8 (~40 MB) se descarga solo al
+ * pulsar el botón, nunca al abrir el panel; la foto nunca sale del
+ * navegador, solo se descarga el modelo (desde staticimgly.com) una vez
+ * y queda en la caché. Sin COOP/COEP el modelo funciona, algo más lento.
+ * El resultado se reduce a 1200 px como máximo antes de subirlo, para no
+ * chocar con el límite de 3 MB de upload(). Si la IA falla, se avisa y
+ * queda "Quitar fondo (simple)" como alternativa. */
+const BG_AI_URL='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
+let bgRemovalBusy=false;
+let bgAiWarned=false;
+try{bgAiWarned=localStorage.getItem('alchemist_bgai_warned')==='1';}catch(_){}
+function showBgProgress(pct,text){
+ const box=$('bgProgress');if(!box)return;box.hidden=false;
+ const fill=$('bgProgressFill');if(fill)fill.style.width=Math.max(0,Math.min(100,Math.round(pct||0)))+'%';
+ const label=$('bgProgressText');if(label)label.textContent=text||'Quitando fondo…';
+}
+function hideBgProgress(){const box=$('bgProgress');if(box)box.hidden=true;}
+/* Lee la imagen como Blob: primero con fetch (CORS); si el servidor no lo
+ * permite, con una <img> con permiso de lectura, como la versión simple. */
+async function loadImageBlobForAI(src){
+ try{
+  const response=await fetch(src,{mode:'cors'});
+  if(response.ok)return await response.blob();
+ }catch(_){}
+ const img=await loadExportImage(src);
+ const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+ const ctx=canvas.getContext('2d');if(!ctx)throw new Error('canvas');
+ ctx.drawImage(img,0,0);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('blob');
+ return blob;
+}
+/* Reduce un PNG a 1200 px como máximo (y, si aún pesa más de 3 MB, lo
+ * sigue reduciendo) para que upload() no lo rechace. */
+async function shrinkPngBlob(blob,maxDim){
+ let current=blob,scale=1;
+ for(let attempt=0;attempt<4;attempt++){
+  const img=await new Promise((resolve,reject)=>{
+   const url=URL.createObjectURL(current),image=new Image();
+   image.onload=()=>{URL.revokeObjectURL(url);resolve(image);};
+   image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('image'));};
+   image.src=url;
+  });
+  const biggest=Math.max(img.naturalWidth,img.naturalHeight);
+  const target=Math.min(1,maxDim/Math.max(1,biggest));
+  if(target>=1&&current.size<=3*1024*1024)return current;
+  scale*=target>=1?0.75:target;
+  const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');if(!ctx)return current;
+  ctx.drawImage(img,0,0,w,h);
+  const next=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!next)return current;
+  current=next;
+  if(current.size<=3*1024*1024)return current;
+ }
+ return current;
+}
+async function removeBackgroundAI(){
+ if(bgRemovalBusy)return;
+ const item=selectedElement();
+ if(!item||item.type!=='image'){toast('Selecciona una imagen para quitarle el fondo.');return;}
+ const src=viewImageSrc(item);
+ if(!src){toast('Esta imagen aún no tiene archivo. Sube una imagen primero.');return;}
+ if(!bgAiWarned){
+  const ok=confirm('Quitar fondo con IA descarga el modelo la primera vez (~40 MB más el motor, unos 12 MB). La foto no sale de tu dispositivo y después queda guardado en el navegador. ¿Continuar?');
+  if(!ok)return;
+  bgAiWarned=true;
+  try{localStorage.setItem('alchemist_bgai_warned','1');}catch(_){}
+ }
+ bgRemovalBusy=true;
+ showBgProgress(2,'Cargando la imagen…');
+ try{
+  const inputBlob=await loadImageBlobForAI(src);
+  showBgProgress(5,'Descargando el modelo de IA (la primera vez tarda)…');
+  let removeBackground;
+  try{
+   const mod=await import(BG_AI_URL);
+   removeBackground=mod.default||mod.removeBackground;
+  }catch(_){
+   throw new Error('ai-load');
+  }
+  if(typeof removeBackground!=='function')throw new Error('ai-load');
+  let lastPct=5;
+  const resultBlob=await removeBackground(inputBlob,{
+   model:'isnet_quint8',
+   output:{format:'image/png',quality:0.9},
+   progress:(key,current,total)=>{
+    if(!total||total<=0)return;
+    const pct=Math.round((current/total)*100);
+    /* La librería informa por recurso (modelo, motor…); se muestra el
+     * avance del recurso actual, sin retroceder el indicador. */
+    if(pct>=lastPct){lastPct=pct;showBgProgress(Math.min(95,pct),'Descargando el modelo de IA… '+Math.min(95,pct)+'%');}
+   }
+  });
+  if(!resultBlob||!(resultBlob instanceof Blob))throw new Error('ai-result');
+  showBgProgress(96,'Analizando la imagen con IA…');
+  const smallBlob=await shrinkPngBlob(resultBlob,1200);
+  if(smallBlob.size>3*1024*1024){toast('El resultado sin fondo pesa más de 3 MB y no se pudo subir. Prueba con una imagen más pequeña.');return;}
+  showBgProgress(100,'Subiendo la imagen sin fondo…');
+  await upload(new File([smallBlob],'sin-fondo-ia.png',{type:'image/png'}),'selected');
+  toast('Fondo quitado con IA. Si no te gusta el resultado, deshaz con Ctrl+Z.');
+ }catch(error){
+  const message=String(error&&error.message?error.message:'');
+  if(message==='ai-load'||/Failed to fetch|NetworkError|network|load failed|dynamically imported/i.test(message)){
+   toast('No se pudo cargar la IA de quitar fondo: revisa tu conexión y vuelve a intentarlo. Mientras, puedes usar "Quitar fondo (simple)" para fondos de un color.');
+  }else if(message==='image'||/image|CORS|cross-origin/i.test(message)){
+   toast('No se pudo leer la imagen: el servidor no permite leerla en el navegador. Descárgala y súbela de nuevo, o prueba "Quitar fondo (simple)".');
+  }else{
+   toast('No se pudo quitar el fondo con IA. Puedes probar "Quitar fondo (simple)" para fondos de un color.');
+  }
+ }finally{
+  bgRemovalBusy=false;
+  hideBgProgress();
+ }
+}
 /* ===== Paso 2B: lienzo con fondo de la página pública real ===== */
 // Nodo público real al que está ligado un elemento (mismo mapa que
 // applyTextStyles() en index.html, pero dentro de la sección clonada).
@@ -1576,7 +1695,7 @@ function renderInspector(){
  const alignOptions=['left','center','right','justify'].map(value=>'<option value="'+value+'" '+((item.textAlign||'left')===value?'selected':'')+'>'+value+'</option>').join('');
  host.innerHTML=(editPublicActive()?((item.binding||item.contentBinding)?'<p class="rail-note">Este elemento está ligado a la página pública: su posición la decide la página. Edita su contenido, letra, tamaño, color, espaciado y sombra.</p>':'<p class="rail-note">Este elemento va al final de la sección, en el orden de las capas, como en la página pública. Su posición X/Y no se usa.</p>'):'')+'<label>Nombre<input data-prop="name" value="'+esc(item.name||'')+'"></label><label>Contenido<textarea data-prop="content">'+esc(item.content||'')+'</textarea></label>'+
  (['image','video','pdf'].includes(item.type)?'<label>Archivo o URL<input data-prop="src" value="'+esc(item.src||'')+'" placeholder="/assets/imagen.webp o URL pública"></label>':'')+
- +(item.type==='image'?'<div class="image-tools"><button type="button" class="small" data-image-tool="crop">✂ Recortar imagen</button><button type="button" class="small" data-image-tool="remove-bg">Quitar fondo (simple)</button><small>Solo quita fondos de un color parecido. No es IA: con fotos complejas el resultado es aproximado.</small></div>':'')+'<div class="property-grid"><label>X<input type="number" data-prop="x" value="'+Number(item.x||0)+'"><input type="range" min="0" max="960" step="1" data-prop="x" value="'+Number(item.x||0)+'" aria-label="Posición X"></label><label>Y<input type="number" data-prop="y" value="'+Number(item.y||0)+'"><input type="range" min="0" max="1080" step="1" data-prop="y" value="'+Number(item.y||0)+'" aria-label="Posición Y"></label><label>Ancho<input type="number" min="1" data-prop="width" value="'+Number(item.width||1)+'"><input type="range" min="1" max="960" step="1" data-prop="width" value="'+Number(item.width||1)+'" aria-label="Ancho"></label><label>Alto<input type="number" min="1" data-prop="height" value="'+Number(item.height||1)+'"><input type="range" min="1" max="1080" step="1" data-prop="height" value="'+Number(item.height||1)+'" aria-label="Alto"></label><label>Rotación<input type="number" data-prop="rotation" value="'+Number(item.rotation||0)+'"><input type="range" min="-180" max="180" step="1" data-prop="rotation" value="'+Number(item.rotation||0)+'" aria-label="Rotación en grados"></label><label>Opacidad<input type="number" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'"><input type="range" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'" aria-label="Opacidad"></label><label>Filtro<select data-prop="filter">'+[['none','Ninguno'],['grayscale(1)','Blanco y negro'],['sepia(1)','Sepia'],['blur(2px)','Desenfoque suave'],['brightness(1.25)','Más brillo'],['contrast(1.25)','Más contraste']].map(([v,l])=>'<option value="'+v+'" '+((item.filter||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+filterSlidersMarkup(item)+'<label>Tamaño texto<input type="number" min="8" max="120" data-prop="fontSize" value="'+Number(item.fontSize||16)+'"><input type="range" min="8" max="120" step="1" data-prop="fontSize" value="'+Number(item.fontSize||16)+'" aria-label="Tamaño de texto"></label><label>Color<input type="color" data-prop="color" value="'+(/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#ffffff')+'"></label></div>'+
+ +(item.type==='image'?'<div class="image-tools"><button type="button" class="small" data-image-tool="crop">✂ Recortar imagen</button><button type="button" class="small" data-image-tool="remove-bg-ai">✨ Quitar fondo (IA)</button><button type="button" class="small" data-image-tool="remove-bg">Quitar fondo (simple)</button><small>La IA quita fondos de fotos complejas en el navegador; la primera vez descarga el modelo (~40 MB). La opción simple solo quita fondos de un color parecido.</small></div>':'')+'<div class="property-grid"><label>X<input type="number" data-prop="x" value="'+Number(item.x||0)+'"><input type="range" min="0" max="960" step="1" data-prop="x" value="'+Number(item.x||0)+'" aria-label="Posición X"></label><label>Y<input type="number" data-prop="y" value="'+Number(item.y||0)+'"><input type="range" min="0" max="1080" step="1" data-prop="y" value="'+Number(item.y||0)+'" aria-label="Posición Y"></label><label>Ancho<input type="number" min="1" data-prop="width" value="'+Number(item.width||1)+'"><input type="range" min="1" max="960" step="1" data-prop="width" value="'+Number(item.width||1)+'" aria-label="Ancho"></label><label>Alto<input type="number" min="1" data-prop="height" value="'+Number(item.height||1)+'"><input type="range" min="1" max="1080" step="1" data-prop="height" value="'+Number(item.height||1)+'" aria-label="Alto"></label><label>Rotación<input type="number" data-prop="rotation" value="'+Number(item.rotation||0)+'"><input type="range" min="-180" max="180" step="1" data-prop="rotation" value="'+Number(item.rotation||0)+'" aria-label="Rotación en grados"></label><label>Opacidad<input type="number" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'"><input type="range" min="0" max="1" step=".05" data-prop="opacity" value="'+Number(item.opacity??1)+'" aria-label="Opacidad"></label><label>Filtro<select data-prop="filter">'+[['none','Ninguno'],['grayscale(1)','Blanco y negro'],['sepia(1)','Sepia'],['blur(2px)','Desenfoque suave'],['brightness(1.25)','Más brillo'],['contrast(1.25)','Más contraste']].map(([v,l])=>'<option value="'+v+'" '+((item.filter||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+filterSlidersMarkup(item)+'<label>Tamaño texto<input type="number" min="8" max="120" data-prop="fontSize" value="'+Number(item.fontSize||16)+'"><input type="range" min="8" max="120" step="1" data-prop="fontSize" value="'+Number(item.fontSize||16)+'" aria-label="Tamaño de texto"></label><label>Color<input type="color" data-prop="color" value="'+(/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#ffffff')+'"></label></div>'+
  '<section class="device-layout" aria-label="Diseño por dispositivo"><strong>Diseño por dispositivo</strong><p class="rail-note">Estás en '+(state.device==='mobile'?'Móvil':'Escritorio')+'. La posición y el tamaño que cambies aquí solo se guardan para este dispositivo; en el otro dispositivo el elemento queda como estaba.</p><button type="button" class="small" data-device-copy>Copiar este diseño al otro dispositivo</button></section>'+'<section class="background-editor" aria-label="Configuración de fondo"><div class="background-editor-head"><strong>Fondo del elemento</strong><span class="background-editor-note">Color e imagen independientes</span></div><div class="background-mode-tabs" role="tablist" aria-label="Modo de fondo"><button type="button" data-background-mode="color" aria-pressed="'+((item.backgroundMode||'color')==='color'?'true':'false')+'">Color sólido</button><button type="button" data-background-mode="image" aria-pressed="'+(item.backgroundMode==='image'?'true':'false')+'">Imagen</button></div><div data-background-panel="color" '+(item.backgroundMode==='image'?'hidden':'')+'><div class="background-palette" aria-label="Paleta rápida">'+['#071329','#0B1F3A','#18345B','#294B78','#526D99','#D4A900','#EDBD4C','#F4E9D0','#FFFFFF','#8C3452','#426B5A','#6B4CA5'].map(color=>'<button type="button" class="background-swatch" data-background-color="'+color+'" style="background:'+color+'" aria-label="Usar color '+color+'" aria-pressed="'+(String(item.backgroundColor||'').toLowerCase()===color.toLowerCase()?'true':'false')+'"></button>').join('')+'</div><div class="background-color-row"><input type="color" data-background-color-picker value="'+(/^#[0-9a-f]{6}$/i.test(item.backgroundColor||'')?item.backgroundColor:'#071329')+'" aria-label="Selector de color"><input data-prop="backgroundColor" value="'+esc(item.backgroundColor||'transparent')+'" placeholder="#071329 o rgb(7,19,41)" aria-label="Color HEX o RGB"></div><small class="background-editor-note">El color se aplica inmediatamente y se conserva al cambiar de modo.</small></div><div class="background-image-fields" data-background-panel="image" '+(item.backgroundMode==='image'?'':'hidden')+'><label>URL de imagen<input data-prop="backgroundImage" value="'+esc(item.backgroundImage||'')+'" placeholder="https://… o /assets/fondo.webp"></label><div class="background-image-actions"><label class="upload-button" for="background-image-upload">'+(item.backgroundImage?'Cambiar':'Subir imagen')+'</label><input id="background-image-upload" data-background-upload type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" hidden><button type="button" class="small" data-background-clear-image>Eliminar</button></div><label>Tamaño de imagen<select data-prop="backgroundSize"><option value="cover" '+((item.backgroundSize||'cover')==='cover'?'selected':'')+'>Cubrir</option><option value="contain" '+(item.backgroundSize==='contain'?'selected':'')+'>Contener</option><option value="auto" '+(item.backgroundSize==='auto'?'selected':'')+'>Original</option></select></label><label>Posición de imagen<select data-prop="backgroundPosition"><option value="center" '+((item.backgroundPosition||'center')==='center'?'selected':'')+'>Centro</option><option value="top" '+(item.backgroundPosition==='top'?'selected':'')+'>Arriba</option><option value="bottom" '+(item.backgroundPosition==='bottom'?'selected':'')+'>Abajo</option><option value="left" '+(item.backgroundPosition==='left'?'selected':'')+'>Izquierda</option><option value="right" '+(item.backgroundPosition==='right'?'selected':'')+'>Derecha</option></select></label></div><label>Estilo de fondo CSS (opcional)<input data-prop="background" value="'+esc(item.background||'')+'" placeholder="linear-gradient(...)"></label></section>'+'<label>Familia tipográfica<select data-prop="fontFamily">'+FONT_OPTIONS.map(([value,label])=>'<option value="'+value+'" '+(String(item.fontFamily||'inherit')===value?'selected':'')+' style="font-family:'+(value==='inherit'?'inherit':value)+',sans-serif">'+label+'</option>').join('')+(FONT_OPTIONS.some(([value])=>String(item.fontFamily||'inherit')===value)?'':'<option value="'+esc(item.fontFamily||'')+'" selected>'+esc(item.fontFamily||'')+'</option>')+'</select></label>'+'<label>Peso tipográfico<select data-prop="fontWeight">'+weightOptions+'</select></label><label>Alineación del texto<select data-prop="textAlign">'+alignOptions+'</select></label><label>Estilo tipográfico<select data-prop="fontStyle"><option value="normal" '+((item.fontStyle||'normal')==='normal'?'selected':'')+'>Normal</option><option value="italic" '+(item.fontStyle==='italic'?'selected':'')+'>Cursiva</option></select></label>'+'<label>Estilo de texto<select data-text-style-preset><option value="">Elegir estilo…</option>'+TEXT_STYLE_PRESETS.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label><label>Sombra de texto<select data-prop="textShadow">'+[['none','Sin sombra'],['soft','Sombra suave'],['strong','Sombra fuerte']].map(([v,l])=>'<option value="'+v+'" '+((item.textShadow||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+'<label>Espaciado de letras (em)<input type="number" min="-0.05" max="0.3" step="0.01" data-prop="letterSpacing" value="'+Number(item.letterSpacing||0)+'"><input type="range" min="-0.05" max="0.3" step="0.01" data-prop="letterSpacing" value="'+Number(item.letterSpacing||0)+'" aria-label="Espaciado de letras"></label>'+'<section class="adobe-finish" aria-label="Acabado Adobe"><strong>Acabado Adobe</strong><label>Sombra del elemento<select data-prop="boxShadow">'+[['none','Sin sombra'],['soft','Suave'],['medium','Media'],['strong','Fuerte']].map(([v,l])=>'<option value="'+v+'" '+((item.boxShadow||'none')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Degradado de fondo<select data-prop="background">'+[['','Sin degradado'],['linear-gradient(135deg,#b8860b,#edbd4c)','Dorado'],['linear-gradient(135deg,#0b1f3a,#294b78)','Azul oscuro'],['linear-gradient(135deg,#000000,rgba(0,0,0,0))','Negro a transparente'],['linear-gradient(90deg,#b8860b,#1b315e)','Dorado a azul']].map(([v,l])=>'<option value="'+v+'" '+((item.background||'')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+(item.type!=='shape'&&item.type!=='button'?'<label>Trazo (grosor px)<input type="number" min="0" max="20" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'"><input type="range" min="0" max="20" step="1" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'" aria-label="Grosor del trazo"></label><label>Color del trazo<input type="color" data-prop="borderColor" value="'+(/^#[0-9a-f]{6}$/i.test(item.borderColor||'')?item.borderColor:'#ffffff')+'"></label><label>Esquinas redondeadas (px)<input type="number" min="0" max="200" data-prop="borderRadius" value="'+Number(item.borderRadius||0)+'"><input type="range" min="0" max="200" step="1" data-prop="borderRadius" value="'+Number(item.borderRadius||0)+'" aria-label="Esquinas redondeadas"></label>':'')+'</section>'+''+
  +(item.type==='shape'?'<label>Figura<select data-shape-figure>'+FIGURE_GROUPS.map(([g,opts])=>'<optgroup label="'+g+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+(figureValueFor(item)===v?'selected':'')+'>'+l+'</option>').join('')+'</optgroup>').join('')+'</select></label><label>Radio de borde<input type="number" min="0" max="200" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'"><input type="range" min="0" max="200" step="1" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'" aria-label="Radio de borde"></label><label>Grosor de borde<input type="number" min="0" max="20" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'"><input type="range" min="0" max="20" step="1" data-prop="borderWidth" value="'+Number(item.borderWidth||0)+'" aria-label="Grosor de borde"></label><label>Color de borde<input type="color" data-prop="borderColor" value="'+(/^#[0-9a-f]{6}$/i.test(item.borderColor||'')?item.borderColor:'#ffffff')+'"></label><label>Texto dentro de la forma<textarea data-prop="shapeText" placeholder="Escribe dentro de la forma…">'+esc(item.shapeText||'')+'</textarea></label><small class="rail-note">Doble clic en la forma para escribir dentro, como en PowerPoint. La letra, el tamaño y el color se cambian arriba.</small><div class="shape-image-tools"><strong>Imagen dentro de la forma</strong><span class="rail-note">La imagen se recorta con la forma.'+(item.backgroundImage?' Imagen puesta.':' Sin imagen.')+'</span><label class="upload-button" for="shape-image-upload">'+(item.backgroundImage?'Cambiar imagen':'Poner imagen dentro')+'</label><input id="shape-image-upload" data-shape-image-upload type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" hidden>'+(item.backgroundImage?'<button type="button" class="small" data-shape-image-clear>Quitar imagen</button>':'')+'</div>':'')
  +(item.type==='button'?'<label>Estilo de botón<select data-prop="buttonStyle">'+BUTTON_STYLES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonStyle||'gold')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Color del botón<select data-prop="buttonStyleVariant">'+BUTTON_STYLE_VARIANTS.map(([v,l])=>'<option value="'+v+'" '+((item.buttonStyleVariant||'')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Forma del botón<select data-prop="buttonShape">'+BUTTON_SHAPES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonShape||'square')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Tamaño del botón<select data-prop="buttonSize">'+BUTTON_SIZES.map(([v,l])=>'<option value="'+v+'" '+((item.buttonSize||'medium')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Sombra del botón<select data-prop="buttonShadow">'+BUTTON_SHADOWS.map(([v,l])=>'<option value="'+v+'" '+((item.buttonShadow||'soft')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Destino del botón<select data-prop="linkType">'+[['none','Sin enlace'],['external','Página web externa'],['section','Sección del sitio'],['action','Acción dentro del sitio']].map(([v,l])=>'<option value="'+v+'" '+((item.linkType||deriveLinkType(item))===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+((item.linkType||deriveLinkType(item))==='external'?'<label>Dirección web<input data-prop="link" value="'+esc(item.link||'')+'" placeholder="https://…"></label>':'')+((item.linkType||deriveLinkType(item))==='section'?'<label>Sección del sitio<select data-prop="link">'+SITE_SECTION_LINKS.map(([v,l])=>'<option value="'+v+'" '+((item.link||'#welcome')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'')+((item.linkType||deriveLinkType(item))==='action'?'<label>Acción<select data-prop="linkAction">'+[['top','Ir arriba'],['video','Ver el vídeo'],['back','Volver atrás']].map(([v,l])=>'<option value="'+v+'" '+((item.linkAction||'top')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'')+'<label>Radio de borde<input type="number" min="0" max="60" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'"><input type="range" min="0" max="60" step="1" data-prop="borderRadius" value="'+Number(item.borderRadius??18)+'" aria-label="Radio de borde"></label>':'')
@@ -2289,7 +2408,7 @@ const add=event.target.closest('[data-add]');if(add){if(add.dataset.add==='backg
  const exportBtn=event.target.closest('[data-export]');if(exportBtn){const kind=exportBtn.dataset.export;if(kind==='png')exportSectionPNG();else if(kind==='pdf')exportSectionPDF();else if(kind==='page-pdf')exportPagePDF();return;}
 const guidesBtn=event.target.closest('[data-guides-toggle]');if(guidesBtn){showGuides=!showGuides;try{localStorage.setItem('alchemist_guides',showGuides?'1':'0');}catch(_){}render();return;}
 const snapBtn=event.target.closest('[data-snap-toggle]');if(snapBtn){showSnap=!showSnap;try{localStorage.setItem('alchemist_snap',showSnap?'1':'0');}catch(_){}render();return;}
-const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();return;}
+const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();else if(imageTool.dataset.imageTool==='remove-bg-ai')removeBackgroundAI();return;}
 const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
  const layerAction=event.target.closest('[data-layer-action]');if(layerAction){const section=activeSection(),item=section?.elements.find(x=>x.id===layerAction.dataset.layerId);if(item){const op=layerAction.dataset.layerAction;if(op==='delete'){setSelection([item.id]);deleteSelected();return;}if(op==='hide')item.visible=item.visible===false?true:false;if(op==='lock')item.locked=item.locked!==true;if(op==='up')moveLayer(item.id,1);if(op==='down')moveLayer(item.id,-1);setSelection([item.id]);commitSnapshot();render();}return;}
  const mobileTab=event.target.closest('[data-mobile-tab]');if(mobileTab){const tab=mobileTab.dataset.mobileTab;railTab=tab;inspectorOpen=tab==='properties';state.thumbsCollapsed=true;render();requestAnimationFrame(()=>{if(tab==='sections')fitThumbnailScales($('canvas-thumbnails'));});if(tab==='layers'){const list=$('panel').querySelector('.layer-list');list?.scrollIntoView({block:'nearest'});}return;}
