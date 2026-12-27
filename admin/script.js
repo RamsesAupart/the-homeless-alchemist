@@ -2071,6 +2071,15 @@ function addCanvasSelectionControls(stageEl,node,item){
  const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.disabled=locked;move.setAttribute('aria-label',locked?'Elemento bloqueado':'Mover elemento');move.title=locked?'Desbloquea el elemento para moverlo':'Arrastrar para mover';move.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>';controls.appendChild(move);
  const rotate=document.createElement('button');rotate.type='button';rotate.className='canvas-rotate';rotate.dataset.handle='rotate';rotate.disabled=locked;rotate.setAttribute('aria-label',locked?'Elemento bloqueado':'Rotar elemento');rotate.title=locked?'Desbloquea el elemento para rotarlo':'Arrastrar para rotar';rotate.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 1-2.34-5.66L20 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';controls.appendChild(rotate);
  ['nw','n','ne','e','se','s','sw','w'].forEach(direction=>{const handle=document.createElement('button');handle.type='button';handle.className='canvas-handle handle-'+direction;handle.dataset.handle='resize-'+direction;handle.disabled=locked;handle.setAttribute('aria-label',(locked?'Elemento bloqueado · ':'Redimensionar ')+direction);controls.appendChild(handle);});
+ /* X para borrar el elemento (Paso 5B): un botón por elemento seleccionado,
+  * arriba a la derecha, que usa el mismo borrado de Propiedades y Capas
+  * (data-element-action="delete" -> deleteSelected(), con su confirmación
+  * para ligados y varios, y su bloqueo para bloqueados y vista pública).
+  * No es un tirador: el pointerdown se frena aquí para que el lienzo no
+  * empiece un arrastre al tocarla; el clic sigue subiendo hasta el panel. */
+ const del=document.createElement('button');del.type='button';del.className='canvas-delete';del.dataset.elementAction='delete';del.disabled=locked;del.setAttribute('aria-label','Eliminar elemento');del.title='Eliminar elemento';del.textContent='×';
+ del.addEventListener('pointerdown',event=>{event.stopPropagation();event.preventDefault();});
+ controls.appendChild(del);
  stageEl.appendChild(controls);
  syncSelectionOverlay(stageEl, item);
 }
