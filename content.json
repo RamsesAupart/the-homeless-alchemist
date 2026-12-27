@@ -192,8 +192,8 @@
         {
           "role": "title",
           "type": "text",
-          "x": 80,
-          "y": 150,
+          "x": 0,
+          "y": 145,
           "width": 800,
           "height": 100,
           "zIndex": 3,
@@ -221,8 +221,8 @@
             "height": 100
           },
           "layoutDesktop": {
-            "x": 80,
-            "y": 150,
+            "x": 0,
+            "y": 145,
             "width": 800,
             "height": 100
           }
@@ -268,8 +268,8 @@
         {
           "role": "subtitle",
           "type": "text",
-          "x": 120,
-          "y": 270,
+          "x": 80,
+          "y": 413,
           "width": 720,
           "height": 65,
           "zIndex": 4,
@@ -297,8 +297,8 @@
             "height": 65
           },
           "layoutDesktop": {
-            "x": 120,
-            "y": 270,
+            "x": 80,
+            "y": 413,
             "width": 720,
             "height": 65
           }
@@ -430,47 +430,6 @@
         },
         {
           "role": "background",
-          "type": "pdf",
-          "x": 40,
-          "y": 40,
-          "width": 280,
-          "height": 180,
-          "zIndex": 8,
-          "backgroundColor": "transparent",
-          "backgroundImage": "",
-          "id": "el-1797959497492-lt0re",
-          "name": "Documento PDF",
-          "isBackground": true,
-          "content": "",
-          "src": "",
-          "backgroundSize": "cover",
-          "rotation": 0,
-          "opacity": 1,
-          "visible": true,
-          "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontSize": 28,
-          "fontWeight": "400",
-          "link": "",
-          "borderRadius": 18,
-          "borderWidth": 0,
-          "borderColor": "#ffffff",
-          "locked": false,
-          "layoutMobile": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          },
-          "layoutDesktop": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          }
-        },
-        {
-          "role": "background",
           "type": "video",
           "x": 271,
           "y": 85,
@@ -557,8 +516,8 @@
         {
           "role": "background",
           "type": "button",
-          "x": 285,
-          "y": 556,
+          "x": 353,
+          "y": 422,
           "width": 280,
           "height": 64,
           "zIndex": 6,
@@ -592,8 +551,8 @@
             "height": 64
           },
           "layoutDesktop": {
-            "x": 285,
-            "y": 556,
+            "x": 353,
+            "y": 422,
             "width": 280,
             "height": 64
           }
