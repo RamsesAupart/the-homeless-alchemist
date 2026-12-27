@@ -727,8 +727,8 @@
         {
           "role": "image",
           "type": "image",
-          "x": 32,
-          "y": 70,
+          "x": 0,
+          "y": 233,
           "width": 280,
           "height": 180,
           "zIndex": 12,
@@ -762,8 +762,8 @@
             "height": 284
           },
           "layoutDesktop": {
-            "x": 32,
-            "y": 70,
+            "x": 0,
+            "y": 233,
             "width": 280,
             "height": 180
           }
@@ -965,8 +965,8 @@
         {
           "role": "background",
           "type": "widget",
-          "x": 40,
-          "y": 40,
+          "x": 27,
+          "y": 355,
           "width": 420,
           "height": 220,
           "zIndex": 18,
@@ -1000,8 +1000,8 @@
           "borderWidth": 0,
           "borderColor": "#ffffff",
           "layoutDesktop": {
-            "x": 40,
-            "y": 40,
+            "x": 27,
+            "y": 355,
             "width": 420,
             "height": 220
           },
