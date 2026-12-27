@@ -514,8 +514,8 @@
         {
           "role": "background",
           "type": "video",
-          "x": 40,
-          "y": 40,
+          "x": 271,
+          "y": 85,
           "width": 280,
           "height": 180,
           "zIndex": 10,
@@ -546,8 +546,8 @@
             "height": 180
           },
           "layoutDesktop": {
-            "x": 40,
-            "y": 40,
+            "x": 271,
+            "y": 85,
             "width": 280,
             "height": 180
           }
@@ -814,55 +814,6 @@
           "layoutMobile": {
             "x": 40,
             "y": 40,
-            "width": 280,
-            "height": 64
-          },
-          "layoutDesktop": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 64
-          }
-        },
-        {
-          "role": "background",
-          "type": "button",
-          "x": 40,
-          "y": 40,
-          "width": 280,
-          "height": 64,
-          "zIndex": 16,
-          "backgroundColor": "transparent",
-          "backgroundImage": "",
-          "id": "el-1798073708773-70vcf",
-          "name": "Botón",
-          "isBackground": true,
-          "content": "Explorar",
-          "src": "",
-          "backgroundSize": "cover",
-          "rotation": 0,
-          "opacity": 1,
-          "filterBrightness": 1,
-          "filterContrast": 1,
-          "filterSaturation": 1,
-          "visible": true,
-          "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontSize": 20,
-          "fontWeight": "400",
-          "buttonStyle": "gold",
-          "buttonSize": "medium",
-          "buttonShadow": "soft",
-          "buttonShape": "pill",
-          "linkType": "none",
-          "link": "",
-          "borderRadius": 18,
-          "borderWidth": 0,
-          "borderColor": "#ffffff",
-          "locked": false,
-          "layoutMobile": {
-            "x": 160,
-            "y": 21,
             "width": 280,
             "height": 64
           },
