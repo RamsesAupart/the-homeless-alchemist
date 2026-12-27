@@ -745,6 +745,51 @@
             "height": 620
           },
           "locked": false
+        },
+        {
+          "id": "el-1798362365832-9rlqw",
+          "type": "shape",
+          "name": "Forma nueva",
+          "isBackground": false,
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "backgroundSize": "cover",
+          "x": 40,
+          "y": 40,
+          "width": 280,
+          "height": 180,
+          "rotation": 0,
+          "zIndex": 16,
+          "opacity": 1,
+          "filterBrightness": 1,
+          "filterContrast": 1,
+          "filterSaturation": 1,
+          "visible": true,
+          "backgroundColor": "#18345b",
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontSize": 28,
+          "fontWeight": "400",
+          "shapeKind": "rect",
+          "shapeText": "",
+          "link": "",
+          "borderRadius": 18,
+          "borderWidth": 0,
+          "borderColor": "#ffffff",
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 280,
+            "height": 180
+          },
+          "locked": false
         }
       ]
     },
