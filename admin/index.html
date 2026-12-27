@@ -1154,6 +1154,20 @@ body{height:100dvh;overflow:hidden}
 .rail-shapes-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .rail-shapes-group{grid-column:1 / -1;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#9db4d6;margin-top:6px}
 .rail-shapes-grid button{justify-content:flex-start}
+
+/* Paso 6: barra de herramientas redimensionable (solo escritorio). El
+   tirador vive en el hueco de 10px entre la columna de herramientas y el
+   lienzo (padding 10px + ancho de la columna), así no tapa nada. En móvil
+   el grid no usa --tools-w y el tirador se esconde. */
+@media(min-width:901px){
+ #panel .canvas-editor-grid{position:relative}
+ .tools-resize-handle{position:absolute;top:10px;bottom:10px;left:calc(10px + var(--tools-w,200px));width:10px;z-index:5;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none}
+ .tools-resize-handle::before{content:"";width:3px;height:64px;border-radius:3px;background:rgba(237,189,76,.45)}
+ .tools-resize-handle:hover::before,.tools-resize-handle.is-dragging::before,.tools-resize-handle:focus-visible::before{background:#edbd4c}
+ .tools-resize-handle:focus-visible{outline:2px solid #edbd4c;outline-offset:1px}
+ .canvas-editor-grid.is-resizing-tools,.canvas-editor-grid.is-resizing-tools *{cursor:ew-resize!important;user-select:none!important}
+}
+@media(max-width:900px){.tools-resize-handle{display:none!important}}
 </style>
 </head>
 <body>
