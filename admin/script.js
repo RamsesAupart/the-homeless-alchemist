@@ -1052,17 +1052,24 @@ function placeEditMarkers(stage,section){
    marker.className='canvas-element canvas-bound-marker'+(selectedIds.includes(item.id)?' is-selected':'');
    marker.dataset.elId=item.id;
    marker.dataset.mediaSignature=mediaSignatureFor(item);
-   marker.style.cssText='position:absolute;left:'+left+'px;top:'+top+'px;width:'+width+'px;height:'+height+'px;z-index:'+(Number(item.zIndex||1)+10)+';pointer-events:auto;outline:2px dashed #edbd4c;outline-offset:2px;background:rgba(237,189,76,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;color:'+esc(safeColor(item.color,'#ffffff'))+';font-family:'+esc(item.fontFamily||'inherit')+';font-size:'+Math.max(1,Number(item.fontSize||16))+'px;font-weight:'+esc(item.fontWeight||'400')+';text-align:'+esc(item.textAlign||'left')+';';
+   /* Marcador vacío (Paso 5D): solo el contorno dorado, sin copiar el
+    * contenido del elemento. La página pública del fondo ya muestra ese
+    * contenido; copiarlo aquí lo duplicaba y, con otra tipografía y otro
+    * centrado, se veía desplazado respecto al original. Por el contorno se
+    * ve el contenido real de la página, sin copias. */
+   marker.style.cssText='position:absolute;left:'+left+'px;top:'+top+'px;width:'+width+'px;height:'+height+'px;z-index:'+(Number(item.zIndex||1)+10)+';pointer-events:auto;cursor:pointer;outline:2px dashed #edbd4c;outline-offset:2px;background:rgba(237,189,76,.08);';
    marker.title=(item.name||item.type)+' · ligado a la página pública';
-   marker.innerHTML='<div class="canvas-media-content" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden">'+elementBodyMarkup(item)+'</div>';
-   marker.querySelectorAll('iframe,video').forEach(media=>{media.style.pointerEvents='none';});
    overlay.append(marker);
   }else{
    const temp=document.createElement('div');
    temp.innerHTML=elementMarkup(item);
    const node=temp.firstElementChild;
    if(!node)return;
-   node.style.position='static';node.style.left='auto';node.style.top='auto';node.style.transform='none';
+   /* relative (no static): en el flujo se ve igual (sin desplazamientos),
+    * pero permite que la X de borrado en vista normal viva dentro del nodo,
+    * anclada a su esquina, en vez de depender de leer su posición en
+    * pantalla. */
+   node.style.position='relative';node.style.left='auto';node.style.top='auto';node.style.transform='none';
    node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.maxWidth='100%';
    node.style.height='auto';node.style.minHeight=Math.max(1,Number(item.height||1))+'px';
    flow.append(node);flowCount++;
@@ -1070,6 +1077,10 @@ function placeEditMarkers(stage,section){
  });
  stage.append(overlay);
  if(flowCount)stage.append(flow);
+ /* Al recolocar los marcadores la X del elemento seleccionado se vuelve a
+  * anclar dentro de su nodo (syncPublicDeleteButton), para que siga a su
+  * elemento si el fondo se asentó en otro sitio. */
+ syncPublicDeleteButton();
  requestAnimationFrame(()=>{
   if(!stage.isConnected||!host.isConnected)return;
   const hostHeight=host.getBoundingClientRect().height/scale;
@@ -1079,6 +1090,56 @@ function placeEditMarkers(stage,section){
   stage.style.height=total+'px';
   applyCanvasZoom(state.zoom);
  });
+}
+/* Paso 5D — volver a colocar los marcadores cuando el fondo público termina
+ * de asentarse. placeEditMarkers mide el clon una sola vez, justo al montar,
+ * cuando sus imágenes, sus fuentes y sus estilos aún pueden estar cargando:
+ * en ese momento las medidas salen cortas y los marcadores quedan
+ * desplazados respecto al contenido real (y el clic sobre el título visible
+ * no cae sobre su marcador, así que no selecciona nada). Por eso se vuelve a
+ * colocar al asentarse el fondo, por varias vías a la vez: si cambia el
+ * tamaño del fondo o del clon (ResizeObserver), si termina de cargar una
+ * imagen del clon (el host la escucha en captura, porque el clon vive en su
+ * Shadow DOM), cuando las fuentes están listas, y una vez más a los 400 ms.
+ * Cada recolocación es barata y solo actúa si la sección y el modo siguen
+ * siendo los actuales; no hay bucle porque recolocar no cambia el tamaño
+ * del fondo. */
+let editPublicRelayoutTimer=null;
+let editPublicLayoutObserver=null;
+function scheduleEditPublicRelayout(){
+ if(!editPublicActive()||state.canvasMode!=='edit')return;
+ if(editPublicRelayoutTimer!==null)return;
+ /* Se marca pendiente ANTES de pedir el frame y no se guarda su
+  * identificador: si el frame corriera en el mismo turno (o el callback
+  * llegara antes que la asignación), guardar el identificador pisaría el
+  * null que pone el callback y el temporizador quedaría bloqueado para
+  * siempre. Así funciona igual con rAF síncrono y asíncrono. */
+ editPublicRelayoutTimer=0;
+ requestAnimationFrame(()=>{
+  editPublicRelayoutTimer=null;
+  if(!editPublicActive()||state.canvasMode!=='edit')return;
+  const stage=$('canvas-stage');
+  if(!stage||!stage.isConnected)return;
+  if(!editPublicCache.host||editPublicCache.sectionId!==state.activeSectionId)return;
+  placeEditMarkers(stage,activeSection());
+ });
+}
+function observeEditPublicLayout(){
+ const host=editPublicCache.host,clone=editPublicCache.clone;
+ if(!host||!clone||!host.isConnected)return;
+ if(host.dataset.editLayoutObserved==='true')return;
+ host.dataset.editLayoutObserved='true';
+ if(window.ResizeObserver){
+  try{
+   if(editPublicLayoutObserver)editPublicLayoutObserver.disconnect();
+   editPublicLayoutObserver=new ResizeObserver(()=>scheduleEditPublicRelayout());
+   editPublicLayoutObserver.observe(host);
+   editPublicLayoutObserver.observe(clone);
+  }catch(e){/* sin observador: quedan las demás vías */}
+ }
+ host.addEventListener('load',()=>scheduleEditPublicRelayout(),true);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>scheduleEditPublicRelayout()).catch(()=>{});
+ setTimeout(()=>scheduleEditPublicRelayout(),400);
 }
 function mountEditPublicBackground(stage,section){
  if(!stage||!section||state.canvasMode!=='edit')return;
@@ -1091,6 +1152,7 @@ function mountEditPublicBackground(stage,section){
   stage.querySelectorAll('[data-el-id],.canvas-selection-controls,.canvas-grid-layer').forEach(el=>el.remove());
   stage.append(editPublicCache.host);
   placeEditMarkers(stage,section);
+  observeEditPublicLayout();
   syncPublicDeleteButton();
   return;
  }
@@ -1103,6 +1165,7 @@ function mountEditPublicBackground(stage,section){
   stage.querySelectorAll('[data-el-id],.canvas-selection-controls,.canvas-grid-layer').forEach(el=>el.remove());
   stage.append(info.host);
   placeEditMarkers(stage,activeSection());
+  observeEditPublicLayout();
   syncPublicDeleteButton();
  });
 }
@@ -2080,36 +2143,40 @@ function addCanvasSelectionControls(stageEl,node,item){
  stageEl.appendChild(controls);
  syncSelectionOverlay(stageEl, item);
 }
-/* X para borrar en el lienzo con fondo público (Paso 5C): en la vista
- * normal no hay controles de selección (addCanvasSelectionControls vuelve
- * antes cuando editPublicMode es true), así que la X vive sola, anclada a
- * la esquina superior derecha del marcador o del nodo del flujo del
- * elemento seleccionado. Usa el mismo borrado que Propiedades y Capas
- * (data-element-action="delete" -> deleteSelected(), con su confirmación
- * para ligados y varios, y su bloqueo para bloqueados y vista pública).
- * No es un tirador: el pointerdown se frena aquí para que el lienzo no
- * empiece un arrastre al tocarla; el clic sigue subiendo hasta el panel. */
-function nodeLogicalRect(stageEl,node){
- let left=0,top=0;const width=Math.max(1,Number(node.offsetWidth)||0),height=Math.max(1,Number(node.offsetHeight)||0);
- let el=node;
- while(el&&el!==stageEl){left+=Number(el.offsetLeft)||0;top+=Number(el.offsetTop)||0;el=el.offsetParent;}
- return {left,top,width,height};
-}
+/* X para borrar en el lienzo con fondo público (Paso 5C, anclaje rehecho en
+ * 5D): en la vista normal no hay controles de selección
+ * (addCanvasSelectionControls vuelve antes cuando editPublicMode es true),
+ * así que la X vive sola, anclada a la esquina superior derecha del
+ * marcador o del nodo del flujo del elemento seleccionado. Usa el mismo
+ * borrado que Propiedades y Capas (data-element-action="delete" ->
+ * deleteSelected(), con su confirmación para ligados y varios, y su bloqueo
+ * para bloqueados y vista pública). No es un tirador: el pointerdown se
+ * frena aquí para que el lienzo no empiece un arrastre al tocarla; el clic
+ * sigue subiendo hasta el panel.
+ * Paso 5D: la X vive DENTRO del nodo seleccionado (no suelta en el lienzo).
+ * El Paso 5C la colocaba en el lienzo a partir de leer la posición del nodo
+ * en pantalla (offsetLeft/offsetWidth): esa lectura puede salir
+ * desactualizada mientras el fondo se asienta, y la X quedaba en el DOM
+ * pero en otro sitio del lienzo, no en la esquina del marcador. Dentro del
+ * nodo, su esquina es la del nodo por construcción, y si el marcador se
+ * recoloca la X se mueve con él (placeEditMarkers la vuelve a anclar). */
 function syncPublicDeleteButton(){
  const stage=$('canvas-stage');
  if(stage)stage.querySelectorAll('.canvas-public-delete').forEach(el=>el.remove());
  if(!stage||state.canvasMode!=='edit'||!editPublicMode||!state.selectedElementId)return;
  const item=selectedElement();if(!item)return;
  const node=stage.querySelector('[data-el-id="'+CSS.escape(state.selectedElementId)+'"]');if(!node)return;
- const r=nodeLogicalRect(stage,node);
  const mobile=window.innerWidth<=900;
  const del=document.createElement('button');del.type='button';del.className='canvas-public-delete';del.dataset.elementAction='delete';del.disabled=item.locked===true;del.setAttribute('aria-label','Eliminar elemento');del.title='Eliminar elemento';
  del.textContent='×';
- del.style.left=(r.left+r.width-(mobile?6:4))+'px';
- del.style.top=(r.top-(mobile?34:31))+'px';
+ /* Misma geometría del Paso 5C, ahora relativa al nodo: el centro de la X
+  * queda 4 px dentro del borde derecho y 31 px por encima del borde
+  * superior (6/34 px en móvil). El CSS la centra con translate(-50%,-50%). */
+ del.style.left='calc(100% - '+(mobile?6:4)+'px)';
+ del.style.top=(mobile?'-34px':'-31px');
  del.style.zIndex='100';
  del.addEventListener('pointerdown',event=>{event.stopPropagation();event.preventDefault();});
- stage.appendChild(del);
+ node.appendChild(del);
 }
 const GUIDE_SNAP_PX=6;
 function ensureGuideLayer(stageEl){
@@ -2312,6 +2379,10 @@ function syncElementGeometry(stageEl,item){
  // Marcador ligado a la página: su posición la da el nodo público real, no
  // la x/y del elemento. No se toca su geometría aquí.
  if(node.classList&&node.classList.contains('canvas-bound-marker'))return;
+ // Nodo del flujo sin enlace: su posición y tamaño los decide el flujo de la
+ // sección, no la x/y del elemento (ponerle left/top lo sacaría de su sitio
+ // en el flujo). No se toca su geometría aquí. (Paso 5D)
+ if(node.closest&&node.closest('.canvas-unbound-flow'))return;
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.transform=Number(item.rotation||0)?'rotate('+Number(item.rotation)+'deg)':'';
@@ -2322,6 +2393,16 @@ function syncElementGeometry(stageEl,item){
 function syncElementDom(stageEl,item){
  const node=stageEl?.querySelector('[data-el-id="'+CSS.escape(item.id)+'"]');if(!node)return;
  if(!(node.classList&&node.classList.contains('canvas-bound-marker')))syncElementGeometry(stageEl,item);
+ /* Marcador ligado (Paso 5D): no muestra contenido propio, así que no se le
+  * aplican fondo, color ni tipografía (eso borraría su tinte dorado y le
+  * pondría estilos que no se ven); solo visibilidad, opacidad y orden. */
+ if(node.classList&&node.classList.contains('canvas-bound-marker')){
+  node.style.display=item.visible===false?'none':'flex';
+  node.style.opacity=String(Math.max(0,Math.min(1,Number(item.opacity??1))));
+  node.style.zIndex=String(Number(item.zIndex||1)+10);
+  if (state.selectedElementId === item.id) syncSelectionOverlay(stageEl, item);
+  return;
+ }
  node.style.display=item.visible===false?'none':'flex';
  node.style.opacity=String(Math.max(0,Math.min(1,Number(item.opacity??1))));
  node.style.zIndex=String(Number(item.zIndex||1));
