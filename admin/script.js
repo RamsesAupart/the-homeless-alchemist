@@ -599,149 +599,167 @@ function loadExportImage(src){
   img.src=src;
  });
 }
-function shapeExportPath(ctx,item,w,h){
- if(item.shapeKind==='circle'){ctx.beginPath();ctx.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);return true;}
- const clip=shapeClipFor(item);
- if(clip&&clip.indexOf('polygon(')===0){
-  const pts=clip.slice(8,-1).split(',').map(s=>{const p=s.trim().split(/\s+/);return [parseFloat(p[0])/100*w,parseFloat(p[1])/100*h];}).filter(p=>p.length===2&&p.every(Number.isFinite));
-  if(pts.length>2){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();return true;}
- }
- return false;
+/* Exportar de verdad (Paso 4B): se captura la sección pública real del Paso 2B
+ * (el DOM público hidratado con el contenido actual del editor) con
+ * html2canvas, y el PDF real se genera con jsPDF. Ya no hay dibujo
+ * simplificado X/Y ni impresión del navegador. Las imágenes externas solo
+ * pueden incluirse si su servidor permite leerlas (CORS); si alguna no
+ * se puede leer, se avisa cuántas faltaron. */
+let exportBusy=false;
+function exportLibsReady(){
+ return typeof window.html2canvas==='function'&&window.jspdf&&typeof window.jspdf.jsPDF==='function';
 }
-function drawWrappedText(ctx,text,x,y,maxWidth,lineHeight){
- const words=String(text||'').split(/\s+/).filter(Boolean);
- let line='',top=y;
- const lines=[];
- words.forEach(word=>{
-  const test=line?line+' '+word:word;
-  if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}
-  else line=test;
- });
- if(line)lines.push(line);
- lines.forEach(textLine=>{ctx.fillText(textLine,x,top);top+=lineHeight;});
- return top;
+function exportFileName(value){
+ return String(value||'seccion').toLowerCase().replace(/[^a-z0-9\-]+/g,'-').replace(/^-+|-+$/g,'')||'seccion';
 }
-/* Exportar PNG: dibujo simplificado de la sección en un lienzo del navegador,
- * sin servicios externos. Las imágenes cuyo servidor no permite leerlas
- * (sin CORS) no se pueden dibujar y se avisa cuántas faltaron. */
-async function exportSectionPNG(){
- const section=activeSection();if(!section)return;
- const width=960,height=Math.max(1,Math.round(Number(section.height)||540));
- const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.min(height,4000);
- const ctx=canvas.getContext('2d');
- if(!ctx){toast('Tu navegador no permite exportar a PNG.');return;}
- ctx.fillStyle='#071329';ctx.fillRect(0,0,canvas.width,canvas.height);
- const bgItem=(section.elements||[]).find(item=>item.isBackground);
- if(bgItem&&bgItem.backgroundColor){ctx.fillStyle=safeColor(bgItem.backgroundColor,'#071329');ctx.fillRect(0,0,canvas.width,canvas.height);}
- let skipped=0;
- const items=(section.elements||[]).slice().sort((a,b)=>(Number(a.zIndex||0))-(Number(b.zIndex||0)));
- for(const item of items){
-  if(item.visible===false||item.isBackground)continue;
-  const w=Math.max(1,Number(item.width||0)),h=Math.max(1,Number(item.height||0));
-  ctx.save();
-  ctx.translate(Number(item.x||0)+w/2,Number(item.y||0)+h/2);
-  if(Number(item.rotation))ctx.rotate(Number(item.rotation)*Math.PI/180);
-  ctx.translate(-w/2,-h/2);
-  if('filter' in ctx)ctx.filter=filterCssFor(item)==='none'?'none':filterCssFor(item);
-  ctx.globalAlpha=Math.max(0,Math.min(1,Number(item.opacity==null?1:item.opacity)));
-  try{
-   if(item.type==='image'){
-    const src=viewImageSrc(item);
-    if(src){try{const img=await loadExportImage(src);ctx.drawImage(img,0,0,w,h);}catch(_){skipped++;}}
-   }else if(item.type==='shape'){
-    const shapeBg=item.backgroundMode!=='color'?backgroundAsset(item):'';
-    let drewShapeImage=false;
-    if(shapeBg){try{const sImg=await loadExportImage(shapeBg);ctx.save();if(shapeExportPath(ctx,item,w,h))ctx.clip();ctx.drawImage(sImg,0,0,w,h);ctx.restore();drewShapeImage=true;}catch(_){skipped++;}}
-    if(!drewShapeImage){ctx.fillStyle=safeColor(item.backgroundColor,'#18345b');if(shapeExportPath(ctx,item,w,h))ctx.fill();else ctx.fillRect(0,0,w,h);}
-    if(item.shapeText){ctx.fillStyle=safeColor(item.color,'#ffffff');const sSize=Math.max(10,Number(item.fontSize||16));ctx.font=String(item.fontWeight||'400')+' '+sSize+'px '+((item.fontFamily&&item.fontFamily!=='inherit')?item.fontFamily:'sans-serif');ctx.textAlign='center';ctx.textBaseline='middle';drawWrappedText(ctx,String(item.shapeText),w/2,Math.max(2,h/2-sSize*0.7),Math.max(10,w-16),sSize*1.3);}
-   }else if(item.type==='button'){
-    ctx.fillStyle='#edbd4c';
-    ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(0,0,w,h,Math.min(32,h/2));else ctx.rect(0,0,w,h);
-    ctx.fill();
-    ctx.fillStyle='#1a1a24';ctx.font='700 '+Math.max(12,Number(item.fontSize||20))+'px sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(String(item.content||'Botón'),w/2,h/2);
-   }else if(item.type==='emoji'){
-    ctx.font=Math.max(16,Number(item.fontSize||64))+'px sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle=safeColor(item.color,'#ffffff');
-    ctx.fillText(String(item.content||'✨'),w/2,h/2);
-   }else if(item.type==='icon'){
-    ctx.fillStyle=safeColor(item.color,'#ffffff');
-    const iconOk=await drawIconSvg(ctx,item,w,h);
-    if(!iconOk){ctx.font=Math.max(16,Number(item.fontSize||64))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',w/2,h/2);}
-   }else{
-    const size=Math.max(8,Number(item.fontSize||16));
-    ctx.font=String(item.fontWeight||'400')+' '+size+'px '+((item.fontFamily&&item.fontFamily!=='inherit')?item.fontFamily:'sans-serif');
-    ctx.fillStyle=safeColor(item.color,'#ffffff');
-    ctx.textAlign=['left','center','right'].includes(item.textAlign)?item.textAlign:'left';
-    ctx.textBaseline='top';
-    const anchorX=ctx.textAlign==='center'?w/2:ctx.textAlign==='right'?w-2:2;
-    drawWrappedText(ctx,String(item.content||''),anchorX,2,w-4,size*1.4);
-   }
-  }catch(_){skipped++;}
-  ctx.restore();
- }
- canvas.toBlob(blob=>{
-  if(!blob){toast('No se pudo crear el PNG.');return;}
-  downloadBlob(blob,'seccion-'+state.activeSectionId+'.png');
-  toast(skipped?('PNG exportado. '+skipped+' imagen(es) no se pudieron incluir porque su servidor no permite leerlas en el navegador.'):'PNG de la sección exportado.');
- },'image/png');
-}
-function sectionPrintHtml(section,label){
- const height=Math.max(1,Math.round(Number(section.height)||540));
- let inner='';
- const items=(section.elements||[]).slice().sort((a,b)=>(Number(a.zIndex||0))-(Number(b.zIndex||0)));
- items.forEach(item=>{
-  if(item.visible===false||item.isBackground)return;
-  const style='position:absolute;left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;width:'+Math.max(1,Number(item.width||0))+'px;height:'+Math.max(1,Number(item.height||0))+'px;';
-  if(item.type==='image'){
-   const src=viewImageSrc(item);
-   if(src)inner+='<img src="'+esc(src)+'" alt="" style="'+style+'object-fit:contain;">';
-  }else if(item.type==='shape'){
-   const pImg=(item.backgroundMode!=='color'&&item.backgroundImage)?'background-image:url('+esc(item.backgroundImage)+');background-size:cover;background-position:center;':'';
-   inner+='<div style="'+style+'background:'+esc(safeColor(item.backgroundColor,'#18345b'))+';'+pImg+'display:flex;align-items:center;justify-content:center;color:'+esc(safeColor(item.color,'#ffffff'))+';font-size:'+Math.max(8,Number(item.fontSize||16))+'px;text-align:center;overflow:hidden;">'+esc(item.shapeText||'')+'</div>';
-  }else if(item.type==='button'){
-   inner+='<div style="'+style+'display:flex;align-items:center;justify-content:center;background:#b8860b;color:#fff;border-radius:4px;font-weight:700;">'+esc(item.content||'Botón')+'</div>';
-  }else if(item.type==='icon'){
-   const pth=ICON_PATHS[item.icon]||ICON_PATHS.star;
-   inner+='<span style="'+style+'color:'+esc(safeColor(item.color,'#111111'))+';"><svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:currentColor" aria-hidden="true">'+pth+'</svg></span>';
-  }else{
-   inner+='<div style="'+style+'color:'+esc(safeColor(item.color,'#111111'))+';font-size:'+Math.max(8,Number(item.fontSize||16))+'px;text-align:'+esc(item.textAlign||'left')+';white-space:pre-wrap;overflow:hidden;">'+esc(item.content||'')+'</div>';
+/* Clon público hidratado de una sección, igual que el fondo real del lienzo
+ * en el Paso 2B. Si el lienzo ya lo tiene en caché, se reutiliza; si no,
+ * se pide al renderer en un lienzo temporal fuera de la pantalla. */
+function publicSectionSourceForExport(sectionId){
+ return new Promise((resolve,reject)=>{
+  if(editPublicCache&&editPublicCache.sectionId===sectionId&&editPublicCache.clone){
+   resolve({clone:editPublicCache.clone,root:editPublicCache.root||null});return;
   }
+  const renderer=window.AlchemistPublicRenderer;
+  if(!renderer||typeof renderer.renderEditCanvas!=='function'){
+   reject(new Error('La vista pública real no está disponible en este momento.'));return;
+  }
+  const stage=document.createElement('div');
+  stage.style.cssText='position:fixed;left:-10000px;top:0;width:960px;height:540px;overflow:hidden;pointer-events:none;';
+  document.body.appendChild(stage);
+  let done=false;
+  const finish=(info)=>{
+   if(done)return;done=true;stage.remove();
+   if(!info||info.error)reject(info&&info.error?info.error:new Error('No se pudo cargar la sección pública.'));
+   else resolve({clone:info.clone,root:info.root||null});
+  };
+  const timer=setTimeout(()=>finish({error:new Error('La sección pública tardó demasiado en cargar.')}),20000);
+  try{renderer.renderEditCanvas(stage,sectionId,540,(info)=>{clearTimeout(timer);finish(info);});}
+  catch(error){clearTimeout(timer);finish({error:error});}
  });
- return '<section style="position:relative;width:960px;height:'+height+'px;margin:0 auto 24px;overflow:hidden;background:#fff;color:#111;">'+inner+'</section>';
 }
-/* PDF simple con lo que el navegador ya puede hacer: se abre el diálogo de
- * impresión y ahí se elige «Guardar como PDF». Sin servicios externos. */
-function printHtml(html,title){
- let frame=document.getElementById('printFrame');
- if(!frame){frame=document.createElement('iframe');frame.id='printFrame';frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';document.body.appendChild(frame);}
- const doc=frame.contentDocument;
- if(!doc){toast('Tu navegador no permitió abrir la vista de impresión.');return;}
- doc.open();
- doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{margin:0;font-family:sans-serif;}@page{size:A4 landscape;margin:10mm;}</style></head><body><p style="font-family:sans-serif;font-size:12px;color:#555;">'+esc(title)+' · Generado desde Alchemy Dashboard · Elige «Guardar como PDF» en el diálogo de impresión.</p>'+html+'</body></html>');
- doc.close();
- frame.contentWindow.focus();
- frame.contentWindow.print();
+/* Cuenta las imágenes del clon que no se pueden leer con CORS. Se comprueba
+ * antes de capturar, porque html2canvas las salta en silencio. */
+function countExportImageProblems(wrap){
+ const imgs=Array.from(wrap.querySelectorAll('img')).filter(img=>img.getAttribute('src'));
+ if(!imgs.length)return Promise.resolve(0);
+ const checks=imgs.map(img=>new Promise((resolve)=>{
+  const test=new Image();let done=false;
+  const finish=(ok)=>{if(done)return;done=true;resolve(ok?0:1);};
+  test.onload=()=>finish(true);test.onerror=()=>finish(false);
+  setTimeout(()=>finish(false),6000);
+  try{test.crossOrigin='anonymous';test.src=img.currentSrc||img.src;}catch(_){finish(false);}
+ }));
+ return Promise.all(checks).then(list=>list.reduce((total,one)=>total+one,0));
 }
-function sectionLabelFor(id){
- return SECTION_DEFS.find(x=>x.id===id)?.label||(C.customSections||[]).find((entry,index)=>'custom-'+String(entry.id||index)===id)?.title||'Sección personalizada';
+/* Captura la sección pública real como lienzo (canvas) a 960 px de ancho.
+ * El clon se coloca en un contenedor normal fuera de la pantalla con los
+ * estilos públicos copiados, porque html2canvas no puede leer el Shadow DOM
+ * del lienzo. Los vídeos se sustituyen por un aviso, como en el lienzo. */
+async function capturePublicSection(sectionId){
+ if(typeof window.html2canvas!=='function')throw new Error('html2canvas no cargó. Revisa tu conexión y recarga el panel.');
+ const source=await publicSectionSourceForExport(sectionId);
+ const wrap=document.createElement('div');
+ wrap.style.cssText='position:fixed;left:-10000px;top:0;width:960px;overflow:hidden;background:#ffffff;pointer-events:none;';
+ if(source.root){
+  Array.from(source.root.querySelectorAll('link[rel="stylesheet"],style')).forEach(node=>{
+   try{wrap.appendChild(node.cloneNode(true));}catch(_){}
+  });
+ }
+ const clone=source.clone.cloneNode(true);
+ clone.querySelectorAll('script').forEach(node=>node.remove());
+ clone.querySelectorAll('iframe,video,object,embed').forEach(media=>{
+  const placeholder=document.createElement('div');
+  placeholder.textContent=media.tagName==='IFRAME'?'Vídeo':'Contenido multimedia';
+  placeholder.style.cssText='display:grid;place-items:center;min-height:100px;background:#101827;color:#dce7f7;border:1px solid #52698e;font:14px Arial,sans-serif';
+  media.replaceWith(placeholder);
+ });
+ [clone].concat(Array.from(clone.querySelectorAll('*'))).forEach(node=>{
+  Array.from(node.attributes||[]).forEach(attribute=>{
+   if(/^on/i.test(attribute.name)||attribute.name==='srcdoc')node.removeAttribute(attribute.name);
+  });
+ });
+ clone.style.setProperty('display','block','important');
+ clone.style.setProperty('width','960px','important');
+ clone.style.setProperty('max-width','none','important');
+ clone.style.setProperty('margin','0','important');
+ wrap.appendChild(clone);
+ document.body.appendChild(wrap);
+ try{
+  await new Promise(resolve=>setTimeout(resolve,350));
+  const skipped=await countExportImageProblems(wrap);
+  const canvas=await window.html2canvas(clone,{useCORS:true,allowTaint:false,backgroundColor:'#ffffff',width:960,scale:2,logging:false,windowWidth:960});
+  return {canvas:canvas,skippedImages:skipped};
+ }finally{
+  wrap.remove();
+ }
 }
-function exportSectionPDF(){
+function pdfFromCanvas(canvas){
+ const width=Math.max(1,canvas.width),height=Math.max(1,canvas.height);
+ const pdf=new window.jspdf.jsPDF({orientation:width>=height?'landscape':'portrait',unit:'px',format:[width,height],hotfix:['px']});
+ pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,width,height);
+ return pdf;
+}
+async function exportSectionPNG(){
+ if(exportBusy)return;
  const section=activeSection();if(!section)return;
- printHtml(sectionPrintHtml(section,sectionLabelFor(state.activeSectionId)),'Sección · '+sectionLabelFor(state.activeSectionId));
- toast('Se abrió el diálogo de impresión: elige «Guardar como PDF».');
+ if(typeof window.html2canvas!=='function'){toast('No se pudo cargar html2canvas. Revisa tu conexión y recarga el panel.');return;}
+ exportBusy=true;toast('Preparando el PNG de la sección…');
+ try{
+  const shot=await capturePublicSection(state.activeSectionId);
+  const blob=await new Promise(resolve=>shot.canvas.toBlob(resolve,'image/png'));
+  if(!blob){toast('No se pudo crear el PNG.');return;}
+  downloadBlob(blob,'seccion-'+exportFileName(state.activeSectionId)+'.png');
+  toast(shot.skippedImages?('PNG exportado. '+shot.skippedImages+' imagen(es) no se pudieron incluir porque su servidor no permite leerlas en el navegador (CORS).'):'PNG de la sección exportado.');
+ }catch(error){
+  toast('No se pudo exportar el PNG: '+(error&&error.message?error.message:'inténtalo de nuevo.'));
+ }finally{exportBusy=false;}
 }
-function exportPagePDF(){
- let html='';
- sectionOptions().forEach(opt=>{
-  const section=state.sectionModel.views[opt.id];
-  if(section)html+='<h1 style="font-family:sans-serif;">'+esc(opt.label)+'</h1>'+sectionPrintHtml(section,opt.label);
- });
- printHtml(html,'Página completa · The Homeless Alchemist');
- toast('Se abrió el diálogo de impresión: elige «Guardar como PDF».');
+async function exportSectionPDF(){
+ if(exportBusy)return;
+ const section=activeSection();if(!section)return;
+ if(!exportLibsReady()){toast('No se pudieron cargar las herramientas de exportación (html2canvas y jsPDF). Revisa tu conexión y recarga el panel.');return;}
+ exportBusy=true;toast('Preparando el PDF de la sección…');
+ try{
+  const shot=await capturePublicSection(state.activeSectionId);
+  const pdf=pdfFromCanvas(shot.canvas);
+  pdf.save('seccion-'+exportFileName(state.activeSectionId)+'.pdf');
+  toast(shot.skippedImages?('PDF exportado. '+shot.skippedImages+' imagen(es) no se pudieron incluir porque su servidor no permite leerlas en el navegador (CORS).'):'PDF de la sección exportado.');
+ }catch(error){
+  toast('No se pudo exportar el PDF: '+(error&&error.message?error.message:'inténtalo de nuevo.'));
+ }finally{exportBusy=false;}
+}
+async function exportPagePDF(){
+ if(exportBusy)return;
+ if(!exportLibsReady()){toast('No se pudieron cargar las herramientas de exportación (html2canvas y jsPDF). Revisa tu conexión y recarga el panel.');return;}
+ exportBusy=true;toast('Preparando el PDF de la página completa…');
+ try{
+  const options=sectionOptions();
+  const pages=[],failed=[];
+  for(const opt of options){
+   try{
+    const shot=await capturePublicSection(opt.id);
+    pages.push({canvas:shot.canvas,skipped:shot.skippedImages});
+   }catch(error){failed.push(opt.label);}
+  }
+  if(!pages.length){toast('No se pudo exportar el PDF: no se pudo capturar ninguna sección.');return;}
+  let pdf=null;
+  pages.forEach((page,index)=>{
+   const width=Math.max(1,page.canvas.width),height=Math.max(1,page.canvas.height);
+   if(index===0){
+    pdf=new window.jspdf.jsPDF({orientation:width>=height?'landscape':'portrait',unit:'px',format:[width,height],hotfix:['px']});
+   }else{
+    pdf.addPage([width,height],width>=height?'landscape':'portrait');
+   }
+   pdf.addImage(page.canvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,width,height);
+  });
+  pdf.save('pagina-completa-the-homeless-alchemist.pdf');
+  const skippedTotal=pages.reduce((total,page)=>total+page.skipped,0);
+  const note=failed.length?(' No se pudieron incluir: '+failed.join(', ')+'.'):'';
+  toast(skippedTotal?('PDF de la página exportado. '+skippedTotal+' imagen(es) no se pudieron incluir porque su servidor no permite leerlas en el navegador (CORS).'+note):('PDF de la página completa exportado.'+note));
+ }catch(error){
+  toast('No se pudo exportar el PDF: '+(error&&error.message?error.message:'inténtalo de nuevo.'));
+ }finally{exportBusy=false;}
 }
 /* Recorte de imagen en el panel: se elige el área arrastrando sobre la
  * imagen y se sube como imagen nueva (reutiliza upload(), Vercel Blob). */
@@ -1731,7 +1749,7 @@ function render(){
  $('tabs').innerHTML='';
  const sectionLabel = SECTION_DEFS.find(x => x.id === state.activeSectionId)?.label || (C.customSections||[]).find((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId)?.title || 'Sección personalizada';
  const viewModeLabel = $('app')?.classList.contains('is-mobile-view') ? 'Vista móvil (390 px)' : 'Vista escritorio';
- const gridMarkup='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+(railTab==='shapes'?' rail-tab-shapes':'')+'"><aside class="canvas-tools"><nav class="rail-nav" aria-label="Paneles del editor"><button type="button" class="rail-tab-btn" data-rail-tab="tools" aria-pressed="'+(railTab==='tools')+'">🛠<span>Herramientas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="layers" aria-pressed="'+(railTab==='layers')+'">▤<span>Capas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="properties" aria-pressed="'+(railTab==='properties')+'">⚙<span>Propiedades</span></button><button type="button" class="rail-tab-btn" data-rail-tab="sections" aria-pressed="'+(railTab==='sections')+'">▦<span>Secciones</span></button><button type="button" class="rail-tab-btn" data-rail-tab="shapes" aria-pressed="'+(railTab==='shapes')+'">◆<span>Formas</span></button></nav><div class="rail-panel'+(railTab==='tools'?' is-open':'')+'" data-rail-panel="tools"><strong>HERRAMIENTAS</strong><button type="button" data-canvas-mode-toggle title="Alternar entre edición y vista pública" aria-label="Alternar entre edición y vista pública">'+uiIcon(state.canvasMode==='public'?'edit':'eye')+'<span class="tool-label">'+(state.canvasMode==='public'?'Editar':'Público')+'</span></button><button type="button" data-tool="select" aria-pressed="true" title="Seleccionar y mover elementos" aria-label="Seleccionar y mover elementos">'+uiIcon('select')+'<span class="tool-label">Mover</span></button><button type="button" data-add="text" title="Añadir texto" aria-label="Añadir texto">'+uiIcon('text')+'<span class="tool-label">Texto</span></button><button type="button" data-add="image" title="Añadir imagen" aria-label="Añadir imagen">'+uiIcon('image')+'<span class="tool-label">Imagen</span></button><button type="button" data-add="background" title="Editar fondo" aria-label="Editar fondo">'+uiIcon('background')+'<span class="tool-label">Fondo</span></button><button type="button" data-add="video" title="Añadir vídeo" aria-label="Añadir vídeo">'+uiIcon('video')+'<span class="tool-label">Vídeo</span></button><button type="button" data-add="pdf" title="Añadir PDF" aria-label="Añadir PDF">'+uiIcon('pdf')+'<span class="tool-label">PDF</span></button><button type="button" data-add="shape" title="Añadir forma" aria-label="Añadir forma">'+uiIcon('shape')+'<span class="tool-label">Forma</span></button><button type="button" data-add="button" title="Añadir botón" aria-label="Añadir botón">'+uiIcon('button')+'<span class="tool-label">Botón</span></button><button type="button" data-add="emoji" title="Añadir emoji" aria-label="Añadir emoji">'+uiIcon('emoji')+'<span class="tool-label">Emoji</span></button><span class="tool-group">Biblioteca</span><div class="rail-media-library">'+mediaLibraryMarkup()+'</div><span class="tool-group">Widgets</span><button type="button" data-widget="card" title="Añadir tarjeta" aria-label="Añadir tarjeta">'+uiIcon('widget')+'<span class="tool-label">Tarjeta</span></button><button type="button" data-widget="quote" title="Añadir cita o testimonio" aria-label="Añadir cita o testimonio">'+uiIcon('text')+'<span class="tool-label">Cita</span></button><button type="button" data-widget="cta" title="Añadir llamada a la acción" aria-label="Añadir llamada a la acción">'+uiIcon('button')+'<span class="tool-label">CTA</span></button><button type="button" data-widget="counter" title="Añadir contador" aria-label="Añadir contador">'+uiIcon('clock')+'<span class="tool-label">Contador</span></button><button type="button" data-add-section title="Añadir una sección" aria-label="Añadir una sección"><span class="add-section-plus" aria-hidden="true">+</span><span class="tool-label">Sección</span></button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></div><div class="rail-panel'+(railTab==='layers'?' is-open':'')+'" data-rail-panel="layers">'+layerListMarkup()+'</div><div class="rail-panel'+(railTab==='sections'?' is-open':'')+'" data-rail-panel="sections"><strong>SECCIONES</strong>'+sectionListMarkup()+'</div><div class="rail-panel'+(railTab==='shapes'?' is-open':'')+'" data-rail-panel="shapes"><strong>FORMAS</strong><p class="rail-note">Formas e iconos en un solo lugar. Toca una figura para añadirla al lienzo.</p><span class="tool-group">Figuras · 36</span><div class="rail-shapes-grid"><span class="rail-shapes-group">Básicas</span><button type="button" data-shape="rect" title="Rectángulo" aria-label="Añadir rectángulo"><span class="tool-glyph">▭</span><span class="tool-label">Rectángulo</span></button><button type="button" data-shape="rect" title="Cuadrado" aria-label="Añadir cuadrado"><span class="tool-glyph">■</span><span class="tool-label">Cuadrado</span></button><button type="button" data-shape="rounded" title="Redondeado" aria-label="Añadir redondeado"><span class="tool-glyph">▬</span><span class="tool-label">Redondeado</span></button><button type="button" data-shape="circle" title="Círculo" aria-label="Añadir círculo"><span class="tool-glyph">●</span><span class="tool-label">Círculo</span></button><button type="button" data-shape="triangle" title="Triángulo" aria-label="Añadir triángulo"><span class="tool-glyph">▲</span><span class="tool-label">Triángulo</span></button><button type="button" data-shape="diamond" title="Rombo" aria-label="Añadir rombo"><span class="tool-glyph">◆</span><span class="tool-label">Rombo</span></button><button type="button" data-shape="star" title="Estrella" aria-label="Añadir estrella"><span class="tool-glyph">★</span><span class="tool-label">Estrella</span></button><button type="button" data-shape="line" title="Línea" aria-label="Añadir línea"><span class="tool-glyph">─</span><span class="tool-label">Línea</span></button><button type="button" data-shape="rounded" data-shape-variant="pentagon" title="Pentágono" aria-label="Añadir pentágono"><span class="tool-glyph">⬠</span><span class="tool-label">Pentágono</span></button><button type="button" data-shape="rounded" data-shape-variant="hexagon" title="Hexágono" aria-label="Añadir hexágono"><span class="tool-glyph">⬡</span><span class="tool-label">Hexágono</span></button><button type="button" data-shape="rounded" data-shape-variant="octagon" title="Octágono" aria-label="Añadir octágono"><span class="tool-glyph">⬢</span><span class="tool-label">Octágono</span></button><button type="button" data-shape="rounded" data-shape-variant="trapezoid" title="Trapecio" aria-label="Añadir trapecio"><span class="tool-glyph">⏢</span><span class="tool-label">Trapecio</span></button><button type="button" data-shape="rounded" data-shape-variant="parallelogram" title="Paralelogramo" aria-label="Añadir paralelogramo"><span class="tool-glyph">▱</span><span class="tool-label">Paralelogramo</span></button><button type="button" data-shape="rounded" data-shape-variant="cross" title="Cruz" aria-label="Añadir cruz"><span class="tool-glyph">✚</span><span class="tool-label">Cruz</span></button><span class="rail-shapes-group">Flechas</span><button type="button" data-shape="arrow" title="Flecha →" aria-label="Añadir flecha →"><span class="tool-glyph">➜</span><span class="tool-label">Flecha →</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowLeft" title="Flecha ←" aria-label="Añadir flecha ←"><span class="tool-glyph">⬅</span><span class="tool-label">Flecha ←</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowUp" title="Flecha ↑" aria-label="Añadir flecha ↑"><span class="tool-glyph">⬆</span><span class="tool-label">Flecha ↑</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowDown" title="Flecha ↓" aria-label="Añadir flecha ↓"><span class="tool-glyph">⬇</span><span class="tool-label">Flecha ↓</span></button><button type="button" data-shape="rounded" data-shape-variant="doubleArrow" title="Flecha doble ↔" aria-label="Añadir flecha doble ↔"><span class="tool-glyph">↔</span><span class="tool-label">Flecha doble ↔</span></button><button type="button" data-shape="rounded" data-shape-variant="chevron" title="Chevrón →" aria-label="Añadir chevrón →"><span class="tool-glyph">❯</span><span class="tool-label">Chevrón →</span></button><button type="button" data-shape="rounded" data-shape-variant="chevronLeft" title="Chevrón ←" aria-label="Añadir chevrón ←"><span class="tool-glyph">❮</span><span class="tool-label">Chevrón ←</span></button><span class="rail-shapes-group">Cintas y etiquetas</span><button type="button" data-shape="rounded" data-shape-variant="ribbon" title="Cinta →" aria-label="Añadir cinta →"><span class="tool-glyph">▸</span><span class="tool-label">Cinta →</span></button><button type="button" data-shape="rounded" data-shape-variant="ribbonLeft" title="Cinta ←" aria-label="Añadir cinta ←"><span class="tool-glyph">◂</span><span class="tool-label">Cinta ←</span></button><button type="button" data-shape="rounded" data-shape-variant="tag" title="Etiqueta" aria-label="Añadir etiqueta"><span class="tool-glyph">✦</span><span class="tool-label">Etiqueta</span></button><button type="button" data-shape="rounded" data-shape-variant="pennant" title="Banderín" aria-label="Añadir banderín"><span class="tool-glyph">⚑</span><span class="tool-label">Banderín</span></button><button type="button" data-shape="rounded" data-shape-variant="banner" title="Pancarta" aria-label="Añadir pancarta"><span class="tool-glyph">▤</span><span class="tool-label">Pancarta</span></button><span class="rail-shapes-group">Símbolos</span><button type="button" data-shape="rounded" data-shape-variant="heart" title="Corazón" aria-label="Añadir corazón"><span class="tool-glyph">♥</span><span class="tool-label">Corazón</span></button><button type="button" data-shape="rounded" data-shape-variant="bolt" title="Rayo" aria-label="Añadir rayo"><span class="tool-glyph">⚡</span><span class="tool-label">Rayo</span></button><button type="button" data-shape="rounded" data-shape-variant="shield" title="Escudo" aria-label="Añadir escudo"><span class="tool-glyph">▣</span><span class="tool-label">Escudo</span></button><button type="button" data-shape="rounded" data-shape-variant="badge" title="Sello" aria-label="Añadir sello"><span class="tool-glyph">✿</span><span class="tool-label">Sello</span></button><button type="button" data-shape="rounded" data-shape-variant="droplet" title="Gota" aria-label="Añadir gota"><span class="tool-glyph">◉</span><span class="tool-label">Gota</span></button><button type="button" data-shape="rounded" data-shape-variant="cloud" title="Nube" aria-label="Añadir nube"><span class="tool-glyph">☁</span><span class="tool-label">Nube</span></button><button type="button" data-shape="rounded" data-shape-variant="sun" title="Sol" aria-label="Añadir sol"><span class="tool-glyph">☀</span><span class="tool-label">Sol</span></button><button type="button" data-shape="rounded" data-shape-variant="flower" title="Flor" aria-label="Añadir flor"><span class="tool-glyph">❀</span><span class="tool-label">Flor</span></button><span class="rail-shapes-group">Diálogo</span><button type="button" data-shape="rounded" data-shape-variant="speech" title="Bocadillo" aria-label="Añadir bocadillo"><span class="tool-glyph">❝</span><span class="tool-label">Bocadillo</span></button><button type="button" data-shape="rounded" data-shape-variant="speechRound" title="Bocadillo redondo" aria-label="Añadir bocadillo redondo"><span class="tool-glyph">❞</span><span class="tool-label">Bocadillo redondo</span></button><button type="button" data-shape="rounded" data-shape-variant="semicircle" title="Semicírculo" aria-label="Añadir semicírculo"><span class="tool-glyph">◗</span><span class="tool-label">Semicírculo</span></button></div><span class="tool-group">Iconos · 100</span><div class="rail-icon-browser">'+iconBrowserMarkup()+'</div></div></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="hero">Hero · UNMASK THE GAME.</option><option value="gallery">Galería · colección real</option><option value="testimonial">Testimonio · Identity Pursuit</option><option value="contact">Contacto · correo y teléfono reales</option><option value="split">Texto + imagen (50/50)</option><option value="fullBleed">Fondo visual completo</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset" aria-label="Restablecer zoom" title="Restablecer zoom">Ajustar</button><button type="button" data-guides-toggle aria-pressed="'+(showGuides?'true':'false')+'" title="Mostrar u ocultar reglas y rejilla">Reglas</button><button type=\"button\" data-snap-toggle aria-pressed=\"\'+(showSnap?\'true\':\'false\')+\'\" title=\"Imán: que los elementos se peguen a las guías al moverlos (Alt lo apaga un momento)\">Imán</button><button type="button" data-export="png" title="Exportar la sección actual como imagen PNG">PNG</button><button type="button" data-export="pdf" title="Exportar la sección actual como PDF (diálogo de impresión)">PDF</button><button type="button" data-export="page-pdf" title="Exportar toda la página como PDF (diálogo de impresión)">PDF página</button><button type="button" class="thumbs-toggle-bottom toolbar-thumbs-toggle" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span data-thumbs-label>Miniaturas</span></button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status" data-section-label="'+esc(sectionLabel)+'">Lienzo lógico 960 px · '+viewModeLabel+' · '+esc(sectionLabel)+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Panel de Propiedades"'+(inspectorOpen?'':' hidden')+'><div class="inspector-tabs"><strong>Propiedades</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar Propiedades" title="Cerrar Propiedades">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div>'+layerListMarkup()+'<div class="align-tools"><strong>Alineación</strong><span class="align-note">Con varios elementos seleccionados, alinear usa el grupo seleccionado, no el lienzo.</span><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button><button type="button" data-align="distribute-h" title="Distribuir horizontalmente">Distribuir H</button><button type="button" data-align="distribute-v" title="Distribuir verticalmente">Distribuir V</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"'+(state.thumbsCollapsed?' hidden':'')+'></nav></div><nav class="mobile-panel-tabs" aria-label="Paneles del editor"><button type="button" data-mobile-tab="tools" aria-pressed="'+(railTab==='tools')+'">Herramientas</button><button type="button" data-mobile-tab="shapes" aria-pressed="'+(railTab==='shapes')+'">Formas</button><button type="button" data-mobile-tab="layers" aria-pressed="'+(railTab==='layers')+'">Capas</button><button type="button" data-mobile-tab="properties" aria-pressed="'+(railTab==='properties')+'">Propiedades</button><button type="button" data-mobile-tab="sections" aria-pressed="'+(railTab==='sections')+'">Secciones</button></nav>';
+ const gridMarkup='<div class="canvas-editor-grid '+(inspectorOpen?'inspector-open':'inspector-collapsed')+(state.thumbsCollapsed?' thumbs-collapsed':'')+(railTab==='shapes'?' rail-tab-shapes':'')+'"><aside class="canvas-tools"><nav class="rail-nav" aria-label="Paneles del editor"><button type="button" class="rail-tab-btn" data-rail-tab="tools" aria-pressed="'+(railTab==='tools')+'">🛠<span>Herramientas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="layers" aria-pressed="'+(railTab==='layers')+'">▤<span>Capas</span></button><button type="button" class="rail-tab-btn" data-rail-tab="properties" aria-pressed="'+(railTab==='properties')+'">⚙<span>Propiedades</span></button><button type="button" class="rail-tab-btn" data-rail-tab="sections" aria-pressed="'+(railTab==='sections')+'">▦<span>Secciones</span></button><button type="button" class="rail-tab-btn" data-rail-tab="shapes" aria-pressed="'+(railTab==='shapes')+'">◆<span>Formas</span></button></nav><div class="rail-panel'+(railTab==='tools'?' is-open':'')+'" data-rail-panel="tools"><strong>HERRAMIENTAS</strong><button type="button" data-canvas-mode-toggle title="Alternar entre edición y vista pública" aria-label="Alternar entre edición y vista pública">'+uiIcon(state.canvasMode==='public'?'edit':'eye')+'<span class="tool-label">'+(state.canvasMode==='public'?'Editar':'Público')+'</span></button><button type="button" data-tool="select" aria-pressed="true" title="Seleccionar y mover elementos" aria-label="Seleccionar y mover elementos">'+uiIcon('select')+'<span class="tool-label">Mover</span></button><button type="button" data-add="text" title="Añadir texto" aria-label="Añadir texto">'+uiIcon('text')+'<span class="tool-label">Texto</span></button><button type="button" data-add="image" title="Añadir imagen" aria-label="Añadir imagen">'+uiIcon('image')+'<span class="tool-label">Imagen</span></button><button type="button" data-add="background" title="Editar fondo" aria-label="Editar fondo">'+uiIcon('background')+'<span class="tool-label">Fondo</span></button><button type="button" data-add="video" title="Añadir vídeo" aria-label="Añadir vídeo">'+uiIcon('video')+'<span class="tool-label">Vídeo</span></button><button type="button" data-add="pdf" title="Añadir PDF" aria-label="Añadir PDF">'+uiIcon('pdf')+'<span class="tool-label">PDF</span></button><button type="button" data-add="shape" title="Añadir forma" aria-label="Añadir forma">'+uiIcon('shape')+'<span class="tool-label">Forma</span></button><button type="button" data-add="button" title="Añadir botón" aria-label="Añadir botón">'+uiIcon('button')+'<span class="tool-label">Botón</span></button><button type="button" data-add="emoji" title="Añadir emoji" aria-label="Añadir emoji">'+uiIcon('emoji')+'<span class="tool-label">Emoji</span></button><span class="tool-group">Biblioteca</span><div class="rail-media-library">'+mediaLibraryMarkup()+'</div><span class="tool-group">Widgets</span><button type="button" data-widget="card" title="Añadir tarjeta" aria-label="Añadir tarjeta">'+uiIcon('widget')+'<span class="tool-label">Tarjeta</span></button><button type="button" data-widget="quote" title="Añadir cita o testimonio" aria-label="Añadir cita o testimonio">'+uiIcon('text')+'<span class="tool-label">Cita</span></button><button type="button" data-widget="cta" title="Añadir llamada a la acción" aria-label="Añadir llamada a la acción">'+uiIcon('button')+'<span class="tool-label">CTA</span></button><button type="button" data-widget="counter" title="Añadir contador" aria-label="Añadir contador">'+uiIcon('clock')+'<span class="tool-label">Contador</span></button><button type="button" data-add-section title="Añadir una sección" aria-label="Añadir una sección"><span class="add-section-plus" aria-hidden="true">+</span><span class="tool-label">Sección</span></button><input id="canvas-image-upload" type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" hidden></div><div class="rail-panel'+(railTab==='layers'?' is-open':'')+'" data-rail-panel="layers">'+layerListMarkup()+'</div><div class="rail-panel'+(railTab==='sections'?' is-open':'')+'" data-rail-panel="sections"><strong>SECCIONES</strong>'+sectionListMarkup()+'</div><div class="rail-panel'+(railTab==='shapes'?' is-open':'')+'" data-rail-panel="shapes"><strong>FORMAS</strong><p class="rail-note">Formas e iconos en un solo lugar. Toca una figura para añadirla al lienzo.</p><span class="tool-group">Figuras · 36</span><div class="rail-shapes-grid"><span class="rail-shapes-group">Básicas</span><button type="button" data-shape="rect" title="Rectángulo" aria-label="Añadir rectángulo"><span class="tool-glyph">▭</span><span class="tool-label">Rectángulo</span></button><button type="button" data-shape="rect" title="Cuadrado" aria-label="Añadir cuadrado"><span class="tool-glyph">■</span><span class="tool-label">Cuadrado</span></button><button type="button" data-shape="rounded" title="Redondeado" aria-label="Añadir redondeado"><span class="tool-glyph">▬</span><span class="tool-label">Redondeado</span></button><button type="button" data-shape="circle" title="Círculo" aria-label="Añadir círculo"><span class="tool-glyph">●</span><span class="tool-label">Círculo</span></button><button type="button" data-shape="triangle" title="Triángulo" aria-label="Añadir triángulo"><span class="tool-glyph">▲</span><span class="tool-label">Triángulo</span></button><button type="button" data-shape="diamond" title="Rombo" aria-label="Añadir rombo"><span class="tool-glyph">◆</span><span class="tool-label">Rombo</span></button><button type="button" data-shape="star" title="Estrella" aria-label="Añadir estrella"><span class="tool-glyph">★</span><span class="tool-label">Estrella</span></button><button type="button" data-shape="line" title="Línea" aria-label="Añadir línea"><span class="tool-glyph">─</span><span class="tool-label">Línea</span></button><button type="button" data-shape="rounded" data-shape-variant="pentagon" title="Pentágono" aria-label="Añadir pentágono"><span class="tool-glyph">⬠</span><span class="tool-label">Pentágono</span></button><button type="button" data-shape="rounded" data-shape-variant="hexagon" title="Hexágono" aria-label="Añadir hexágono"><span class="tool-glyph">⬡</span><span class="tool-label">Hexágono</span></button><button type="button" data-shape="rounded" data-shape-variant="octagon" title="Octágono" aria-label="Añadir octágono"><span class="tool-glyph">⬢</span><span class="tool-label">Octágono</span></button><button type="button" data-shape="rounded" data-shape-variant="trapezoid" title="Trapecio" aria-label="Añadir trapecio"><span class="tool-glyph">⏢</span><span class="tool-label">Trapecio</span></button><button type="button" data-shape="rounded" data-shape-variant="parallelogram" title="Paralelogramo" aria-label="Añadir paralelogramo"><span class="tool-glyph">▱</span><span class="tool-label">Paralelogramo</span></button><button type="button" data-shape="rounded" data-shape-variant="cross" title="Cruz" aria-label="Añadir cruz"><span class="tool-glyph">✚</span><span class="tool-label">Cruz</span></button><span class="rail-shapes-group">Flechas</span><button type="button" data-shape="arrow" title="Flecha →" aria-label="Añadir flecha →"><span class="tool-glyph">➜</span><span class="tool-label">Flecha →</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowLeft" title="Flecha ←" aria-label="Añadir flecha ←"><span class="tool-glyph">⬅</span><span class="tool-label">Flecha ←</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowUp" title="Flecha ↑" aria-label="Añadir flecha ↑"><span class="tool-glyph">⬆</span><span class="tool-label">Flecha ↑</span></button><button type="button" data-shape="rounded" data-shape-variant="arrowDown" title="Flecha ↓" aria-label="Añadir flecha ↓"><span class="tool-glyph">⬇</span><span class="tool-label">Flecha ↓</span></button><button type="button" data-shape="rounded" data-shape-variant="doubleArrow" title="Flecha doble ↔" aria-label="Añadir flecha doble ↔"><span class="tool-glyph">↔</span><span class="tool-label">Flecha doble ↔</span></button><button type="button" data-shape="rounded" data-shape-variant="chevron" title="Chevrón →" aria-label="Añadir chevrón →"><span class="tool-glyph">❯</span><span class="tool-label">Chevrón →</span></button><button type="button" data-shape="rounded" data-shape-variant="chevronLeft" title="Chevrón ←" aria-label="Añadir chevrón ←"><span class="tool-glyph">❮</span><span class="tool-label">Chevrón ←</span></button><span class="rail-shapes-group">Cintas y etiquetas</span><button type="button" data-shape="rounded" data-shape-variant="ribbon" title="Cinta →" aria-label="Añadir cinta →"><span class="tool-glyph">▸</span><span class="tool-label">Cinta →</span></button><button type="button" data-shape="rounded" data-shape-variant="ribbonLeft" title="Cinta ←" aria-label="Añadir cinta ←"><span class="tool-glyph">◂</span><span class="tool-label">Cinta ←</span></button><button type="button" data-shape="rounded" data-shape-variant="tag" title="Etiqueta" aria-label="Añadir etiqueta"><span class="tool-glyph">✦</span><span class="tool-label">Etiqueta</span></button><button type="button" data-shape="rounded" data-shape-variant="pennant" title="Banderín" aria-label="Añadir banderín"><span class="tool-glyph">⚑</span><span class="tool-label">Banderín</span></button><button type="button" data-shape="rounded" data-shape-variant="banner" title="Pancarta" aria-label="Añadir pancarta"><span class="tool-glyph">▤</span><span class="tool-label">Pancarta</span></button><span class="rail-shapes-group">Símbolos</span><button type="button" data-shape="rounded" data-shape-variant="heart" title="Corazón" aria-label="Añadir corazón"><span class="tool-glyph">♥</span><span class="tool-label">Corazón</span></button><button type="button" data-shape="rounded" data-shape-variant="bolt" title="Rayo" aria-label="Añadir rayo"><span class="tool-glyph">⚡</span><span class="tool-label">Rayo</span></button><button type="button" data-shape="rounded" data-shape-variant="shield" title="Escudo" aria-label="Añadir escudo"><span class="tool-glyph">▣</span><span class="tool-label">Escudo</span></button><button type="button" data-shape="rounded" data-shape-variant="badge" title="Sello" aria-label="Añadir sello"><span class="tool-glyph">✿</span><span class="tool-label">Sello</span></button><button type="button" data-shape="rounded" data-shape-variant="droplet" title="Gota" aria-label="Añadir gota"><span class="tool-glyph">◉</span><span class="tool-label">Gota</span></button><button type="button" data-shape="rounded" data-shape-variant="cloud" title="Nube" aria-label="Añadir nube"><span class="tool-glyph">☁</span><span class="tool-label">Nube</span></button><button type="button" data-shape="rounded" data-shape-variant="sun" title="Sol" aria-label="Añadir sol"><span class="tool-glyph">☀</span><span class="tool-label">Sol</span></button><button type="button" data-shape="rounded" data-shape-variant="flower" title="Flor" aria-label="Añadir flor"><span class="tool-glyph">❀</span><span class="tool-label">Flor</span></button><span class="rail-shapes-group">Diálogo</span><button type="button" data-shape="rounded" data-shape-variant="speech" title="Bocadillo" aria-label="Añadir bocadillo"><span class="tool-glyph">❝</span><span class="tool-label">Bocadillo</span></button><button type="button" data-shape="rounded" data-shape-variant="speechRound" title="Bocadillo redondo" aria-label="Añadir bocadillo redondo"><span class="tool-glyph">❞</span><span class="tool-label">Bocadillo redondo</span></button><button type="button" data-shape="rounded" data-shape-variant="semicircle" title="Semicírculo" aria-label="Añadir semicírculo"><span class="tool-glyph">◗</span><span class="tool-label">Semicírculo</span></button></div><span class="tool-group">Iconos · 100</span><div class="rail-icon-browser">'+iconBrowserMarkup()+'</div></div></aside><section class="canvas-main"><div class="canvas-toolbar" role="toolbar" aria-label="Zoom del lienzo"><button type="button" data-zoom="out" aria-label="Alejar">−</button><span id="zoomLabel">100%</span><label class="canvas-template-control">Plantilla nueva<select data-section-template aria-label="Plantilla para nueva sección"><option value="hero">Hero · UNMASK THE GAME.</option><option value="gallery">Galería · colección real</option><option value="testimonial">Testimonio · Identity Pursuit</option><option value="contact">Contacto · correo y teléfono reales</option><option value="split">Texto + imagen (50/50)</option><option value="fullBleed">Fondo visual completo</option><option value="editorial">Editorial de texto</option><option value="closing">Cierre / suscripción</option></select></label><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="reset" aria-label="Restablecer zoom" title="Restablecer zoom">Ajustar</button><button type="button" data-guides-toggle aria-pressed="'+(showGuides?'true':'false')+'" title="Mostrar u ocultar reglas y rejilla">Reglas</button><button type=\"button\" data-snap-toggle aria-pressed=\"\'+(showSnap?\'true\':\'false\')+\'\" title=\"Imán: que los elementos se peguen a las guías al moverlos (Alt lo apaga un momento)\">Imán</button><button type="button" data-export="png" title="Exportar la sección actual como imagen PNG: se descarga el archivo">PNG</button><button type="button" data-export="pdf" title="Exportar la sección actual como archivo PDF real: se descarga el archivo">PDF</button><button type="button" data-export="page-pdf" title="Exportar toda la página como archivo PDF real: se descarga el archivo">PDF página</button><button type="button" class="thumbs-toggle-bottom toolbar-thumbs-toggle" data-thumbs-toggle aria-expanded="true" aria-controls="canvas-thumbnails" aria-label="Ocultar miniaturas" title="Ocultar miniaturas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span data-thumbs-label>Miniaturas</span></button></div><div class="canvas-stage-scroll"><div id="canvasInner" class="canvas-zoom-inner" style="width:960px;height:'+section.height+'px"><div id="canvas-stage" class="canvas-stage" data-logical-height="'+section.height+'" style="position:absolute;left:0;top:0;width:960px;height:'+section.height+'px;transform-origin:top left">'+(state.canvasMode==='public'?'<div class="canvas-public-mount" data-public-canvas></div>':section.elements.slice().sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).map(elementMarkup).join(''))+'</div></div></div><div class="canvas-status" data-section-label="'+esc(sectionLabel)+'">Lienzo lógico 960 px · '+viewModeLabel+' · '+esc(sectionLabel)+'</div></section><aside class="canvas-inspector" id="canvas-inspector" aria-label="Panel de Propiedades"'+(inspectorOpen?'':' hidden')+'><div class="inspector-tabs"><strong>Propiedades</strong><button type="button" class="inspector-close" data-inspector-toggle aria-label="Cerrar Propiedades" title="Cerrar Propiedades">'+uiIcon('close')+'</button><span>Capas · Alineación · Propiedades</span></div><div id="inspector-content"></div>'+layerListMarkup()+'<div class="align-tools"><strong>Alineación</strong><span class="align-note">Con varios elementos seleccionados, alinear usa el grupo seleccionado, no el lienzo.</span><button type="button" data-align="left">'+uiIcon('left')+'Izquierda</button><button type="button" data-align="center">'+uiIcon('center')+'Centrar</button><button type="button" data-align="right">'+uiIcon('right')+'Derecha</button><button type="button" data-align="top">'+uiIcon('top')+'Arriba</button><button type="button" data-align="middle">'+uiIcon('middle')+'Centro vertical</button><button type="button" data-align="bottom">'+uiIcon('bottom')+'Abajo</button><button type="button" data-align="distribute-h" title="Distribuir horizontalmente">Distribuir H</button><button type="button" data-align="distribute-v" title="Distribuir verticalmente">Distribuir V</button></div></aside><nav class="canvas-thumbnails" id="canvas-thumbnails" aria-label="Secciones del sitio"'+(state.thumbsCollapsed?' hidden':'')+'></nav></div><nav class="mobile-panel-tabs" aria-label="Paneles del editor"><button type="button" data-mobile-tab="tools" aria-pressed="'+(railTab==='tools')+'">Herramientas</button><button type="button" data-mobile-tab="shapes" aria-pressed="'+(railTab==='shapes')+'">Formas</button><button type="button" data-mobile-tab="layers" aria-pressed="'+(railTab==='layers')+'">Capas</button><button type="button" data-mobile-tab="properties" aria-pressed="'+(railTab==='properties')+'">Propiedades</button><button type="button" data-mobile-tab="sections" aria-pressed="'+(railTab==='sections')+'">Secciones</button></nav>';
  const panelRoot=$('panel');
  const currentGrid=panelRoot.querySelector('.canvas-editor-grid');
  let renderFocusState=null;
