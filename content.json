@@ -965,8 +965,8 @@
         {
           "role": "background",
           "type": "widget",
-          "x": 264,
-          "y": 394,
+          "x": 240,
+          "y": 400,
           "width": 420,
           "height": 220,
           "zIndex": 18,
@@ -1000,8 +1000,8 @@
           "borderWidth": 0,
           "borderColor": "#ffffff",
           "layoutDesktop": {
-            "x": 264,
-            "y": 394,
+            "x": 240,
+            "y": 400,
             "width": 420,
             "height": 220
           },
