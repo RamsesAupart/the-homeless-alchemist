@@ -475,8 +475,8 @@
         {
           "role": "background",
           "type": "button",
-          "x": 353,
-          "y": 422,
+          "x": 304,
+          "y": 556,
           "width": 280,
           "height": 64,
           "zIndex": 6,
@@ -510,8 +510,8 @@
             "height": 64
           },
           "layoutDesktop": {
-            "x": 353,
-            "y": 422,
+            "x": 304,
+            "y": 556,
             "width": 280,
             "height": 64
           }
