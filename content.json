@@ -1056,6 +1056,50 @@
             "height": 620
           },
           "locked": false
+        },
+        {
+          "id": "el-1798355253741-xrw80",
+          "type": "shape",
+          "name": "Fondo",
+          "isBackground": true,
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "backgroundSize": "contain",
+          "backgroundMode": "color",
+          "x": 0,
+          "y": 0,
+          "width": 960,
+          "height": 620,
+          "rotation": 0,
+          "zIndex": 0,
+          "opacity": 1,
+          "filterBrightness": 1,
+          "filterContrast": 1,
+          "filterSaturation": 1,
+          "visible": true,
+          "backgroundColor": "#071329",
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontSize": 28,
+          "fontWeight": "400",
+          "link": "",
+          "borderRadius": 18,
+          "borderWidth": 0,
+          "borderColor": "#ffffff",
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "locked": false
         }
       ]
     },
