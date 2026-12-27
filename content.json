@@ -727,7 +727,7 @@
         {
           "role": "image",
           "type": "image",
-          "x": 0,
+          "x": 165,
           "y": 0,
           "width": 520,
           "height": 284,
@@ -756,7 +756,7 @@
           "borderColor": "#ffffff",
           "locked": false,
           "layoutMobile": {
-            "x": 0,
+            "x": 165,
             "y": 0,
             "width": 520,
             "height": 284
@@ -869,8 +869,8 @@
         {
           "role": "background",
           "type": "button",
-          "x": 40,
-          "y": 40,
+          "x": 160,
+          "y": 21,
           "width": 280,
           "height": 64,
           "zIndex": 16,
@@ -903,8 +903,8 @@
           "borderColor": "#ffffff",
           "locked": false,
           "layoutMobile": {
-            "x": 40,
-            "y": 40,
+            "x": 160,
+            "y": 21,
             "width": 280,
             "height": 64
           },
@@ -2264,8 +2264,8 @@
           "type": "text",
           "name": "Menú Cómo jugar",
           "content": "How to play",
-          "x": 685,
-          "y": 5,
+          "x": 600,
+          "y": 24,
           "width": 180,
           "height": 70,
           "rotation": 0,
@@ -2281,8 +2281,8 @@
           "src": "",
           "locked": false,
           "layoutMobile": {
-            "x": 685,
-            "y": 5,
+            "x": 600,
+            "y": 24,
             "width": 180,
             "height": 70
           },
