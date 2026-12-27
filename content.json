@@ -683,48 +683,6 @@
           }
         },
         {
-          "role": "background",
-          "type": "shape",
-          "x": 40,
-          "y": 40,
-          "width": 280,
-          "height": 180,
-          "zIndex": 13,
-          "backgroundColor": "#18345b",
-          "backgroundImage": "",
-          "id": "el-1798065865353-dyqv9",
-          "name": "Forma nueva",
-          "isBackground": true,
-          "content": "",
-          "src": "",
-          "backgroundSize": "cover",
-          "rotation": 0,
-          "opacity": 1,
-          "visible": true,
-          "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontSize": 28,
-          "fontWeight": "400",
-          "shapeKind": "circle",
-          "link": "",
-          "borderRadius": 18,
-          "borderWidth": 0,
-          "borderColor": "#ffffff",
-          "locked": false,
-          "layoutMobile": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          },
-          "layoutDesktop": {
-            "x": 40,
-            "y": 40,
-            "width": 280,
-            "height": 180
-          }
-        },
-        {
           "role": "image",
           "type": "image",
           "x": 0,
