@@ -305,9 +305,22 @@ function defaultElements(id){
   return item;
  });
 }
+// Las tarjetas de eventos e Identity (y de la galería) guardadas antes no
+// traían bindingField: sin él, el guardado escribía el título (content) en
+// el campo de la foto y la foto se perdía. Se restaura aquí, al cargar cada
+// vista, y el guardado lo conserva en sectionEditors.
+function repairImageBindings(elements){
+ (Array.isArray(elements)?elements:[]).forEach(item=>{
+  if(!item||(item.type!=='image'&&item.type!=='video'))return;
+  if(typeof item.binding!=='string')return;
+  if(!(/\.(img|image)$/.test(item.binding)||/^gallery\.\d+$/.test(item.binding)))return;
+  if(!item.bindingField)item.bindingField='src';
+ });
+ return elements;
+}
 function canvasViewFromCanonical(sectionId,canonical,presetOverride){
  const legacy=canonical?.legacy&&typeof canonical.legacy==='object'?canonical.legacy:{};
- const view={...legacy,id:sectionId,height:Number(canonical?.height||legacy.height||540),elements:(canonical?.elements||[]).map(item=>AlchemistSectionModel.toCanvasElement(item))};
+ const view={...legacy,id:sectionId,height:Number(canonical?.height||legacy.height||540),elements:repairImageBindings((canonical?.elements||[]).map(item=>AlchemistSectionModel.toCanvasElement(item)))};
  return normalizeSectionToCanvas(sectionId,view,presetOverride);
 }
 function storeCanonicalSection(sectionId,view,presetOverride){
@@ -423,7 +436,7 @@ function syncSectionsToContent(){
    // claves planas de nivel superior, y el modelo las conserva al guardar
    // (los campos desconocidos viajan en props y toLegacyElement los vuelca).
    deviceGeometry(item,state.device==='mobile'?'desktop':'mobile');
-   if(item.binding){var _bv=item.bindingField==='src'?item.src:item.content;var _isImg=typeof _bv==='string'&&_bv.trim()&&(/\.(jpe?g|png|webp|avif|gif|svg)(\?.*)?$/i.test(_bv.trim())||/^data:image\//i.test(_bv.trim()));if(!(item.bindingField==='src'&&/\.img$/.test(item.binding)&&!_isImg))set(item.binding,_bv);}
+   if(item.binding){var _isImgEl=item.type==='image'||item.type==='video';var _bv=(item.bindingField==='src'||_isImgEl)?item.src:item.content;var _isImg=typeof _bv==='string'&&_bv.trim()&&(/\.(jpe?g|png|webp|avif|gif|svg)(\?.*)?$/i.test(_bv.trim())||/^data:image\//i.test(_bv.trim()));var _imgTarget=/\.(img|image)$/.test(item.binding)||/^gallery\.\d+$/.test(item.binding);if(!(_imgTarget&&!_isImg))set(item.binding,_bv);}
    if(item.contentBinding)set(item.contentBinding,item.content);
    if(item.linkBinding)set(item.linkBinding,item.link||'');
    const _heroBtn=typeof item.id==='string'?item.id.match(/^home-hero-btn-(\d+)$/):null;
