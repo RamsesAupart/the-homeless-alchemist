@@ -110,6 +110,18 @@
       "background": "#071329",
       "preset": "split",
       "template": "split"
+    },
+    {
+      "id": "section-1798538832685",
+      "title": "Choose your ritual",
+      "text": "Two ways to begin. Choose the one that fits you — details via WhatsApp.",
+      "image": "",
+      "videoUrl": "",
+      "font": "sans",
+      "color": "#f2f2f2",
+      "background": "#161616",
+      "preset": "pricing",
+      "template": "pricing"
     }
   ],
   "sectionEditors": {
@@ -4272,6 +4284,246 @@
           "locked": false
         }
       ]
+    },
+    "custom-section-1798538832685": {
+      "id": "custom-section-1798538832685",
+      "height": 620,
+      "elements": [
+        {
+          "role": "background",
+          "type": "shape",
+          "x": 0,
+          "y": 0,
+          "width": 960,
+          "height": 620,
+          "zIndex": 0,
+          "backgroundColor": "#161616",
+          "backgroundImage": "",
+          "id": "custom-section-1798538832685-tpl-background-1",
+          "name": "Fondo de sección",
+          "content": "",
+          "src": "",
+          "isBackground": true,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "locked": false,
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          },
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 620
+          }
+        },
+        {
+          "role": "title",
+          "type": "text",
+          "x": 180,
+          "y": 44,
+          "width": 600,
+          "height": 50,
+          "zIndex": 3,
+          "fontSize": 38,
+          "fontWeight": "700",
+          "textAlign": "center",
+          "id": "custom-section-1798538832685-tpl-title-1",
+          "name": "Título",
+          "content": "Choose your ritual",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "binding": "customSections.2.title",
+          "locked": false,
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 180,
+            "y": 44,
+            "width": 600,
+            "height": 50
+          },
+          "layoutMobile": {
+            "x": 180,
+            "y": 44,
+            "width": 600,
+            "height": 50
+          }
+        },
+        {
+          "role": "body",
+          "type": "text",
+          "x": 200,
+          "y": 104,
+          "width": 560,
+          "height": 56,
+          "zIndex": 3,
+          "fontSize": 18,
+          "textAlign": "center",
+          "id": "custom-section-1798538832685-tpl-body-1",
+          "name": "Texto",
+          "content": "Two ways to begin. Choose the one that fits you — details via WhatsApp.",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "binding": "customSections.2.text",
+          "locked": false,
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 200,
+            "y": 104,
+            "width": 560,
+            "height": 56
+          },
+          "layoutMobile": {
+            "x": 200,
+            "y": 104,
+            "width": 560,
+            "height": 56
+          }
+        },
+        {
+          "role": "tag",
+          "type": "text",
+          "x": 540,
+          "y": 168,
+          "width": 280,
+          "height": 20,
+          "zIndex": 4,
+          "fontSize": 11,
+          "fontWeight": "700",
+          "textAlign": "center",
+          "color": "#c5a345",
+          "id": "custom-section-1798538832685-tpl-tag-1",
+          "name": "Etiqueta",
+          "content": "MOST CHOSEN",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "fontFamily": "inherit",
+          "locked": false,
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 540,
+            "y": 168,
+            "width": 280,
+            "height": 20
+          },
+          "layoutMobile": {
+            "x": 540,
+            "y": 168,
+            "width": 280,
+            "height": 20
+          }
+        },
+        {
+          "role": "card-a",
+          "type": "widget",
+          "x": 110,
+          "y": 196,
+          "width": 340,
+          "height": 374,
+          "zIndex": 2,
+          "widgetKind": "card",
+          "widgetText": "3 pieces a month · Template library · Export without watermark",
+          "buttonLabel": "Start",
+          "buttonStyle": "ghost",
+          "link": "#contact",
+          "borderWidth": 1,
+          "borderColor": "#344a70",
+          "backgroundColor": "#0d1d3a",
+          "fontSize": 18,
+          "id": "custom-section-1798538832685-tpl-card-a-1",
+          "name": "Tarjeta A",
+          "content": "Apprentice",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "locked": false,
+          "layoutDesktop": {
+            "x": 110,
+            "y": 196,
+            "width": 340,
+            "height": 374
+          },
+          "layoutMobile": {
+            "x": 110,
+            "y": 196,
+            "width": 340,
+            "height": 374
+          }
+        },
+        {
+          "role": "card-b",
+          "type": "widget",
+          "x": 510,
+          "y": 196,
+          "width": 340,
+          "height": 374,
+          "zIndex": 2,
+          "widgetKind": "card",
+          "widgetText": "Everything in Apprentice · One-to-one sessions · Early access",
+          "buttonLabel": "I want this",
+          "buttonStyle": "gold",
+          "link": "#contact",
+          "borderWidth": 1,
+          "borderColor": "#c5a345",
+          "backgroundColor": "#0d1d3a",
+          "fontSize": 18,
+          "id": "custom-section-1798538832685-tpl-card-b-1",
+          "name": "Tarjeta B",
+          "content": "Alchemist",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "locked": false,
+          "layoutDesktop": {
+            "x": 510,
+            "y": 196,
+            "width": 340,
+            "height": 374
+          },
+          "layoutMobile": {
+            "x": 510,
+            "y": 196,
+            "width": 340,
+            "height": 374
+          }
+        }
+      ]
     }
   },
   "heroButtons": [
@@ -4412,6 +4664,14 @@
       "fontStyle": "normal",
       "letterSpacing": 0,
       "textAlign": "left"
+    },
+    "customSections.2.title": {
+      "fontFamily": "inherit",
+      "fontSize": 38,
+      "fontWeight": "700",
+      "fontStyle": "normal",
+      "letterSpacing": 0,
+      "textAlign": "center"
     }
   }
 }
