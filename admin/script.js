@@ -1664,6 +1664,26 @@ function boundPublicNode(clone,item){
  if(key.indexOf('menu.')===0)return clone.querySelector('a');
  return null;
 }
+/* Lienzo = sitio: en el flujo de elementos sin enlace solo va lo que la
+ * página pública muestra (renderEditorElements en index.html). Los fondos,
+ * las formas "Fondo" y las formas de ancho completo las salta la página
+ * pública; en el lienzo solo ocupaban hueco oscuro. Y un medio vacío
+ * (imagen/vídeo/PDF sin dirección) o un texto vacío no ocupan su alto
+ * completo: se ven como una tira pequeña con su nombre, para poder tocarlo
+ * y rellenarlo, sin ese hueco enorme. */
+function flowVisibleItem(item){
+ if(!item||item.visible===false||item.isBackground===true)return 'skip';
+ if(item.role==='background')return 'skip';
+ if(item.type==='shape'){
+  if(typeof item.name==='string'&&/^fondo\b/i.test(item.name.trim()))return 'skip';
+  if(Number(item.x)<=0&&Number(item.y)<=0&&Number(item.width)>=960&&Number(item.height)>=440)return 'skip';
+  if(Number(item.width)>=960)return 'skip';
+ }
+ if(item.type==='text'&&!String(item.content??'').trim()&&!String(item.text??'').trim())return 'empty';
+ if(item.type==='image'&&!viewImageSrc(item))return 'empty';
+ if((item.type==='video'||item.type==='pdf')&&!resolveAssetUrl(item.src))return 'empty';
+ return 'show';
+}
 function placeEditMarkers(stage,section){
  if(!stage||!section)return;
  stage.querySelectorAll('.canvas-edit-overlay,.canvas-unbound-flow').forEach(el=>el.remove());
@@ -1704,6 +1724,8 @@ function placeEditMarkers(stage,section){
    marker.title=(item.name||item.type)+' · ligado a la página pública';
    overlay.append(marker);
   }else{
+   const flowKind=flowVisibleItem(item);
+   if(flowKind==='skip')return;
    const temp=document.createElement('div');
    temp.innerHTML=elementMarkup(item);
    const node=temp.firstElementChild;
@@ -1714,7 +1736,16 @@ function placeEditMarkers(stage,section){
     * pantalla. */
    node.style.position='relative';node.style.left='auto';node.style.top='auto';node.style.transform='none';
    node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.maxWidth='100%';
-   node.style.height='auto';node.style.minHeight=Math.max(1,Number(item.height||1))+'px';
+   if(flowKind==='empty'){
+    /* Tira pequeña con su nombre: se puede tocar para rellenarlo, pero no
+     * ocupa el alto completo del hueco vacío. */
+    node.classList.add('is-flow-empty');
+    node.style.height='auto';node.style.minHeight='56px';
+    const mediaBox=node.querySelector('.canvas-media-content');
+    if(mediaBox){const chip=document.createElement('span');chip.className='canvas-flow-empty-label';chip.textContent=(item.name||'Elemento')+' · sin contenido — toca para rellenarlo';mediaBox.replaceChildren(chip);}
+   }else{
+    node.style.height='auto';node.style.minHeight=Math.max(1,Number(item.height||1))+'px';
+   }
    flow.append(node);flowCount++;
   }
  });
