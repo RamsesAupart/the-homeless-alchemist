@@ -1054,6 +1054,20 @@ body{height:100dvh;overflow:hidden}
 .rail-note{margin:0;font-size:.72rem;line-height:1.4;color:#c6d5ec}
 .rail-section-btn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-height:40px!important;padding:.45rem .6rem!important;text-align:left!important}
 .rail-section-btn.is-active{border-color:var(--gold)!important;color:#ffda80!important;background:rgba(237,189,76,.14)!important}
+.rail-section-row{display:flex;gap:4px;align-items:stretch}
+.rail-section-row .rail-section-btn{flex:1}
+.rail-section-actions{display:flex;gap:2px;align-items:center}
+.rail-section-actions .small{padding:.3rem .4rem;font-size:.8rem}
+.section-editor{margin:.6rem 0;padding:.6rem;border:1px solid rgba(137,157,245,.35);border-radius:12px;background:rgba(13,20,59,.32);display:flex;flex-direction:column;gap:.5rem}
+.section-editor label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem}
+.section-editor input,.section-editor textarea{width:100%;box-sizing:border-box}
+.group-editor{display:flex;flex-direction:column;gap:.5rem}
+.group-card{border:1px solid rgba(237,189,76,.35);border-radius:10px;padding:.5rem;display:flex;flex-direction:column;gap:.4rem;background:rgba(0,0,0,.18)}
+.group-card-head{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.group-card-head span{display:flex;gap:.3rem}
+.group-card label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem}
+.group-card input,.group-card textarea{width:100%;box-sizing:border-box}
+.group-style-row{display:flex;gap:.4rem;align-items:center}
 .rail-section-num{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(237,189,76,.18);color:#ffda80;font-size:.7rem;font-weight:800}
 .canvas-element.is-multi-selected{border:1px dashed #edbd4c;outline:1px dashed rgba(237,189,76,.4)}
 .canvas-element-content[contenteditable="true"]{outline:2px solid #edbd4c;outline-offset:2px;cursor:text}

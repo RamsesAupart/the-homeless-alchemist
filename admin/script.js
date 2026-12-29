@@ -387,6 +387,169 @@ function ensureReservations(){
  if(!C.reservations||typeof C.reservations!=='object'||Array.isArray(C.reservations))C.reservations={title:'Online dating',text:'',service:'Project demonstration',duration:'1 h | Only if get product',details:'Details via WhatsApp',buttonLabel:'GET A RESERVATION'};
  for(const key of ['title','text','service','duration','details','buttonLabel'])if(typeof C.reservations[key]!=='string')C.reservations[key]='';
 }
+/* Paso 8 — fragmentos nuevos para admin/script.js (comprobación de sintaxis).
+   Los nombres que aquí faltan (state, C, esc, render, toast...) ya existen
+   en admin/script.js; este archivo solo sirve para que Node compruebe que
+   el código nuevo no tiene errores de escritura. */
+function sectionMainParts(section){
+ const els=(section?.elements||[]).filter(e=>e.visible!==false);
+ const texts=els.filter(e=>e.type==='text');
+ const images=els.filter(e=>e.type==='image'&&!e.isBackground);
+ const buttons=els.filter(e=>e.type==='button'||e.type==='widget');
+ const bg=els.find(e=>e.isBackground)||els.find(e=>e.type==='shape'&&/fondo/i.test(e.name||''));
+ return {title:texts.find(e=>e.role==='title')||texts[0]||null,body:texts.find(e=>e.role==='subtitle')||texts[1]||null,image:images[0]||null,button:buttons[0]||null,background:bg||null};
+}
+function sectionGroups(section){
+ const els=(section?.elements||[]).filter(e=>e.visible!==false&&!e.isBackground);
+ const groups=[];
+ els.forEach(e=>{if(!e.groupId)return;let g=groups.find(x=>x.id===e.groupId);if(!g){g={id:e.groupId,elements:[]};groups.push(g);}g.elements.push(e);});
+ els.filter(e=>e.type==='widget'&&!e.groupId).forEach(e=>groups.push({id:'widget-'+e.id,elements:[e],widget:true}));
+ return groups;
+}
+function groupParts(group){
+ const els=group.elements||[];
+ const texts=els.filter(e=>e.type==='text');
+ const widget=els.find(e=>e.type==='widget');
+ const button=els.find(e=>e.type==='button');
+ return {title:widget||texts[0]||null,body:widget?null:(texts[1]||null),button:button||null,widget:widget||null};
+}
+function findPartElement(elId){
+ const section=activeSection();
+ return (section?.elements||[]).find(e=>e.id===elId)||null;
+}
+function reindexCustomSectionBindings(){
+ (C.customSections||[]).forEach((entry,index)=>{
+  const id='custom-'+String(entry.id||index);
+  const view=state.sectionModel.views[id];
+  (view?.elements||[]).forEach(item=>{
+   if(typeof item.binding==='string')item.binding=item.binding.replace(/^customSections\.\d+\./,'customSections.'+index+'.');
+   if(typeof item.contentBinding==='string')item.contentBinding=item.contentBinding.replace(/^customSections\.\d+\./,'customSections.'+index+'.');
+  });
+ });
+}
+function deleteCustomSection(sectionId){
+ const index=(C.customSections||[]).findIndex((entry,i)=>'custom-'+String(entry.id||i)===sectionId);
+ if(index<0)return;
+ const entry=C.customSections[index];
+ if(!confirm('¿Borrar la sección «'+(entry.title||'Nueva sección')+'»? No aparece en el sitio público hasta que decidas su contenido, y se borra también del panel.'))return;
+ C.customSections.splice(index,1);
+ if(C.sectionEditors)delete C.sectionEditors[sectionId];
+ if(state.activeSectionId===sectionId)state.activeSectionId='home';
+ state.selectedElementId=null;selectedIds=[];
+ buildSiteSections();reindexCustomSectionBindings();commitSnapshot();render();
+ toast('Sección borrada. Ctrl+Z para recuperarla.');
+}
+function duplicateCustomSection(sectionId){
+ const index=(C.customSections||[]).findIndex((entry,i)=>'custom-'+String(entry.id||i)===sectionId);
+ if(index<0)return;
+ const entry=C.customSections[index];
+ const stamp=Date.now();
+ const newEntry=JSON.parse(JSON.stringify(entry));
+ newEntry.id=String(stamp);
+ newEntry.title=(entry.title||'Nueva sección')+' (copia)';
+ C.customSections.splice(index+1,0,newEntry);
+ const newId='custom-'+newEntry.id;
+ if(C.sectionEditors&&C.sectionEditors[sectionId]){
+  const clone=JSON.parse(JSON.stringify(C.sectionEditors[sectionId]));
+  const groupMap={};
+  (clone.elements||[]).forEach((item,n)=>{
+   item.id=newId+'-copia-'+n;
+   if(item.groupId){if(!groupMap[item.groupId])groupMap[item.groupId]='grupo-'+stamp+'-'+Object.keys(groupMap).length;item.groupId=groupMap[item.groupId];}
+   if(typeof item.binding==='string')item.binding=item.binding.replace(/^customSections\.\d+\./,'customSections.'+(index+1)+'.');
+   if(typeof item.contentBinding==='string')item.contentBinding=item.contentBinding.replace(/^customSections\.\d+\./,'customSections.'+(index+1)+'.');
+  });
+  C.sectionEditors[newId]=clone;
+ }
+ state.activeSectionId=newId;state.selectedElementId=null;selectedIds=[];
+ buildSiteSections();reindexCustomSectionBindings();commitSnapshot();render();
+ toast('Sección duplicada.');
+}
+function moveCustomSection(sectionId,dir){
+ const list=C.customSections||[];
+ const index=list.findIndex((entry,i)=>'custom-'+String(entry.id||i)===sectionId);
+ const target=index+dir;
+ if(index<0||target<0||target>=list.length)return;
+ const tmp=list[index];list[index]=list[target];list[target]=tmp;
+ buildSiteSections();reindexCustomSectionBindings();commitSnapshot();render();
+}
+function addGroupToSection(){
+ const section=activeSection();if(!section)return;
+ const gid='grupo-'+Date.now();
+ const stamp=Date.now();
+ const baseY=Math.max(40,...(section.elements||[]).map(e=>Number(e.y||0)+Number(e.height||0)));
+ const baseZ=Math.max(0,...(section.elements||[]).map(e=>Number(e.zIndex||0)));
+ const mk=(suffix,type,name,content,y,h,extra)=>Object.assign({id:'el-'+stamp+'-'+suffix,type,name,content:content||'',src:'',backgroundImage:'',backgroundSize:'cover',backgroundMode:undefined,x:80,y,width:800,height:h,rotation:0,zIndex:baseZ+1,opacity:1,filterBrightness:1,filterContrast:1,filterSaturation:1,visible:true,backgroundColor:'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:type==='text'?28:20,fontWeight:'400',groupId:gid,link:'',borderRadius:18,borderWidth:0,borderColor:'#ffffff'},extra||{});
+ const title=mk('titulo','text','Título del grupo','Título del grupo',baseY+20,60,{fontWeight:'700',fontSize:28,zIndex:baseZ+1});
+ const body=mk('texto','text','Descripción del grupo','Escribe aquí la descripción del grupo.',baseY+100,90,{fontSize:18,zIndex:baseZ+2});
+ const btn=mk('boton','button','Botón del grupo','Saber más',baseY+210,64,{width:280,buttonStyle:'gold',buttonSize:'medium',buttonShadow:'soft',buttonShape:'square',linkType:'none',zIndex:baseZ+3});
+ section.elements.push(title,body,btn);
+ selectedIds=[title.id,body.id,btn.id];state.selectedElementId=title.id;
+ commitSnapshot();render();
+ toast('Grupo nuevo: edita su título, su texto y su botón abajo.');
+}
+function deleteGroup(groupId){
+ const section=activeSection();if(!section)return;
+ const group=sectionGroups(section).find(g=>g.id===groupId);if(!group)return;
+ if(!confirm('¿Borrar este grupo entero (título, texto y botón)?'))return;
+ group.elements.forEach(item=>{
+  if(item.binding||item.contentBinding)item.visible=false;
+  else{const i=section.elements.indexOf(item);if(i>=0)section.elements.splice(i,1);}
+ });
+ state.selectedElementId=null;selectedIds=[];
+ commitSnapshot();render();
+ toast('Grupo borrado. Ctrl+Z para recuperarlo.');
+}
+function sectionEditorMarkup(){
+ const section=activeSection();if(!section)return '';
+ const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);
+ const custom=customIndex>=0?C.customSections[customIndex]:null;
+ const parts=sectionMainParts(section);
+ const partInput=(label,el,field,opts)=>{
+  if(!el)return '';
+  const o=opts||{};
+  if(o.type==='textarea')return '<label>'+label+'<textarea data-part-el="'+esc(el.id)+'" data-part-field="'+field+'" rows="3">'+esc(el[field]||'')+'</textarea></label>';
+  if(o.type==='color')return '<label>'+label+'<input type="color" data-part-el="'+esc(el.id)+'" data-part-field="'+field+'" value="'+(/^#[0-9a-f]{6}$/i.test(el[field]||'')?el[field]:'#071329')+'"></label>';
+  return '<label>'+label+'<input data-part-el="'+esc(el.id)+'" data-part-field="'+field+'" value="'+esc(el[field]||'')+'" placeholder="'+esc(o.placeholder||'')+'"></label>';
+ };
+ let html='<section class="section-editor" aria-label="Editar esta sección"><strong>Editar esta sección</strong><p class="rail-note">Lo que cambies aquí se ve en el lienzo y en la página pública al guardar.</p>';
+ if(custom){
+  html+='<label>Título<input data-path="customSections.'+customIndex+'.title" value="'+esc(custom.title||'')+'"></label>';
+  html+='<label>Texto<textarea data-path="customSections.'+customIndex+'.text" rows="3">'+esc(custom.text||'')+'</textarea></label>';
+  html+='<label>Imagen<input data-path="customSections.'+customIndex+'.image" value="'+esc(custom.image||'')+'" placeholder="https://… o /assets/foto.jpg"></label>';
+  html+='<label>Vídeo<input data-path="customSections.'+customIndex+'.videoUrl" value="'+esc(custom.videoUrl||'')+'" placeholder="Enlace de YouTube o Vimeo"></label>';
+  html+='<label>Fuente<input data-path="customSections.'+customIndex+'.font" value="'+esc(custom.font||'')+'" placeholder="Nombre de la fuente"></label>';
+  html+='<label>Color del texto<input type="color" data-path="customSections.'+customIndex+'.color" value="'+(/^#[0-9a-f]{6}$/i.test(custom.color||'')?custom.color:'#ffffff')+'"></label>';
+  html+='<label>Color de fondo<input type="color" data-path="customSections.'+customIndex+'.background" value="'+(/^#[0-9a-f]{6}$/i.test(custom.background||'')?custom.background:'#071329')+'"></label>';
+  html+='<p class="rail-note">La disposición (dónde va cada cosa) se hace moviendo los elementos en el lienzo.</p>';
+ }else{
+  html+=partInput('Título',parts.title,'content');
+  html+=partInput('Texto',parts.body,'content',{type:'textarea'});
+  html+=partInput('Imagen (enlace)',parts.image,'src',{placeholder:'https://… o /assets/foto.jpg'});
+  html+=partInput('Botón (texto)',parts.button,'content');
+  if(parts.button&&parts.button.type==='button')html+=partInput('Botón (enlace)',parts.button,'link',{placeholder:'https://… o #seccion'});
+  html+=partInput('Color de fondo',parts.background,'backgroundColor',{type:'color'});
+ }
+ html+=groupEditorMarkup(section);
+ html+='<button type="button" class="small" data-group-add>Añadir grupo (título + texto + botón)</button>';
+ html+='</section>';
+ return html;
+}
+function groupEditorMarkup(section){
+ const groups=sectionGroups(section);
+ if(!groups.length)return '<p class="rail-note">Esta sección no tiene grupos todavía. Añade uno abajo.</p>';
+ return '<div class="group-editor"><strong>Grupos de esta sección</strong>'+groups.map((group,n)=>{
+  const p=groupParts(group);
+  const descEl=p.body||p.widget;
+  const btnEl=p.button||p.widget;
+  let h='<div class="group-card"><div class="group-card-head"><strong>Grupo '+(n+1)+'</strong><span><button type="button" class="small" data-group-select="'+esc(group.id)+'">Seleccionar</button> <button type="button" class="small danger" data-group-delete="'+esc(group.id)+'">Eliminar grupo</button></span></div>';
+  if(p.title)h+='<label>Titular<input data-part-el="'+esc(p.title.id)+'" data-part-field="content" value="'+esc(p.title.content||'')+'"></label>';
+  if(descEl)h+='<label>Descripción<textarea data-part-el="'+esc(descEl.id)+'" data-part-field="'+(p.widget?'widgetText':'content')+'" rows="2">'+esc(p.widget?descEl.widgetText||'':descEl.content||'')+'</textarea></label>';
+  if(descEl)h+='<div class="group-style-row"><button type="button" class="small" data-group-style="bold" data-group-el="'+esc(descEl.id)+'" aria-pressed="'+(String(descEl.fontWeight||'400')==='700'?'true':'false')+'"><b>N</b></button><button type="button" class="small" data-group-style="italic" data-group-el="'+esc(descEl.id)+'" aria-pressed="'+(descEl.fontStyle==='italic'?'true':'false')+'"><i>K</i></button><span class="rail-note">Negrita y cursiva de la descripción.</span></div>';
+  if(btnEl)h+='<label>Botón<input data-part-el="'+esc(btnEl.id)+'" data-part-field="'+(p.widget?'buttonLabel':'content')+'" value="'+esc(p.widget?btnEl.buttonLabel||'':btnEl.content||'')+'"></label>';
+  if(p.button&&p.button.type==='button')h+='<label>Enlace del botón<input data-part-el="'+esc(p.button.id)+'" data-part-field="link" value="'+esc(p.button.link||'')+'" placeholder="https://… o #seccion"></label>';
+  return h+'</div>';
+ }).join('')+'</div>';
+}
 function buildSiteSections(){
  ensureReservations();
  C.sectionEditors=C.sectionEditors&&typeof C.sectionEditors==='object'?C.sectionEditors:{};
@@ -1452,9 +1615,18 @@ function layerListMarkup(){
  const section=activeSection();if(!section)return '';
  return '<div class="layer-list"><strong>Capas</strong>'+section.elements.slice().sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)).map(item=>'<div class="layer-item '+(selectedIds.includes(item.id)?'is-selected':'')+(item.locked===true?' is-locked':'')+'"><button type="button" class="layer-select" data-layer="'+esc(item.id)+'" title="Seleccionar capa">'+uiIcon(item.visible===false?'hide':'eye')+'<span>'+esc(item.name||item.type)+(item.groupId?' ▣':'')+'</span><span>'+(item.visible===false?'○':'◉')+'</span></button><span class="layer-actions"><button type="button" data-layer-action="up" data-layer-id="'+esc(item.id)+'" title="Subir capa" aria-label="Subir capa">↑</button><button type="button" data-layer-action="down" data-layer-id="'+esc(item.id)+'" title="Bajar capa" aria-label="Bajar capa">↓</button><button type="button" data-layer-action="hide" data-layer-id="'+esc(item.id)+'" title="'+(item.visible===false?'Mostrar capa':'Ocultar capa')+'" aria-label="'+(item.visible===false?'Mostrar capa':'Ocultar capa')+'">'+(item.visible===false?'○':'◉')+'</button><button type="button" data-layer-action="lock" data-layer-id="'+esc(item.id)+'" title="'+(item.locked===true?'Desbloquear capa':'Bloquear capa')+'" aria-label="'+(item.locked===true?'Desbloquear capa':'Bloquear capa')+'">'+(item.locked===true?'🔒':'🔓')+'</button><button type="button" class="danger" data-layer-action="delete" data-layer-id="'+esc(item.id)+'" title="Eliminar capa" aria-label="Eliminar capa">'+uiIcon('delete')+'</button></span></div>').join('')+'</div>';
 }
+/* Paso 8 — nueva sectionListMarkup para admin/script.js (comprobación de sintaxis).
+   Reemplaza la función entera que hoy devuelve solo los botones de sección. */
 function sectionListMarkup(){
  const options=sectionOptions();
- return '<div class="rail-sections">'+options.map((opt,i)=>'<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>').join('')+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
+ const customIds=new Set((C.customSections||[]).map((entry,index)=>'custom-'+String(entry.id||index)));
+ const rows=options.map((opt,i)=>{
+  const isCustom=customIds.has(opt.id);
+  const btn='<button type="button" class="rail-section-btn'+(opt.id===state.activeSectionId?' is-active':'')+'" data-section-id="'+esc(opt.id)+'"><span class="rail-section-num">'+(i+1)+'</span><span>'+esc(opt.label)+'</span></button>';
+  if(!isCustom)return '<div class="rail-section-row">'+btn+'</div>';
+  return '<div class="rail-section-row">'+btn+'<span class="rail-section-actions"><button type="button" class="small" data-section-up="'+esc(opt.id)+'" title="Subir sección" aria-label="Subir sección">↑</button><button type="button" class="small" data-section-down="'+esc(opt.id)+'" title="Bajar sección" aria-label="Bajar sección">↓</button><button type="button" class="small" data-section-duplicate="'+esc(opt.id)+'" title="Duplicar sección" aria-label="Duplicar sección">⧉</button><button type="button" class="small danger" data-section-delete="'+esc(opt.id)+'" title="Borrar sección" aria-label="Borrar sección">🗑</button></span></div>';
+ }).join('');
+ return '<div class="rail-sections">'+rows+sectionEditorMarkup()+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
 }
 function reservationsEditorMarkup(){
  if(state.activeSectionId==='reservations'){
@@ -2719,7 +2891,15 @@ const projectBtn=event.target.closest('[data-project]');if(projectBtn){const kin
 const guidesBtn=event.target.closest('[data-guides-toggle]');if(guidesBtn){showGuides=!showGuides;try{localStorage.setItem('alchemist_guides',showGuides?'1':'0');}catch(_){}render();return;}
 const snapBtn=event.target.closest('[data-snap-toggle]');if(snapBtn){showSnap=!showSnap;try{localStorage.setItem('alchemist_snap',showSnap?'1':'0');}catch(_){}render();return;}
 const imageTool=event.target.closest('[data-image-tool]');if(imageTool){if(imageTool.dataset.imageTool==='crop')openCrop();else if(imageTool.dataset.imageTool==='remove-bg')removeBackgroundSimple();else if(imageTool.dataset.imageTool==='remove-bg-ai')removeBackgroundAI();return;}
-const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
+const canvasMode=event.target.closest('[data-canvas-mode-toggle]');if(canvasMode){state.canvasMode=state.canvasMode==='public'?'edit':'public';render();return;}const tool=event.target.closest('[data-tool]');if(tool){state.activeTool=tool.dataset.tool;$('panel').querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button===tool)));return;}const secDel=event.target.closest('[data-section-delete]');if(secDel){deleteCustomSection(secDel.dataset.sectionDelete);return;}
+const secDup=event.target.closest('[data-section-duplicate]');if(secDup){duplicateCustomSection(secDup.dataset.sectionDuplicate);return;}
+const secUp=event.target.closest('[data-section-up]');if(secUp){moveCustomSection(secUp.dataset.sectionUp,-1);return;}
+const secDown=event.target.closest('[data-section-down]');if(secDown){moveCustomSection(secDown.dataset.sectionDown,1);return;}
+const grpAdd=event.target.closest('[data-group-add]');if(grpAdd){addGroupToSection();return;}
+const grpDel=event.target.closest('[data-group-delete]');if(grpDel){deleteGroup(grpDel.dataset.groupDelete);return;}
+const grpSel=event.target.closest('[data-group-select]');if(grpSel){const section=activeSection();const group=sectionGroups(section).find(g=>g.id===grpSel.dataset.groupSelect);if(group){setSelection(group.elements.map(e=>e.id));}return;}
+const grpStyle=event.target.closest('[data-group-style]');if(grpStyle){const item=findPartElement(grpStyle.dataset.groupEl);if(item){if(grpStyle.dataset.groupStyle==='bold')item.fontWeight=String(item.fontWeight||'400')==='700'?'400':'700';else item.fontStyle=item.fontStyle==='italic'?'normal':'italic';item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
+const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
  const layerAction=event.target.closest('[data-layer-action]');if(layerAction){const section=activeSection(),item=section?.elements.find(x=>x.id===layerAction.dataset.layerId);if(item){const op=layerAction.dataset.layerAction;if(op==='delete'){setSelection([item.id]);deleteSelected();return;}if(op==='hide')item.visible=item.visible===false?true:false;if(op==='lock')item.locked=item.locked!==true;if(op==='up')moveLayer(item.id,1);if(op==='down')moveLayer(item.id,-1);setSelection([item.id]);commitSnapshot();render();}return;}
  const mobileTab=event.target.closest('[data-mobile-tab]');if(mobileTab){const tab=mobileTab.dataset.mobileTab;railTab=tab;inspectorOpen=tab==='properties';state.thumbsCollapsed=true;render();requestAnimationFrame(()=>{if(tab==='sections')fitThumbnailScales($('canvas-thumbnails'));});if(tab==='layers'){const list=$('panel').querySelector('.layer-list');list?.scrollIntoView({block:'nearest'});}return;}
  const layer=event.target.closest('[data-layer]');if(layer){setSelection([layer.dataset.layer]);inspectorOpen=true;if(window.matchMedia?.('(max-width:900px)').matches){railTab='properties';if(!state.thumbsCollapsed){state.thumbsCollapsed=true;thumbsAutoCollapsed=true;}}render();return;}
@@ -2751,7 +2931,22 @@ $('panel').addEventListener('input',event=>{
  dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();
 });
 $('panel').addEventListener('input',event=>{
- if(event.target.matches('[data-background-color-picker]')){const item=selectedElement();if(!item)return;item.backgroundColor=event.target.value;const textInput=$('inspector-content')?.querySelector('[data-prop="backgroundColor"]');if(textInput)textInput.value=event.target.value;syncElementDom($('canvas-stage'),item);syncSectionsToContent();dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();return;}const prop=event.target.dataset.prop;if(!prop)return;
+ if(event.target.matches('[data-background-color-picker]')){const item=selectedElement();if(!item)return;item.backgroundColor=event.target.value;const textInput=$('inspector-content')?.querySelector('[data-prop="backgroundColor"]');if(textInput)textInput.value=event.target.value;syncElementDom($('canvas-stage'),item);syncSectionsToContent();dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();return;}const partEl=event.target.dataset.partEl,partField=event.target.dataset.partField;
+if(partEl&&partField){
+ const item=findPartElement(partEl);if(!item)return;
+ const numeric=['x','y','width','height','rotation','opacity','fontSize','borderRadius','borderWidth','filterBrightness','filterContrast','filterSaturation','filterBlur','letterSpacing'];
+ const next=numeric.includes(partField)?(event.target.value===''?0:Number(event.target.value)):event.target.value;
+ if(numeric.includes(partField)&&!Number.isFinite(next))return;
+ if(['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','color','textAlign'].includes(partField))item._textStyleEdited=true;
+ item[partField]=next;
+ if(item.binding){const mirror=document.querySelector('[data-path="'+CSS.escape(item.binding)+'"]');if(mirror&&mirror!==event.target)mirror.value=event.target.value;}
+ syncElementDom($('canvas-stage'),item);
+ syncSectionsToContent();
+ schedulePublicPreviewRefresh();
+ dirty=true;$('save')?.classList.add('dirty');
+ return;
+}
+const prop=event.target.dataset.prop;if(!prop)return;
  const item=selectedElement();if(!item)return;
  const numeric=['x','y','width','height','rotation','opacity','fontSize','borderRadius','borderWidth','filterBrightness','filterContrast','filterSaturation','filterBlur','letterSpacing'];
  const next=numeric.includes(prop)?(event.target.value===''?0:Number(event.target.value)):event.target.value;
@@ -2780,7 +2975,7 @@ $('panel').addEventListener('change',event=>{
  if(textPreset&&textPreset.value){const item=selectedElement();if(item&&(item.type==='text'||item.type==='shape')){applyTextStylePreset(item,textPreset.value);item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();renderInspector();}return;}
  if(event.target.id==='shape-image-upload'){upload(event.target.files[0],'background');event.target.value='';return;}
  if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');event.target.value='';return;}
-if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path){commitSnapshot();}});
+if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path||event.target.dataset.partEl){commitSnapshot();}});
 function validateSectionResourcesBeforeSave(content){
  const errors=[],sections=content?.sectionEditors;
  if(!sections||typeof sections!=='object'||Array.isArray(sections))return ['La estructura sectionEditors no es válida.'];
