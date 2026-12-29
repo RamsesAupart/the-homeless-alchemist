@@ -877,13 +877,19 @@ body{height:100dvh;overflow:hidden}
 }
 
 /* Marca de acceso: Playfair Display dorada. */
-#app>header .brand-title,.brand-lockup-login .brand-title{display:block;color:#f2c45b;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.04em;line-height:1.05;white-space:nowrap}
+#app>header .brand-title{display:block;color:#f2c45b;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.04em;line-height:1.05;white-space:nowrap}
+/* Título del login: misma letra que el letrero UNMASK del inicio del sitio (Special Elite, máquina de escribir, peso 400). */
+.brand-lockup-login .brand-title{display:block;color:#f2c45b;font-family:"Special Elite","Courier New",Courier,monospace;font-weight:400;letter-spacing:.02em;line-height:1.15;white-space:nowrap}
 @supports (-webkit-background-clip:text){
  #app>header .brand-title,.brand-lockup-login .brand-title{background:linear-gradient(180deg,#fff0be 0%,#f2c45b 48%,#c48d28 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.65)) drop-shadow(0 0 10px rgba(242,196,91,.22))}
 }
 .brand-lockup-login{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;margin-bottom:1rem;text-align:center}
 .brand-lockup-login .hearts-emblem{width:54px;height:54px}
-.brand-lockup-login .brand-title{font-size:clamp(1.35rem,4vw,1.75rem)}
+.brand-lockup-login .brand-title{font-size:clamp(1.5rem,4.5vw,2rem)}
+/* Texto de la pantalla de acceso, misma letra que el letrero UNMASK. */
+#login>p{font-family:"Special Elite","Courier New",Courier,monospace;font-weight:400;letter-spacing:.02em}
+/* Botón Entrar, misma letra, en mayúsculas como los botones del héroe. */
+#login #go{font-family:"Special Elite","Courier New",Courier,monospace;font-weight:400;letter-spacing:.14em;text-transform:uppercase}
 #canvas-thumbnails{isolation:isolate;contain:layout style}
 .canvas-guides-layer{position:absolute;inset:0;pointer-events:none;z-index:999;overflow:hidden}
 .canvas-guide-line{position:absolute;pointer-events:none;background:rgba(242,196,91,.72);box-shadow:0 0 0 1px rgba(10,16,28,.35)}
