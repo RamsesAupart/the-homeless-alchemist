@@ -1,7 +1,7 @@
 {
   "promo": "Get 20% off this month when you try our services!",
   "hero": {
-    "title": "PRUEBA IMPORTACION\n",
+    "title": "UNMASK THE GAME.",
     "l1": "YOU ARE MORE THAN YOU THINK YOU ARE",
     "l2": "THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF."
   },
@@ -214,7 +214,7 @@
           "textAlign": "center",
           "id": "home-preset-title-1",
           "name": "Título",
-          "content": "PRUEBA IMPORTACION\n",
+          "content": "UNMASK THE GAME.",
           "src": "",
           "backgroundImage": "",
           "isBackground": false,
