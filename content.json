@@ -1,7 +1,7 @@
 {
   "promo": "Get 20% off this month when you try our services!",
   "hero": {
-    "title": "UNMASK THE GAME.",
+    "title": "PRUE",
     "l1": "YOU ARE MORE THAN YOU THINK YOU ARE",
     "l2": "THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF."
   },
@@ -76,15 +76,15 @@
     "mosaic": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products."
   },
   "gallery": [
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    ""
+    "gallery-1.jpg",
+    "gallery-2.jpg",
+    "gallery-3.jpg",
+    "gallery-4.jpg",
+    "gallery-5.jpg",
+    "gallery-6.jpg",
+    "gallery-7.jpg",
+    "gallery-9.jpg",
+    "mask-woman.jpg"
   ],
   "customSections": [
     {
@@ -202,7 +202,7 @@
           "textAlign": "center",
           "id": "home-preset-title-1",
           "name": "Título",
-          "content": "UNMASK THE GAME.",
+          "content": "PRUE",
           "src": "",
           "backgroundImage": "",
           "isBackground": false,
@@ -1167,7 +1167,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1206,7 +1207,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1243,7 +1245,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1280,7 +1283,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         }
       ]
     },
@@ -1397,7 +1401,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1434,7 +1439,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1471,7 +1477,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1508,7 +1515,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1545,7 +1553,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1582,7 +1591,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1619,7 +1629,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1656,7 +1667,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -1693,7 +1705,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "gallery-prev",
@@ -2408,7 +2421,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -2447,7 +2461,8 @@
             "y": 150,
             "width": 205,
             "height": 280
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3525,7 +3540,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3562,7 +3578,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3599,7 +3616,8 @@
             "y": 150,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3636,7 +3654,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3673,7 +3692,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3710,7 +3730,8 @@
             "y": 310,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3747,7 +3768,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3784,7 +3806,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "card",
@@ -3821,7 +3844,8 @@
             "y": 470,
             "width": 290,
             "height": 140
-          }
+          },
+          "bindingField": "src"
         },
         {
           "role": "background",
