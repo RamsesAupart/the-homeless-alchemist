@@ -350,9 +350,17 @@ function validateContent(content) {
       if (!Array.isArray(heroSlides.slides) || heroSlides.slides.length > 6) errors.push('heroSlides.slides: debe ser una lista de hasta 6 diapositivas.');
       else heroSlides.slides.forEach((s, i) => {
         if (!s || typeof s !== 'object' || Array.isArray(s)) { errors.push('heroSlides.slides[' + i + ']: diapositiva inválida.'); return; }
-        for (const k of Object.keys(s)) if (!['src', 'title', 'l1', 'l2'].includes(k)) errors.push('heroSlides.slides[' + i + '].' + k + ': clave desconocida.');
+        for (const k of Object.keys(s)) if (!['src', 'title', 'l1', 'l2', 'style'].includes(k)) errors.push('heroSlides.slides[' + i + '].' + k + ': clave desconocida.');
         if (s.src !== undefined && (typeof s.src !== 'string' || !s.src.trim() || s.src.length > 200 || !isSafeResourceUrl(s.src, { allowDataImage: false }))) errors.push('heroSlides.slides[' + i + '].src: foto no permitida.');
         ['title', 'l1', 'l2'].forEach(f => { if (s[f] !== undefined) str('heroSlides.slides[' + i + '].' + f, s[f], 200); });
+        if (s.style !== undefined) {
+          if (!s.style || typeof s.style !== 'object' || Array.isArray(s.style)) errors.push('heroSlides.slides[' + i + '].style: estilo inválido.');
+          else {
+            for (const k of Object.keys(s.style)) if (!['bold', 'italic', 'underline', 'lineHeight'].includes(k)) errors.push('heroSlides.slides[' + i + '].style.' + k + ': clave desconocida.');
+            ['bold', 'italic', 'underline'].forEach(f => { if (s.style[f] !== undefined && typeof s.style[f] !== 'boolean') errors.push('heroSlides.slides[' + i + '].style.' + f + ': debe ser verdadero o falso.'); });
+            if (s.style.lineHeight !== undefined && (typeof s.style.lineHeight !== 'number' || !Number.isFinite(s.style.lineHeight) || s.style.lineHeight < 1 || s.style.lineHeight > 2)) errors.push('heroSlides.slides[' + i + '].style.lineHeight: interlineado fuera del rango permitido.');
+          }
+        }
       });
     }
   }
@@ -419,11 +427,13 @@ const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg',
         if (!/^[A-Za-z0-9_.]+$/.test(key)) { errors.push('textStyles.' + key + ': clave inválida.'); continue; }
         if (!style || typeof style !== 'object' || Array.isArray(style)) { errors.push('textStyles.' + key + ': estilo inválido.'); continue; }
         for (const k of Object.keys(style)) {
-          if (!['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'color', 'textAlign'].includes(k)) errors.push('textStyles.' + key + '.' + k + ': clave desconocida.');
+          if (!['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'textDecoration', 'lineHeight', 'letterSpacing', 'color', 'textAlign'].includes(k)) errors.push('textStyles.' + key + '.' + k + ': clave desconocida.');
         }
         if (style.fontFamily != null) str('textStyles.' + key + '.fontFamily', style.fontFamily, 80);
         if (style.fontSize != null && (typeof style.fontSize !== 'number' || !Number.isFinite(style.fontSize) || style.fontSize < 8 || style.fontSize > 200)) errors.push('textStyles.' + key + '.fontSize: tamaño fuera del rango permitido.');
         if (style.letterSpacing != null && (typeof style.letterSpacing !== 'number' || !Number.isFinite(style.letterSpacing) || style.letterSpacing < -0.1 || style.letterSpacing > 0.5)) errors.push('textStyles.' + key + '.letterSpacing: espaciado fuera del rango permitido.');
+        if (style.textDecoration != null && style.textDecoration !== 'none' && style.textDecoration !== 'underline') errors.push('textStyles.' + key + '.textDecoration: valor no permitido.');
+        if (style.lineHeight != null && (typeof style.lineHeight !== 'number' || !Number.isFinite(style.lineHeight) || style.lineHeight < 1 || style.lineHeight > 2)) errors.push('textStyles.' + key + '.lineHeight: interlineado fuera del rango permitido.');
         if (style.color != null) validateCssResource(String(style.color), 'textStyles.' + key + '.color', errors);
       }
     }

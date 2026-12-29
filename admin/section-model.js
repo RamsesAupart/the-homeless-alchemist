@@ -39,7 +39,7 @@
     });
     ['name', 'content', 'text', 'src', 'image', 'url', 'background', 'backgroundColor',
       'backgroundImage', 'backgroundSize', 'backgroundPosition', 'color', 'fontFamily',
-      'fontSize', 'fontWeight', 'textAlign', 'opacity', 'border', 'radius', 'link',
+      'fontSize', 'fontWeight', 'fontStyle', 'textDecoration', 'lineHeight', 'textAlign', 'opacity', 'border', 'radius', 'link',
       'alt', 'fit', 'objectFit', 'isBackground'].forEach(key => {
       if (item[key] !== undefined && props[key] === undefined) props[key] = clone(item[key]);
     });
