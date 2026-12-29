@@ -64,6 +64,11 @@ nav a:hover{color:var(--gold-hi)}
 .dots{position:absolute;z-index:3;left:0;right:0;bottom:1rem;display:flex;justify-content:center;gap:.9rem}
 .dots button{width:.8rem;height:.8rem;border-radius:50%;border:1px solid #fff;background:transparent;padding:0;cursor:pointer}
 .dots button.on{background:#fff}
+.hero-arrow{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
+.hero-arrow:hover,.hero-arrow:focus-visible{background:#c2a750;border-color:#c2a750}
+.hero-prev{left:1rem}
+.hero-next{right:1rem}
+@media(max-width:560px){.hero-arrow{width:38px;height:38px}}
 .mask img{width:100%;max-height:34rem;object-fit:cover}
 section{padding:clamp(2.5rem,7vw,4.5rem) 0}
 h2{font:400 clamp(1.8rem,5vw,2.6rem)/1.15 var(--type);color:var(--gold-hi);text-align:center;margin:0 0 1.2rem}
@@ -224,6 +229,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
       <div class="btns"><a class="btn btn-hatched" href="#welcome">Who are you?</a><a class="btn btn-hatched" href="#contact">Contact us</a></div>
     </div>
     <div class="dots" id="dots"></div>
+    <button type="button" class="hero-arrow hero-prev" id="heroPrev" aria-label="Foto anterior">‹</button>
+    <button type="button" class="hero-arrow hero-next" id="heroNext" aria-label="Foto siguiente">›</button>
   </div>
 
   <div class="mask"><img src="mask-woman.jpg" alt="A woman half-covered by a black leather mask"></div>
@@ -374,11 +381,22 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
   m.onclick=function(){var o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};
   var c=$('cart');if(c)c.onclick=function(){n.classList.remove('open');m.setAttribute('aria-expanded','false')};
   n.onclick=function(){n.classList.remove('open');m.setAttribute('aria-expanded','false')};
-  var sl=document.querySelectorAll('#hero .s'),dots=$('dots'),cur=0,t;
-  function show(k){cur=k;sl.forEach(function(s,j){s.classList.toggle('on',j===k)});Array.prototype.forEach.call(dots.children,function(d,j){d.classList.toggle('on',j===k)})}
-  sl.forEach(function(_,k){var b=document.createElement('button');b.setAttribute('aria-label','Slide '+(k+1));b.onclick=function(){show(k);reset()};dots.appendChild(b)});
-  function reset(){clearInterval(t);if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)t=setInterval(function(){show((cur+1)%sl.length)},5500)}
-  show(0);reset();
+  var HERO_DEFAULT_IMAGES=['hero-1.jpg','hero-2.jpg','hero-3.jpg','hero-4.jpg','event-2.jpg','hero-6.jpg'];
+  var heroCfg={auto:true,seconds:5,images:HERO_DEFAULT_IMAGES.slice()};
+  var sl=document.querySelectorAll('#hero .s'),dots=$('dots'),cur=0,t,heroPaused=false;
+  var heroReduced=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function heroSlides(){return heroCfg.images.length?heroCfg.images:HERO_DEFAULT_IMAGES;}
+  function show(k){if(!sl.length)return;cur=((k%sl.length)+sl.length)%sl.length;sl.forEach(function(s,j){s.classList.toggle('on',j===cur)});Array.prototype.forEach.call(dots.children,function(d,j){d.classList.toggle('on',j===cur)})}
+  function buildHeroDots(){dots.innerHTML='';sl.forEach(function(_,k){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Foto '+(k+1));b.onclick=function(){show(k);reset()};dots.appendChild(b)});}
+  function buildHeroSlides(){var hero=$('hero');if(!hero)return;var wrap=hero.querySelector('.wrap');hero.querySelectorAll('img.s').forEach(function(n){n.remove()});heroSlides().forEach(function(src,i){var img=document.createElement('img');img.className='s'+(i===0?' on':'');img.src=src;img.alt='';hero.insertBefore(img,wrap)});sl=hero.querySelectorAll('#hero .s');buildHeroDots();show(0);}
+  function heroNext(){show(cur+1)}
+  function heroPrev(){show(cur-1)}
+  function reset(){clearInterval(t);if(heroCfg.auto&&!heroPaused&&!heroReduced)t=setInterval(heroNext,Math.max(3,Math.min(15,Number(heroCfg.seconds)||5))*1000)}
+  function applyHeroCarouselConfig(cfg){if(!cfg||typeof cfg!=='object')return;if(typeof cfg.auto==='boolean')heroCfg.auto=cfg.auto;if(Number.isFinite(Number(cfg.seconds)))heroCfg.seconds=Math.max(3,Math.min(15,Math.round(Number(cfg.seconds))));if(Array.isArray(cfg.images)){var list=cfg.images.filter(function(s){return typeof s==='string'&&s.trim()&&s.length<=200});if(list.length)heroCfg.images=list.slice(0,6);}buildHeroSlides();reset();}
+  buildHeroDots();show(0);reset();
+  $('heroPrev').onclick=function(){heroPrev();reset()};
+  $('heroNext').onclick=function(){heroNext();reset()};
+  (function(){var hero=$('hero');if(!hero)return;hero.addEventListener('mouseenter',function(){heroPaused=true;clearInterval(t)});hero.addEventListener('mouseleave',function(){heroPaused=false;reset()});hero.addEventListener('focusin',function(){heroPaused=true;clearInterval(t)});hero.addEventListener('focusout',function(){heroPaused=false;reset()});document.addEventListener('visibilitychange',function(){if(document.hidden)clearInterval(t);else reset()});})();
   var tr=$('track'),gc=$('gc'),imgs=tr.children;
   function step(d){var w=imgs[0].getBoundingClientRect().width+16;tr.scrollBy({left:d*w,behavior:'smooth'})}
   $('gp').onclick=function(){step(-1)};$('gn').onclick=function(){step(1)};
@@ -427,6 +445,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         galleryEls.forEach(function(el){if(!el||typeof el!=='object')return;var target=el.role==='gallery-prev'?$('gp'):el.role==='gallery-next'?$('gn'):null;if(target){target.className=publicButtonClasses(el);target.textContent=typeof el.content==='string'&&el.content?el.content:target.textContent;}});
         text('.promo',data.promo);
         text('.hero h1',data.hero&&data.hero.title);
+        if(data.heroCarousel)applyHeroCarouselConfig(data.heroCarousel);
         var heroP=document.querySelectorAll('.hero .wrap > p');
         if(data.hero&&heroP[0])text('.hero .wrap > p:nth-of-type(1)',data.hero.l1);
         if(data.hero&&heroP[1])heroP[1].textContent=data.hero.l2||heroP[1].textContent;
