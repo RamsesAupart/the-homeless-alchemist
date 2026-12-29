@@ -256,7 +256,7 @@ function validateVisualSections(content) {
  * así que ahí se validan los valores conocidos y cualquier campo que parezca
  * una URL, un enlace o CSS, sin inventar una lista cerrada de claves.
  */
-const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel']);
+const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel', 'brand']);
 const URL_FIELDS = new Set(['src', 'image', 'url', 'videoUrl', 'href', 'link', 'backgroundImage']);
 const BINDING_FIELDS = new Set(['binding', 'bindingField', 'contentBinding', 'linkBinding']);
 
@@ -342,6 +342,18 @@ function validateContent(content) {
         if (typeof src !== 'string' || !src.trim() || src.length > 200 || !isSafeResourceUrl(src, { allowDataImage: false })) errors.push('heroCarousel.images[' + i + ']: foto no permitida.');
       });
     }
+  }
+const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg', 'bg', 'surface', 'ink', 'muted', 'headingFont', 'bodyFont', 'buttonBg', 'buttonText', 'buttonRadius']));
+  if (brand) {
+    const hex = /^#[0-9a-fA-F]{6}$/;
+    ['gold', 'goldHi', 'headerBg', 'bg', 'surface', 'ink', 'muted', 'buttonText'].forEach(k => {
+      if (brand[k] !== undefined && (typeof brand[k] !== 'string' || !hex.test(brand[k]))) errors.push('brand.' + k + ': debe ser un color HEX como #b8860b.');
+    });
+    if (brand.buttonBg !== undefined && brand.buttonBg !== '' && (typeof brand.buttonBg !== 'string' || !hex.test(brand.buttonBg))) errors.push('brand.buttonBg: debe ser un color HEX o estar vacío para seguir el dorado.');
+    ['headingFont', 'bodyFont'].forEach(k => {
+      if (brand[k] !== undefined && (typeof brand[k] !== 'string' || brand[k].length > 40 || /[<>;{}]/.test(brand[k]))) errors.push('brand.' + k + ': fuente no permitida.');
+    });
+    if (brand.buttonRadius !== undefined && (!Number.isInteger(brand.buttonRadius) || brand.buttonRadius < 0 || brand.buttonRadius > 999)) errors.push('brand.buttonRadius: debe ser un número entero entre 0 y 999.');
   }
   const welcome = obj('welcome', content.welcome, new Set(['title', 'h1', 'h2', 't1', 't2', 'subtitle1', 'text1', 'subtitle2', 'text2']));
   if (welcome) {

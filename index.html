@@ -14,7 +14,7 @@
 <script defer src="/_vercel/insights/script.js"></script>
 <style>
 /* ESTILOS (CSS): los colores están en :root; abajo, cada parte de la página */
-:root{--bg:#1c1c1c;--surface:#262626;--ink:#f2f2f2;--muted:#b5b5b5;--gold:#b8860b;--gold-hi:#d4a82a;--line:#3a3a3a;--cream:#f7ecca;
+:root{--bg:#1c1c1c;--surface:#262626;--ink:#f2f2f2;--muted:#b5b5b5;--gold:#b8860b;--gold-hi:#d4a82a;--line:#3a3a3a;--cream:#f7ecca;--header-bg:#161616;--btn-text:#fff;--btn-radius:4px;
 --type:"Special Elite","Courier New",Courier,monospace;--sans:"Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--logo:"Rubik",Arial Black,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
@@ -27,7 +27,7 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 .promo{background:var(--gold);color:#fff;text-align:center;font-size:.9rem;padding:.55rem 1rem;font-weight:500}
-header{position:sticky;top:0;z-index:20;background:#161616;border-bottom:4px solid var(--gold)}
+header{position:sticky;top:0;z-index:20;background:var(--header-bg,#161616);border-bottom:4px solid var(--gold)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:4rem}
 .brand{text-decoration:none;line-height:1}
 .brand img{height:3.4rem;width:auto}.brand .lt{display:none}@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .brand .dk{display:none}:root:not([data-theme="dark"]) .brand .lt{display:block}}.brand b{font:800 2rem var(--logo);letter-spacing:-.02em;color:var(--gold)}
@@ -50,14 +50,14 @@ nav a:hover{color:var(--gold-hi)}
 .hero h1{font:400 clamp(2.4rem,9vw,4.5rem)/1.05 var(--type);margin:0 0 1rem}
 .hero p{font-size:1.25rem;margin:0 0 .4rem;max-width:30rem}
 .btns{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:2rem}
-.btn{position:relative;display:inline-block;padding:.65rem 1.5rem;background:var(--gold);color:#fff;font:600 .8rem var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:0;border-radius:4px;cursor:pointer}
-.btn:hover{background:var(--gold-hi)}
+.btn{position:relative;display:inline-block;padding:.65rem 1.5rem;background:var(--btn-bg,var(--gold));color:var(--btn-text,#fff);font:600 .8rem var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:0;border-radius:var(--btn-radius,4px);cursor:pointer}
+.btn:hover{background:var(--btn-hover,var(--gold-hi))}
 /* El rayado vive solo detrás de cada botón: el botón debe ser el bloque
    de referencia de su ::before. Sin position:relative en el botón, el
    ::before se anclaba a .hero .wrap y cubría todo el hero (foto y texto). */
 .btn-hatched{position:relative}
-.btn-hatched::before{content:"";position:absolute;inset:0;transform:translate(-4px,4px);z-index:-1;background:repeating-linear-gradient(-45deg,#fff 0 1px,transparent 1px 4px);border-radius:4px}
-.hero .btns a{text-decoration:none}.hero .btns .canvas-button{position:relative;text-decoration:none;border-radius:4px;font:600 .8rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.hero .btns .canvas-button-dark{background:#b8860b;color:#fff}.hero .btns .canvas-button-gold{background:#b8860b;color:#fff}
+.btn-hatched::before{content:"";position:absolute;inset:0;transform:translate(-4px,4px);z-index:-1;background:repeating-linear-gradient(-45deg,#fff 0 1px,transparent 1px 4px);border-radius:var(--btn-radius,4px)}
+.hero .btns a{text-decoration:none}.hero .btns .canvas-button{position:relative;text-decoration:none;border-radius:4px;font:600 .8rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.hero .btns .canvas-button-dark{background:#b8860b;color:#fff}.hero .btns .canvas-button-gold{background:var(--btn-bg,var(--gold));color:var(--btn-text,#fff)}
 .btn-white{background:#fff;color:#1c1c1c}
 .btn-white:hover{background:#f2f2f2}
 .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -154,8 +154,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 .admin-editor-public-blocks iframe{max-width:100%;border-radius:12px}
 .admin-editor-public-blocks .custom-video{display:block;position:relative;width:100%;max-width:48rem;aspect-ratio:16/9;margin:0 auto;border:0}
 .admin-editor-public-blocks .custom-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.admin-editor-public-blocks .canvas-button{display:inline-block;padding:.65rem 1.5rem;border-radius:4px;font-weight:700;text-decoration:none;text-align:center}
-.admin-editor-public-blocks .canvas-button-gold{background:#b8860b;color:#fff}
+.admin-editor-public-blocks .canvas-button{display:inline-block;padding:.65rem 1.5rem;border-radius:var(--btn-radius,4px);font-weight:700;text-decoration:none;text-align:center}
+.admin-editor-public-blocks .canvas-button-gold{background:var(--btn-bg,var(--gold));color:var(--btn-text,#fff)}
 .admin-editor-public-blocks .canvas-button-dark{background:#0b1f3a;color:#f4e9d0}
 .admin-editor-public-blocks .canvas-button-light{background:#fff;color:#0b1f3a;border:2px solid #0b1f3a}
 .admin-editor-public-blocks .canvas-button-ghost{background:transparent;color:inherit;border:2px solid currentColor}
@@ -173,8 +173,8 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
 .canvas-button-shadow-strong{box-shadow:0 10px 24px rgba(0,0,0,.45)}
 .canvas-button-shape-pill{border-radius:999px}
 .canvas-button-shape-soft{border-radius:18px}
-.canvas-button-shape-square{border-radius:4px}
-.hero .btns .canvas-button-gold{background:#b8860b;color:#fff}
+.canvas-button-shape-square{border-radius:var(--btn-radius,4px)}
+.hero .btns .canvas-button-gold{background:var(--btn-bg,var(--gold));color:var(--btn-text,#fff)}
 .hero .btns .canvas-button-dark{background:#0b1f3a;color:#f4e9d0}
 .hero .btns .canvas-button-light{background:#fff;color:#0b1f3a;border:2px solid #0b1f3a}
 .hero .btns .canvas-button-ghost{background:transparent;color:#fff;border:2px solid currentColor}
@@ -421,6 +421,34 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
     location.href='mailto:davinolivier@proton.me?subject='+encodeURIComponent('Newsletter')+'&body='+encodeURIComponent("I'd like to subscribe with: "+v);
     $('msg').textContent='Your email app will open to confirm the subscription.';
   });
+/* Paso 9 — Kit de marca / Tema. Aplica content.brand (si lo hay) como
+     * variables CSS en el documento, antes de pintar los textos. Los
+     * valores que falten o no sean válidos se ignoran y queda el valor de
+     * hoy en :root, así que sin kit la página se ve igual. Las fuentes
+     * son las 33 que ya carga la página en su enlace de Google Fonts
+     * (más 2 del sistema); una fuente que no esté ahí se ignora. */
+    var BRAND_FONTS=['Archivo','Abril Fatface','Anton','Barlow Condensed','Bebas Neue','Bitter','Crimson Text','Cinzel','Cormorant Garamond','DM Serif Display','Fira Sans','IBM Plex Sans','Lato','Libre Baskerville','Lora','Manrope','Merriweather','Montserrat','Nunito Sans','Oswald','Playfair Display','Poppins','Raleway','Rubik','Source Sans 3','Space Grotesk','Special Elite','Urbanist','Work Sans','Great Vibes','IBM Plex Mono','Brush Script MT','Courier New'];
+    function applyBrand(brand){
+      if(!brand||typeof brand!=='object')return;
+      var root=document.documentElement;
+      var hex=function(v,d){return /^#[0-9a-fA-F]{6}$/.test(String(v||''))?String(v).toLowerCase():d;};
+      var font=function(v,d){return BRAND_FONTS.indexOf(v)>=0?v:d;};
+      var b={gold:hex(brand.gold,'#b8860b'),goldHi:hex(brand.goldHi,'#d4a82a'),headerBg:hex(brand.headerBg,'#161616'),bg:hex(brand.bg,'#1c1c1c'),surface:hex(brand.surface,'#262626'),ink:hex(brand.ink,'#f2f2f2'),muted:hex(brand.muted,'#b5b5b5'),headingFont:font(brand.headingFont,'Special Elite'),bodyFont:font(brand.bodyFont,'Work Sans'),buttonBg:(brand.buttonBg===undefined||brand.buttonBg==='')?'':hex(brand.buttonBg,'#b8860b'),buttonText:hex(brand.buttonText,'#ffffff'),buttonRadius:Math.max(0,Math.min(999,Math.round(Number(brand.buttonRadius)||4)))};
+      root.style.setProperty('--gold',b.gold);
+      root.style.setProperty('--gold-hi',b.goldHi);
+      root.style.setProperty('--header-bg',b.headerBg);
+      root.style.setProperty('--bg',b.bg);
+      root.style.setProperty('--surface',b.surface);
+      root.style.setProperty('--ink',b.ink);
+      root.style.setProperty('--muted',b.muted);
+      root.style.setProperty('--type','"'+b.headingFont+'",Georgia,serif');
+      root.style.setProperty('--sans','"'+b.bodyFont+'",system-ui,sans-serif');
+      if(b.buttonBg)root.style.setProperty('--btn-bg',b.buttonBg);else root.style.removeProperty('--btn-bg');
+      root.style.setProperty('--btn-text',b.buttonText);
+      root.style.setProperty('--btn-radius',b.buttonRadius+'px');
+      root.style.setProperty('--btn-hover',b.goldHi);
+      var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=b.gold;
+    }
     // El contenido público y el panel leen/escriben el mismo content.json.
     fetch('/content.json', {cache:'no-cache'})
       .then(function(response){if(!response.ok)throw new Error('No se pudo cargar content.json');return response.json()})
@@ -443,6 +471,7 @@ footer{padding:2rem 0;color:var(--muted);font-size:.9rem;text-align:center;borde
         if(Array.isArray(data.gallery)){var galleryNodes=document.querySelectorAll('#track img');data.gallery.forEach(function(src,i){if(galleryNodes[i]&&src)galleryNodes[i].src=src});var mosaicNodes=document.querySelectorAll('#mosaic .mosaic img');data.gallery.forEach(function(src,i){if(mosaicNodes[i]&&src)mosaicNodes[i].src=src;});}
         var galleryEls=data.sectionEditors&&data.sectionEditors.collection&&Array.isArray(data.sectionEditors.collection.elements)?data.sectionEditors.collection.elements:[];
         galleryEls.forEach(function(el){if(!el||typeof el!=='object')return;var target=el.role==='gallery-prev'?$('gp'):el.role==='gallery-next'?$('gn'):null;if(target){target.className=publicButtonClasses(el);target.textContent=typeof el.content==='string'&&el.content?el.content:target.textContent;}});
+        if(data.brand)applyBrand(data.brand);
         text('.promo',data.promo);
         text('.hero h1',data.hero&&data.hero.title);
         if(data.heroCarousel)applyHeroCarouselConfig(data.heroCarousel);

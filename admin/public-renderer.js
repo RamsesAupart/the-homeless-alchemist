@@ -86,6 +86,12 @@
     const value=publicBody.getPropertyValue(property);if(value)host.style.setProperty(property,value);
    });
    const sans=publicBody.getPropertyValue('--sans');if(sans)host.style.setProperty('--sans',sans);
+/* Paso 9 — Kit de marca: las variables del kit se heredan dentro de la
+    * copia pública (también a través de su Shadow DOM). Lo que viene del
+    * documento descargado son los valores por defecto; justo debajo, si
+    * el panel ya tiene un kit, manda el kit. */
+   ['--gold','--gold-hi','--type','--bg','--ink','--header-bg','--btn-bg','--btn-text','--btn-radius'].forEach(function(property){const value=publicBody.getPropertyValue(property);if(value)host.style.setProperty(property,value);});
+   try{if(window.AlchemistBrand&&window.AlchemistBrand.vars){const brandVars=window.AlchemistBrand.vars();Object.keys(brandVars).forEach(function(k){host.style.setProperty(k,brandVars[k]);});}}catch(_){}
   }
   const reset=document.createElement('style');reset.textContent=':host{display:block;color-scheme:normal}*{box-sizing:border-box}img,video{max-width:100%}';root.append(reset);
  }
@@ -105,7 +111,13 @@
   const viewport='<meta name="viewport" content="width='+width+', initial-scale=1">';
   const styles=Array.from(doc.head.querySelectorAll('link[rel="stylesheet"],style')).map(node=>node.outerHTML).join('');
   const reset='<style>html,body{margin:0!important;padding:0!important;width:100%!important;min-height:0!important}body{overflow:visible!important}*,*::before,*::after{box-sizing:border-box}</style>';
-  return '<!doctype html><html><head><meta charset="utf-8">'+viewport+base+styles+reset+'</head><body>'+clone.outerHTML+'</body></html>';
+/* Paso 9 — Kit de marca: la miniatura es un documento aparte y sus
+   * guiones no se ejecutan, así que el kit entra como un <style> con las
+   * variables en :root. Si el panel no expone el kit, no se añade nada
+   * y la miniatura queda con el tema por defecto. */
+  let brandStyle='';
+  try{if(window.AlchemistBrand&&window.AlchemistBrand.cssText)brandStyle='<style>'+window.AlchemistBrand.cssText()+'</style>';}catch(_){}
+  return '<!doctype html><html><head><meta charset="utf-8">'+viewport+base+styles+brandStyle+reset+'</head><body>'+clone.outerHTML+'</body></html>';
  }
  function prepareThumbnailClone(entry,doc){
   const source=findSection(doc,entry.id,entry.index);
