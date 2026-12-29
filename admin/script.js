@@ -499,6 +499,12 @@ function deleteGroup(groupId){
  commitSnapshot();render();
  toast('Grupo borrado. Ctrl+Z para recuperarlo.');
 }
+function partAlignRow(el){
+ if(!el||!['text','widget'].includes(el.type))return '';
+ const cur=['left','center','right'].includes(el.textAlign)?el.textAlign:'left';
+ const label=v=>v==='left'?'Izquierda':v==='center'?'Centro':'Derecha';
+ return '<div class="align-row" role="group" aria-label="Alineación del texto"><span class="rail-note">Alineación</span>'+['left','center','right'].map(v=>'<button type="button" class="small" data-part-align="'+v+'" data-part-el="'+esc(el.id)+'" aria-pressed="'+String(cur===v)+'">'+label(v)+'</button>').join('')+'</div>';
+}
 function sectionEditorMarkup(){
  const section=activeSection();if(!section)return '';
  const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);
@@ -514,7 +520,9 @@ function sectionEditorMarkup(){
  let html='<section class="section-editor" aria-label="Editar esta sección"><strong>Editar esta sección</strong><p class="rail-note">Lo que cambies aquí se ve en el lienzo y en la página pública al guardar.</p>';
  if(custom){
   html+='<label>Título<input data-path="customSections.'+customIndex+'.title" value="'+esc(custom.title||'')+'"></label>';
+  html+=partAlignRow(parts.title);
   html+='<label>Texto<textarea data-path="customSections.'+customIndex+'.text" rows="3">'+esc(custom.text||'')+'</textarea></label>';
+  html+=partAlignRow(parts.body);
   html+='<label>Imagen<input data-path="customSections.'+customIndex+'.image" value="'+esc(custom.image||'')+'" placeholder="https://… o /assets/foto.jpg"></label>';
   html+='<label>Vídeo<input data-path="customSections.'+customIndex+'.videoUrl" value="'+esc(custom.videoUrl||'')+'" placeholder="Enlace de YouTube o Vimeo"></label>';
   html+='<label>Fuente<input data-path="customSections.'+customIndex+'.font" value="'+esc(custom.font||'')+'" placeholder="Nombre de la fuente"></label>';
@@ -523,7 +531,9 @@ function sectionEditorMarkup(){
   html+='<p class="rail-note">La disposición (dónde va cada cosa) se hace moviendo los elementos en el lienzo.</p>';
  }else{
   html+=partInput('Título',parts.title,'content');
+  html+=partAlignRow(parts.title);
   html+=partInput('Texto',parts.body,'content',{type:'textarea'});
+  html+=partAlignRow(parts.body);
   html+=partInput('Imagen (enlace)',parts.image,'src',{placeholder:'https://… o /assets/foto.jpg'});
   html+=partInput('Botón (texto)',parts.button,'content');
   if(parts.button&&parts.button.type==='button')html+=partInput('Botón (enlace)',parts.button,'link',{placeholder:'https://… o #seccion'});
@@ -543,7 +553,9 @@ function groupEditorMarkup(section){
   const btnEl=p.button||p.widget;
   let h='<div class="group-card"><div class="group-card-head"><strong>Grupo '+(n+1)+'</strong><span><button type="button" class="small" data-group-select="'+esc(group.id)+'">Seleccionar</button> <button type="button" class="small danger" data-group-delete="'+esc(group.id)+'">Eliminar grupo</button></span></div>';
   if(p.title)h+='<label>Titular<input data-part-el="'+esc(p.title.id)+'" data-part-field="content" value="'+esc(p.title.content||'')+'"></label>';
+  if(p.title)h+=partAlignRow(p.title);
   if(descEl)h+='<label>Descripción<textarea data-part-el="'+esc(descEl.id)+'" data-part-field="'+(p.widget?'widgetText':'content')+'" rows="2">'+esc(p.widget?descEl.widgetText||'':descEl.content||'')+'</textarea></label>';
+  if(descEl&&descEl!==p.title)h+=partAlignRow(descEl);
   if(descEl)h+='<div class="group-style-row"><button type="button" class="small" data-group-style="bold" data-group-el="'+esc(descEl.id)+'" aria-pressed="'+(String(descEl.fontWeight||'400')==='700'?'true':'false')+'"><b>N</b></button><button type="button" class="small" data-group-style="italic" data-group-el="'+esc(descEl.id)+'" aria-pressed="'+(descEl.fontStyle==='italic'?'true':'false')+'"><i>K</i></button><span class="rail-note">Negrita y cursiva de la descripción.</span></div>';
   if(btnEl)h+='<label>Botón<input data-part-el="'+esc(btnEl.id)+'" data-part-field="'+(p.widget?'buttonLabel':'content')+'" value="'+esc(p.widget?btnEl.buttonLabel||'':btnEl.content||'')+'"></label>';
   if(p.button&&p.button.type==='button')h+='<label>Enlace del botón<input data-part-el="'+esc(p.button.id)+'" data-part-field="link" value="'+esc(p.button.link||'')+'" placeholder="https://… o #seccion"></label>';
@@ -2898,6 +2910,7 @@ const secDown=event.target.closest('[data-section-down]');if(secDown){moveCustom
 const grpAdd=event.target.closest('[data-group-add]');if(grpAdd){addGroupToSection();return;}
 const grpDel=event.target.closest('[data-group-delete]');if(grpDel){deleteGroup(grpDel.dataset.groupDelete);return;}
 const grpSel=event.target.closest('[data-group-select]');if(grpSel){const section=activeSection();const group=sectionGroups(section).find(g=>g.id===grpSel.dataset.groupSelect);if(group){setSelection(group.elements.map(e=>e.id));}return;}
+const partAlign=event.target.closest('[data-part-align]');if(partAlign){const item=findPartElement(partAlign.dataset.partEl);if(item){item.textAlign=partAlign.dataset.partAlign;item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
 const grpStyle=event.target.closest('[data-group-style]');if(grpStyle){const item=findPartElement(grpStyle.dataset.groupEl);if(item){if(grpStyle.dataset.groupStyle==='bold')item.fontWeight=String(item.fontWeight||'400')==='700'?'400':'700';else item.fontStyle=item.fontStyle==='italic'?'normal':'italic';item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
 const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
  const layerAction=event.target.closest('[data-layer-action]');if(layerAction){const section=activeSection(),item=section?.elements.find(x=>x.id===layerAction.dataset.layerId);if(item){const op=layerAction.dataset.layerAction;if(op==='delete'){setSelection([item.id]);deleteSelected();return;}if(op==='hide')item.visible=item.visible===false?true:false;if(op==='lock')item.locked=item.locked!==true;if(op==='up')moveLayer(item.id,1);if(op==='down')moveLayer(item.id,-1);setSelection([item.id]);commitSnapshot();render();}return;}
