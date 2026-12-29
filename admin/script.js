@@ -512,6 +512,35 @@ function heroCarouselSettings(){
  return {auto:raw.auto!==false,seconds:Math.max(3,Math.min(15,Math.round(Number(raw.seconds)||5))),images:images.length?images:HERO_CAROUSEL_DEFAULT_IMAGES.slice()};
 }
 function ensureHeroCarousel(){if(!C.heroCarousel||typeof C.heroCarousel!=='object')C.heroCarousel={};const s=heroCarouselSettings();C.heroCarousel={auto:s.auto,seconds:s.seconds,images:s.images.slice()};return C.heroCarousel;}
+/* Paso 10 — Texto del héroe por foto. Cada texto va atado a su foto por
+ * el nombre del archivo (src), no por su posición: si la foto se mueve
+ * de sitio, su texto se mueve con ella; si se quita y luego vuelve, su
+ * texto vuelve con ella. En modo 'same' (el de hoy) se usa hero.title /
+ * hero.l1 / hero.l2 en las 6 fotos. Al pasar a 'per-slide', las 6 fotos
+ * se siembran con ese mismo texto, así que nada cambia de aspecto
+ * hasta que Ramses escriba algo distinto. */
+const HERO_PROMO_DEFAULT='Get 20% off this month when you try our services!';
+function heroSlideBase(){return {title:(C.hero&&typeof C.hero.title==='string')?C.hero.title:'UNMASK THE GAME.',l1:(C.hero&&typeof C.hero.l1==='string')?C.hero.l1:'',l2:(C.hero&&typeof C.hero.l2==='string')?C.hero.l2:''};}
+function heroSlidesSettings(){
+ const raw=(C&&C.heroSlides&&typeof C.heroSlides==='object')?C.heroSlides:{};
+ const images=heroCarouselSettings().images;
+ const base=heroSlideBase();
+ const stored=Array.isArray(raw.slides)?raw.slides:[];
+ const slides=images.map(function(src){
+  const found=stored.find(function(s){return s&&typeof s==='object'&&s.src===src;});
+  if(found)return {src:src,title:typeof found.title==='string'?found.title:base.title,l1:typeof found.l1==='string'?found.l1:base.l1,l2:typeof found.l2==='string'?found.l2:base.l2};
+  return {src:src,title:base.title,l1:base.l1,l2:base.l2};
+ });
+ return {mode:raw.mode==='per-slide'?'per-slide':'same',slides:slides};
+}
+function ensureHeroSlides(){if(!C.heroSlides||typeof C.heroSlides!=='object')C.heroSlides={};const s=heroSlidesSettings();C.heroSlides={mode:s.mode,slides:s.slides.map(function(x){return {src:x.src,title:x.title,l1:x.l1,l2:x.l2};})};return C.heroSlides;}
+function heroSlideTextFor(k){
+ const s=heroSlidesSettings();
+ if(s.mode!=='per-slide')return {title:(C.hero&&C.hero.title)||'UNMASK THE GAME.',l1:(C.hero&&C.hero.l1)||'',l2:(C.hero&&C.hero.l2)||''};
+ if(!s.slides.length)return {title:'',l1:'',l2:''};
+ const n=((k%s.slides.length)+s.slides.length)%s.slides.length;
+ return s.slides[n];
+}
 /* Paso 9 — Kit de marca / Tema (Pizarra). Una sola clave en content.json,
  * "brand", con los colores, las fuentes y los botones de todo el sitio.
  * Los valores de partida son los que ya tiene hoy el sitio (ver README):
@@ -560,6 +589,18 @@ function heroCarouselBuildClone(root){
  if(dots){dots.innerHTML='';settings.images.forEach(function(_,k){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Foto '+(k+1));b.addEventListener('click',function(){heroCarouselShow(k);heroCarouselStartTimer();});dots.appendChild(b);});}
  if(!hero.querySelector('.hero-prev')){const prev=document.createElement('button');prev.type='button';prev.className='hero-arrow hero-prev';prev.setAttribute('aria-label','Foto anterior');prev.textContent='‹';prev.addEventListener('click',function(){heroCarouselShow(heroCarouselIndex-1);heroCarouselStartTimer();});hero.appendChild(prev);}
  if(!hero.querySelector('.hero-next')){const next=document.createElement('button');next.type='button';next.className='hero-arrow hero-next';next.setAttribute('aria-label','Foto siguiente');next.textContent='›';next.addEventListener('click',function(){heroCarouselShow(heroCarouselIndex+1);heroCarouselStartTimer();});hero.appendChild(next);}
+ heroSlideTextApplyToCanvas();
+}
+function heroSlideTextApplyToCanvas(){
+ const roots=heroCarouselHosts();if(!roots.length)return;
+ const t=heroSlideTextFor(heroCarouselIndex);
+ roots.forEach(function(root){
+  const hero=root.querySelector('#hero');if(!hero)return;
+  const h1=hero.querySelector('h1');if(h1&&t.title)h1.textContent=t.title;
+  const ps=hero.querySelectorAll('.wrap > p');
+  if(ps[0]&&t.l1!==undefined)ps[0].textContent=t.l1;
+  if(ps[1]&&t.l2!==undefined)ps[1].textContent=t.l2;
+ });
 }
 function heroCarouselShow(k){
  const roots=heroCarouselHosts();if(!roots.length)return false;
@@ -572,6 +613,7 @@ function heroCarouselShow(k){
   const dots=root.querySelector('#dots');
   if(dots)Array.from(dots.children).forEach(function(d,j){d.classList.toggle('on',j===heroCarouselIndex);});
  });
+ if(ok)heroSlideTextApplyToCanvas();
  return ok;
 }
 function heroCarouselStartTimer(){
@@ -633,7 +675,41 @@ function heroCarouselEditorMarkup(){
  +'<label>Tiempo entre fotos<select data-carousel-seconds>'+seconds+'</select></label>'
  +'<strong>Fotos del carrusel</strong><div class="carousel-photo-list">'+photos+'</div>'
  +'<div class="carousel-live-row"><button type="button" class="small" data-carousel-prev>‹ Anterior</button><button type="button" class="small" data-carousel-toggle>'+(heroCarouselPaused?'Reanudar':'Pausa')+'</button><button type="button" class="small" data-carousel-next>Siguiente ›</button></div>'
+ +'<strong>Cambiar y ordenar las fotos</strong><p class="rail-note">Escribe el nombre del archivo (hero-3.jpg) o un enlace https para cambiar una foto, y usa ↑ ↓ para ordenarla. El texto de cada foto la sigue al moverla.</p><div class="hero-photo-order">'+s.images.map(function(src,i){return '<div class="hero-photo-order-row"><span>'+(i+1)+'</span><img src="'+esc(resolveAssetUrl(src))+'" alt=""><input data-carousel-photo-src data-hero-photo-index="'+i+'" value="'+esc(src)+'"><button type="button" class="small" data-hero-photo-move data-hero-photo-index="'+i+'" data-hero-photo-dir="-1"'+(i===0?' disabled':'')+'>↑</button><button type="button" class="small" data-hero-photo-move data-hero-photo-index="'+i+'" data-hero-photo-dir="1"'+(i===s.images.length-1?' disabled':'')+'>↓</button></div>';}).join('')+'</div>'
  +'<button type="button" class="small" data-carousel-reset>Restablecer las 6 fotos</button></section>';
+}
+function heroSlidesEditorMarkup(){
+ if(state.activeSectionId!=='home')return '';
+ const s=heroSlidesSettings();
+ const idx=Math.max(0,Math.min(s.slides.length-1,heroCarouselIndex));
+ const slide=s.slides[idx]||{src:'',title:'',l1:'',l2:''};
+ const modeBtn=function(mode,label){return '<button type="button" class="small" data-hero-slides-mode="'+mode+'" aria-pressed="'+String(s.mode===mode)+'">'+label+'</button>';};
+ let html='<section class="section-editor hero-slides-editor" aria-label="Texto del héroe por foto"><strong>Texto del héroe · por foto</strong><p class="rail-note">El título y las frases pueden ser los mismos en las 6 fotos, o distintos en cada una, como en GoDaddy.</p><div class="hero-slides-mode-row">'+modeBtn('same','El texto es el mismo para todas las diapositivas')+modeBtn('per-slide','El texto cambia en cada diapositiva')+'</div>';
+ if(s.mode==='per-slide'){
+  html+='<div class="hero-slide-current"><img src="'+esc(resolveAssetUrl(slide.src))+'" alt=""><span>Foto '+(idx+1)+' de '+s.slides.length+' · '+esc(slide.src)+'</span></div>'
+  +'<div class="carousel-live-row"><button type="button" class="small" data-hero-slide-prev>‹ Anterior</button><button type="button" class="small" data-hero-slide-next>Siguiente ›</button></div>'
+  +'<label>Título de esta foto<input data-hero-slide-field="title" data-hero-slide-index="'+idx+'" value="'+esc(slide.title||'')+'"></label>'
+  +'<label>Frase 1 de esta foto<input data-hero-slide-field="l1" data-hero-slide-index="'+idx+'" value="'+esc(slide.l1||'')+'"></label>'
+  +'<label>Frase 2 de esta foto<input data-hero-slide-field="l2" data-hero-slide-index="'+idx+'" value="'+esc(slide.l2||'')+'"></label>'
+  +'<p class="rail-note">Al cambiar de foto con ‹ ›, los campos muestran el texto de esa foto. El título compartido no se toca: sigue en "Editar esta sección" cuando el modo es "el mismo".</p>';
+ }else{
+  html+='<p class="rail-note">El mismo título y las mismas frases en las 6 fotos. Se editan en "Editar esta sección", arriba.</p>';
+ }
+ return html+'</section>';
+}
+function heroHeaderEditorMarkup(){
+ if(state.activeSectionId!=='home')return '';
+ const promoShown=typeof C.promo==='string'?String(C.promo).trim()!=='':true;
+ const logo=(typeof C.logo==='string')?C.logo:'';
+ const phone=(C.contact&&typeof C.contact.phone==='string')?C.contact.phone:'';
+ let html='<section class="section-editor hero-header-editor" aria-label="Encabezado"><strong>Encabezado</strong><p class="rail-note">El banner, el logo y el teléfono, junto al héroe.</p>'
+ +'<label class="carousel-check"><input type="checkbox" data-hero-promo-show'+(promoShown?' checked':'')+'> Mostrar el banner de promoción</label>'
+ +'<label>Texto del banner<input data-path="promo" value="'+esc(typeof C.promo==='string'?C.promo:'')+'" placeholder="Get 20% off this month when you try our services!"></label>'
+ +'<label>Logo (enlace o archivo del sitio; vacío = logo UNMASK actual)<input data-path="logo" value="'+esc(logo)+'" placeholder="logo-nuevo.png o https://…"></label>';
+ if(logo)html+='<div class="hero-logo-preview"><img src="'+esc(resolveAssetUrl(logo))+'" alt="Logo actual"><span>Vista previa del logo</span></div>';
+ html+='<label>Teléfono<input data-path="contact.phone" value="'+esc(phone)+'" placeholder="+33 7 86 64 24 54"></label>'
+ +'<p class="rail-note">El teléfono se ve en Contacto y en el pie de la página. En la barra de arriba no aparece ningún teléfono hoy.</p>';
+ return html+'</section>';
 }
 function sectionEditorMarkup(){
  const section=activeSection();if(!section)return '';
@@ -660,10 +736,15 @@ function sectionEditorMarkup(){
   html+='<label>Color de fondo<input type="color" data-path="customSections.'+customIndex+'.background" value="'+(/^#[0-9a-f]{6}$/i.test(custom.background||'')?custom.background:'#071329')+'"></label>';
   html+='<p class="rail-note">La disposición (dónde va cada cosa) se hace moviendo los elementos en el lienzo.</p>';
  }else{
-  html+=partInput('Título',parts.title,'content');
-  html+=partAlignRow(parts.title);
-  html+=partInput('Texto',parts.body,'content',{type:'textarea'});
-  html+=partAlignRow(parts.body);
+  const heroPerSlide=state.activeSectionId==='home'&&heroSlidesSettings().mode==='per-slide';
+  if(heroPerSlide){
+   html+='<p class="rail-note">El texto cambia en cada foto: edita el título y las frases de la foto actual en “Texto del héroe · por foto”, más abajo.</p>';
+  }else{
+   html+=partInput('Título',parts.title,'content');
+   html+=partAlignRow(parts.title);
+   html+=partInput('Texto',parts.body,'content',{type:'textarea'});
+   html+=partAlignRow(parts.body);
+  }
   html+=partInput('Imagen (enlace)',parts.image,'src',{placeholder:'https://… o /assets/foto.jpg'});
   html+=partInput('Botón (texto)',parts.button,'content');
   if(parts.button&&parts.button.type==='button')html+=partInput('Botón (enlace)',parts.button,'link',{placeholder:'https://… o #seccion'});
@@ -1195,7 +1276,7 @@ function exportProjectJSON(){
 function validateImportedContent(data){
  const errors=[];
  if(!data||typeof data!=='object'||Array.isArray(data))return ['El archivo no es un proyecto válido: debe ser un objeto JSON.'];
- const allowed=new Set(['promo','hero','welcome','videoId','events','identity','subscribe','contact','menu','sectionTitles','gallery','customSections','sectionEditors','heroButtons','reservations','mosaic','textStyles','heroCarousel']);
+ const allowed=new Set(['promo','hero','welcome','videoId','events','identity','subscribe','contact','menu','sectionTitles','gallery','customSections','sectionEditors','heroButtons','reservations','mosaic','textStyles','heroCarousel','heroSlides','logo']);
  Object.keys(data).forEach(key=>{if(!allowed.has(key))errors.push('Clave desconocida: '+key+'.');});
  if(!data.hero||typeof data.hero!=='object')errors.push('Falta "hero".');
  if(!data.welcome||typeof data.welcome!=='object')errors.push('Falta "welcome".');
@@ -1206,6 +1287,8 @@ function validateImportedContent(data){
  if(data.identity!==undefined&&!Array.isArray(data.identity))errors.push('"identity" debe ser una lista.');
  if(data.gallery!==undefined&&!Array.isArray(data.gallery))errors.push('"gallery" debe ser una lista.');
  if(data.heroCarousel!==undefined){if(!data.heroCarousel||typeof data.heroCarousel!=='object'||Array.isArray(data.heroCarousel))errors.push('"heroCarousel" debe ser un objeto.');else{if(data.heroCarousel.auto!==undefined&&typeof data.heroCarousel.auto!=='boolean')errors.push('"heroCarousel.auto" debe ser sí o no.');if(data.heroCarousel.seconds!==undefined&&(!Number.isInteger(data.heroCarousel.seconds)||data.heroCarousel.seconds<3||data.heroCarousel.seconds>15))errors.push('"heroCarousel.seconds" debe ser un número entre 3 y 15.');if(data.heroCarousel.images!==undefined&&(!Array.isArray(data.heroCarousel.images)||data.heroCarousel.images.length>6||data.heroCarousel.images.some(function(s){return typeof s!=='string'||!s.trim();})))errors.push('"heroCarousel.images" debe ser una lista de hasta 6 fotos.');}}
+ if(data.heroSlides!==undefined){if(!data.heroSlides||typeof data.heroSlides!=='object'||Array.isArray(data.heroSlides))errors.push('"heroSlides" debe ser un objeto.');else{if(data.heroSlides.mode!==undefined&&data.heroSlides.mode!=='same'&&data.heroSlides.mode!=='per-slide')errors.push('"heroSlides.mode" debe ser "same" o "per-slide".');if(data.heroSlides.slides!==undefined&&(!Array.isArray(data.heroSlides.slides)||data.heroSlides.slides.length>6||data.heroSlides.slides.some(function(s){return !s||typeof s!=='object'||Array.isArray(s)||(s.src!==undefined&&(typeof s.src!=='string'||!s.src.trim()))||['title','l1','l2'].some(function(f){return s[f]!==undefined&&typeof s[f]!=='string';});})))errors.push('"heroSlides.slides" debe ser una lista de hasta 6 diapositivas con foto y textos.');}}
+ if(data.logo!==undefined&&(typeof data.logo!=='string'||data.logo.length>200))errors.push('"logo" debe ser un texto de máximo 200 caracteres.');
  if(data.sectionEditors&&typeof data.sectionEditors==='object'){
   Object.entries(data.sectionEditors).forEach(([sectionId,section])=>{
    if(!section||typeof section!=='object'||Array.isArray(section)){errors.push('Sección "'+sectionId+'" inválida.');return;}
@@ -1770,7 +1853,7 @@ function sectionListMarkup(){
   if(!isCustom)return '<div class="rail-section-row">'+btn+'</div>';
   return '<div class="rail-section-row">'+btn+'<span class="rail-section-actions"><button type="button" class="small" data-section-up="'+esc(opt.id)+'" title="Subir sección" aria-label="Subir sección">↑</button><button type="button" class="small" data-section-down="'+esc(opt.id)+'" title="Bajar sección" aria-label="Bajar sección">↓</button><button type="button" class="small" data-section-duplicate="'+esc(opt.id)+'" title="Duplicar sección" aria-label="Duplicar sección">⧉</button><button type="button" class="small danger" data-section-delete="'+esc(opt.id)+'" title="Borrar sección" aria-label="Borrar sección">🗑</button></span></div>';
  }).join('');
- return '<div class="rail-sections">'+rows+sectionEditorMarkup()+heroCarouselEditorMarkup()+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
+ return '<div class="rail-sections">'+rows+sectionEditorMarkup()+heroCarouselEditorMarkup()+heroSlidesEditorMarkup()+heroHeaderEditorMarkup()+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
 }
 function reservationsEditorMarkup(){
  if(state.activeSectionId==='reservations'){
@@ -3047,6 +3130,11 @@ const grpDel=event.target.closest('[data-group-delete]');if(grpDel){deleteGroup(
 const grpSel=event.target.closest('[data-group-select]');if(grpSel){const section=activeSection();const group=sectionGroups(section).find(g=>g.id===grpSel.dataset.groupSelect);if(group){setSelection(group.elements.map(e=>e.id));}return;}
 const partAlign=event.target.closest('[data-part-align]');if(partAlign){const item=findPartElement(partAlign.dataset.partEl);if(item){item.textAlign=partAlign.dataset.partAlign;item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
 const grpStyle=event.target.closest('[data-group-style]');if(grpStyle){const item=findPartElement(grpStyle.dataset.groupEl);if(item){if(grpStyle.dataset.groupStyle==='bold')item.fontWeight=String(item.fontWeight||'400')==='700'?'400':'700';else item.fontStyle=item.fontStyle==='italic'?'normal':'italic';item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();render();}return;}
+const slidesMode=event.target.closest('[data-hero-slides-mode]');if(slidesMode){ensureHeroSlides();C.heroSlides.mode=slidesMode.dataset.heroSlidesMode==='per-slide'?'per-slide':'same';commitSnapshot();render();return;}
+const slidePrev=event.target.closest('[data-hero-slide-prev]');if(slidePrev){heroCarouselShow(heroCarouselIndex-1);heroCarouselStartTimer();render();return;}
+const slideNext=event.target.closest('[data-hero-slide-next]');if(slideNext){heroCarouselShow(heroCarouselIndex+1);heroCarouselStartTimer();render();return;}
+const promoShow=event.target.closest('[data-hero-promo-show]');if(promoShow){if(promoShow.checked){if(!C.promo||!String(C.promo).trim())set('promo',HERO_PROMO_DEFAULT);}else{set('promo','');}commitSnapshot();render();return;}
+const photoMove=event.target.closest('[data-hero-photo-move]');if(photoMove){ensureHeroCarousel();const i=Number(photoMove.dataset.heroPhotoIndex);const dir=Number(photoMove.dataset.heroPhotoDir||0);const list=C.heroCarousel.images;const j=i+dir;if(i<0||j<0||i>=list.length||j>=list.length)return;const t=list[i];list[i]=list[j];list[j]=t;heroCarouselIndex=Math.max(0,Math.min(list.length-1,heroCarouselIndex));commitSnapshot();render();return;}
 const carPrev=event.target.closest('[data-carousel-prev]');if(carPrev){heroCarouselShow(heroCarouselIndex-1);heroCarouselStartTimer();return;}
 const carNext=event.target.closest('[data-carousel-next]');if(carNext){heroCarouselShow(heroCarouselIndex+1);heroCarouselStartTimer();return;}
 const carToggle=event.target.closest('[data-carousel-toggle]');if(carToggle){heroCarouselPaused=!heroCarouselPaused;if(heroCarouselPaused)clearInterval(heroCarouselTimer);else heroCarouselStartTimer();render();return;}
@@ -3088,6 +3176,20 @@ if(path.indexOf('brand.')===0)applyBrandToCanvas();
 });
 $('panel').addEventListener('input',event=>{
  if(event.target.matches('[data-background-color-picker]')){const item=selectedElement();if(!item)return;item.backgroundColor=event.target.value;const textInput=$('inspector-content')?.querySelector('[data-prop="backgroundColor"]');if(textInput)textInput.value=event.target.value;syncElementDom($('canvas-stage'),item);syncSectionsToContent();dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();return;}const partEl=event.target.dataset.partEl,partField=event.target.dataset.partField;
+const heroSlideField=event.target.dataset.heroSlideField;
+if(heroSlideField){
+ const idx=Number(event.target.dataset.heroSlideIndex||heroCarouselIndex);
+ ensureHeroSlides();
+ const s=heroSlidesSettings();
+ const slide=s.slides[Math.max(0,Math.min(s.slides.length-1,idx))];
+ if(slide){
+  const stored=(C.heroSlides.slides||[]).find(function(x){return x&&typeof x==='object'&&x.src===slide.src;});
+  if(stored)stored[heroSlideField]=event.target.value;
+ }
+ heroSlideTextApplyToCanvas();
+ dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();
+ return;
+}
 if(partEl&&partField){
  const item=findPartElement(partEl);if(!item)return;
  const numeric=['x','y','width','height','rotation','opacity','fontSize','borderRadius','borderWidth','filterBrightness','filterContrast','filterSaturation','filterBlur','letterSpacing'];
@@ -3126,6 +3228,7 @@ const brandChange=event.target.dataset.path;if(brandChange&&brandChange.indexOf(
 const carAuto=event.target.closest('[data-carousel-auto]');if(carAuto){ensureHeroCarousel();C.heroCarousel.auto=carAuto.checked;commitSnapshot();heroCarouselStartTimer();return;}
  const carSec=event.target.closest('[data-carousel-seconds]');if(carSec){ensureHeroCarousel();C.heroCarousel.seconds=Math.max(3,Math.min(15,Math.round(Number(carSec.value)||5)));commitSnapshot();heroCarouselStartTimer();return;}
  const carPhoto=event.target.closest('[data-carousel-photo]');if(carPhoto){ensureHeroCarousel();const src=carPhoto.dataset.carouselPhoto;const list=C.heroCarousel.images.slice();const i=list.indexOf(src);if(carPhoto.checked&&i<0)list.push(src);if(!carPhoto.checked&&i>=0){if(list.length<=1){carPhoto.checked=true;toast('El carrusel necesita al menos una foto.');return;}list.splice(i,1);}C.heroCarousel.images=list;commitSnapshot();render();return;}
+ const carPhotoSrc=event.target.closest('[data-carousel-photo-src]');if(carPhotoSrc){ensureHeroCarousel();const i=Number(carPhotoSrc.dataset.heroPhotoIndex);const v=String(carPhotoSrc.value||'').trim();const list=C.heroCarousel.images.slice();if(!v||v.length>200){toast('Escribe el nombre de la foto o su enlace (máximo 200 caracteres).');render();return;}if(list.indexOf(v)>=0&&list.indexOf(v)!==i){toast('Esa foto ya está en el carrusel.');render();return;}list[i]=v;C.heroCarousel.images=list;commitSnapshot();render();return;}
  const iconCat=event.target.closest('[data-icon-category]');
  if(iconCat){iconFilter.cat=iconCat.value;const grid=$('panel').querySelector('[data-icon-grid]');if(grid)grid.innerHTML=iconGridItems();const picker=$('panel').querySelector('[data-icon-picker-grid]');if(picker)picker.innerHTML=iconPickerItems();return;}
  const figureSel=event.target.closest('[data-shape-figure]');
@@ -3136,7 +3239,7 @@ const carAuto=event.target.closest('[data-carousel-auto]');if(carAuto){ensureHer
  if(textPreset&&textPreset.value){const item=selectedElement();if(item&&(item.type==='text'||item.type==='shape')){applyTextStylePreset(item,textPreset.value);item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();renderInspector();}return;}
  if(event.target.id==='shape-image-upload'){upload(event.target.files[0],'background');event.target.value='';return;}
  if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');event.target.value='';return;}
-if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path||event.target.dataset.partEl){commitSnapshot();}});
+if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path||event.target.dataset.partEl||event.target.dataset.heroSlideField){commitSnapshot();}});
 function validateSectionResourcesBeforeSave(content){
  const errors=[],sections=content?.sectionEditors;
  if(!sections||typeof sections!=='object'||Array.isArray(sections))return ['La estructura sectionEditors no es válida.'];

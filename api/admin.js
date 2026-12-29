@@ -256,7 +256,7 @@ function validateVisualSections(content) {
  * así que ahí se validan los valores conocidos y cualquier campo que parezca
  * una URL, un enlace o CSS, sin inventar una lista cerrada de claves.
  */
-const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel', 'brand']);
+const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel', 'brand', 'heroSlides', 'logo']);
 const URL_FIELDS = new Set(['src', 'image', 'url', 'videoUrl', 'href', 'link', 'backgroundImage']);
 const BINDING_FIELDS = new Set(['binding', 'bindingField', 'contentBinding', 'linkBinding']);
 
@@ -342,6 +342,23 @@ function validateContent(content) {
         if (typeof src !== 'string' || !src.trim() || src.length > 200 || !isSafeResourceUrl(src, { allowDataImage: false })) errors.push('heroCarousel.images[' + i + ']: foto no permitida.');
       });
     }
+  }
+  const heroSlides = obj('heroSlides', content.heroSlides, new Set(['mode', 'slides']));
+  if (heroSlides) {
+    if (heroSlides.mode !== undefined && heroSlides.mode !== 'same' && heroSlides.mode !== 'per-slide') errors.push('heroSlides.mode: debe ser "same" o "per-slide".');
+    if (heroSlides.slides !== undefined) {
+      if (!Array.isArray(heroSlides.slides) || heroSlides.slides.length > 6) errors.push('heroSlides.slides: debe ser una lista de hasta 6 diapositivas.');
+      else heroSlides.slides.forEach((s, i) => {
+        if (!s || typeof s !== 'object' || Array.isArray(s)) { errors.push('heroSlides.slides[' + i + ']: diapositiva inválida.'); return; }
+        for (const k of Object.keys(s)) if (!['src', 'title', 'l1', 'l2'].includes(k)) errors.push('heroSlides.slides[' + i + '].' + k + ': clave desconocida.');
+        if (s.src !== undefined && (typeof s.src !== 'string' || !s.src.trim() || s.src.length > 200 || !isSafeResourceUrl(s.src, { allowDataImage: false }))) errors.push('heroSlides.slides[' + i + '].src: foto no permitida.');
+        ['title', 'l1', 'l2'].forEach(f => { if (s[f] !== undefined) str('heroSlides.slides[' + i + '].' + f, s[f], 200); });
+      });
+    }
+  }
+  if (content.logo !== undefined) {
+    if (typeof content.logo !== 'string' || content.logo.length > 200) errors.push('logo: debe ser un texto de máximo 200 caracteres.');
+    else if (content.logo.trim() && !isSafeResourceUrl(content.logo, { allowDataImage: false })) errors.push('logo: enlace de imagen no permitido.');
   }
 const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg', 'bg', 'surface', 'ink', 'muted', 'headingFont', 'bodyFont', 'buttonBg', 'buttonText', 'buttonRadius']));
   if (brand) {
