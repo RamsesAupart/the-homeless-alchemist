@@ -256,7 +256,7 @@ function validateVisualSections(content) {
  * así que ahí se validan los valores conocidos y cualquier campo que parezca
  * una URL, un enlace o CSS, sin inventar una lista cerrada de claves.
  */
-const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel', 'brand', 'heroSlides', 'logo']);
+const TOP_LEVEL_KEYS = new Set(['promo', 'hero', 'welcome', 'videoId', 'events', 'identity', 'subscribe', 'contact', 'menu', 'sectionTitles', 'gallery', 'customSections', 'sectionEditors', 'heroButtons', 'reservations', 'mosaic', 'textStyles', 'heroCarousel', 'brand', 'heroSlides', 'logo', 'actionButton']);
 const URL_FIELDS = new Set(['src', 'image', 'url', 'videoUrl', 'href', 'link', 'backgroundImage']);
 const BINDING_FIELDS = new Set(['binding', 'bindingField', 'contentBinding', 'linkBinding']);
 
@@ -428,9 +428,18 @@ const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg',
       }
     }
   }
-  const menu = obj('menu', content.menu, new Set(['home', 'collection', 'events', 'play', 'subscribe', 'contact', 'order', 'hidden']));
+  const menu = obj('menu', content.menu, new Set(['home', 'collection', 'events', 'play', 'subscribe', 'contact', 'order', 'hidden', 'video', 'marketing', 'welcome', 'identity', 'reservations', 'mosaic']));
   if (menu) {
     for (const [key, value] of Object.entries(menu)) str('menu.' + key, value, 500);
+  }
+  const actionButton = obj('actionButton', content.actionButton, new Set(['show', 'label', 'linkType', 'link']));
+  if (actionButton) {
+    if (actionButton.show !== undefined && typeof actionButton.show !== 'boolean') errors.push('actionButton.show debe ser verdadero o falso.');
+    str('actionButton.label', actionButton.label, 100);
+    if (actionButton.linkType !== undefined && !['none', 'section', 'external'].includes(actionButton.linkType)) errors.push('actionButton.linkType debe ser none, section o external.');
+    str('actionButton.link', actionButton.link, 300);
+    if (actionButton.linkType === 'external' && actionButton.link !== undefined && !/^https:\/\//.test(actionButton.link)) errors.push('actionButton.link debe empezar por https:// cuando es externo.');
+    if (actionButton.linkType === 'section' && actionButton.link !== undefined && !/^#/.test(actionButton.link)) errors.push('actionButton.link debe empezar por # cuando es una sección del sitio.');
   }
   const sectionTitles = obj('sectionTitles', content.sectionTitles, new Set(['video', 'events', 'collection', 'identity', 'play', 'contact', 'home', 'welcome', 'marketing', 'subscribe', 'gallery', 'navigation', 'reservations', 'mosaic']));
   if (sectionTitles) {

@@ -561,6 +561,26 @@ function brandSettings(){
  return {gold:hex(raw.gold,BRAND_DEFAULTS.gold),goldHi:hex(raw.goldHi,BRAND_DEFAULTS.goldHi),headerBg:hex(raw.headerBg,BRAND_DEFAULTS.headerBg),bg:hex(raw.bg,BRAND_DEFAULTS.bg),surface:hex(raw.surface,BRAND_DEFAULTS.surface),ink:hex(raw.ink,BRAND_DEFAULTS.ink),muted:hex(raw.muted,BRAND_DEFAULTS.muted),headingFont:font(raw.headingFont,BRAND_DEFAULTS.headingFont),bodyFont:font(raw.bodyFont,BRAND_DEFAULTS.bodyFont),buttonBg:(raw.buttonBg===undefined||raw.buttonBg==='')?'':hex(raw.buttonBg,BRAND_DEFAULTS.gold),buttonText:hex(raw.buttonText,BRAND_DEFAULTS.buttonText),buttonRadius:Number.isFinite(r)?Math.max(0,Math.min(999,r)):BRAND_DEFAULTS.buttonRadius};
 }
 function ensureBrand(){if(!C.brand||typeof C.brand!=='object')C.brand={};const s=brandSettings();C.brand={gold:s.gold,goldHi:s.goldHi,headerBg:s.headerBg,bg:s.bg,surface:s.surface,ink:s.ink,muted:s.muted,headingFont:s.headingFont,bodyFont:s.bodyFont,buttonBg:s.buttonBg,buttonText:s.buttonText,buttonRadius:s.buttonRadius};return C.brand;}
+/* Paso 11 — Botón de acción y navegación. El botón de acción vive en
+ * content.json como "actionButton": se ve en el encabezado, sigue el kit
+ * de marca (es un .btn dorado) y su destino se elige en una lista cuando
+ * es una sección del sitio. Por defecto se ve y dice "Marketing creativo"
+ * hacia Marketing, como el botón de acción de GoDaddy. */
+const ACTION_BUTTON_DEFAULTS={show:true,label:'Marketing creativo',linkType:'section',link:'#marketing'};
+const MENU_EXTRA_LINKS=[['video','Video'],['marketing','Marketing'],['welcome','Welcome'],['identity','Identity'],['reservations','Reservations'],['mosaic','Mosaic']];
+const MENU_FIXED_KEYS=['home','collection','events','play','subscribe','contact'];
+function actionButtonSettings(){
+ const raw=(C&&C.actionButton&&typeof C.actionButton==='object')?C.actionButton:{};
+ const type=['none','section','external'].indexOf(raw.linkType)>=0?raw.linkType:'section';
+ return {show:raw.show!==false,label:typeof raw.label==='string'&&raw.label.trim()?raw.label:ACTION_BUTTON_DEFAULTS.label,linkType:type,link:typeof raw.link==='string'&&raw.link.trim()?raw.link:ACTION_BUTTON_DEFAULTS.link};
+}
+function ensureActionButton(){if(!C.actionButton||typeof C.actionButton!=='object')C.actionButton={};const s=actionButtonSettings();C.actionButton={show:s.show,label:s.label,linkType:s.linkType,link:s.link};return C.actionButton;}
+function navMenuItems(){
+ const nav=state.sectionModel.views.navigation;
+ const items=(nav?.elements||[]).filter(function(e){return typeof e.binding==='string'&&e.binding.indexOf('menu.')===0;});
+ return items.slice().sort(function(a,b){return (Number(a.y||0)-Number(b.y||0))||(Number(a.x||0)-Number(b.x||0));}).map(function(e){return {key:e.binding.replace(/^menu\./,''),el:e};});
+}
+function heroButtonElement(n){const home=state.sectionModel.views.home;return (home?.elements||[]).find(function(e){return e.id==='home-hero-btn-'+(n+1);})||null;}
 function brandCssVars(){
  const s=brandSettings();
  return {'--gold':s.gold,'--gold-hi':s.goldHi,'--header-bg':s.headerBg,'--bg':s.bg,'--surface':s.surface,'--ink':s.ink,'--muted':s.muted,'--type':'"'+s.headingFont+'",Georgia,serif','--sans':'"'+s.bodyFont+'",system-ui,sans-serif','--btn-bg':s.buttonBg||s.gold,'--btn-text':s.buttonText,'--btn-radius':s.buttonRadius+'px','--btn-hover':s.goldHi};
@@ -711,6 +731,42 @@ function heroHeaderEditorMarkup(){
  +'<p class="rail-note">El teléfono se ve en Contacto y en el pie de la página. En la barra de arriba no aparece ningún teléfono hoy.</p>';
  return html+'</section>';
 }
+function actionButtonEditorMarkup(){
+ if(state.activeSectionId!=='navigation')return '';
+ const ab=actionButtonSettings();
+ const destOptions=[['section','Sección del sitio'],['external','Página web externa'],['none','Sin enlace']];
+ const destSelect='<label>Destino<select data-action-link-type>'+destOptions.map(function(o){return '<option value="'+o[0]+'"'+(ab.linkType===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+ let destField='';
+ if(ab.linkType==='section')destField='<label>Sección del sitio<select data-action-link-section>'+SITE_SECTION_LINKS.map(function(o){return '<option value="'+o[0]+'"'+(ab.link===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+ else if(ab.linkType==='external')destField='<label>Dirección web<input data-path="actionButton.link" value="'+esc(ab.link)+'" placeholder="https://… o https://wa.me/…"></label>';
+ let html='<section class="section-editor action-button-editor" aria-label="Botón de acción y navegación"><strong>Botón de acción</strong><p class="rail-note">El botón dorado del encabezado, junto al carrito. Sigue el kit de marca (Tema).</p>'
+ +'<label class="carousel-check"><input type="checkbox" data-path="actionButton.show"'+(ab.show?' checked':'')+'> Mostrar el botón de acción</label>'
+ +'<label>Etiqueta<input data-path="actionButton.label" value="'+esc(ab.label)+'" placeholder="Marketing creativo"></label>'
+ +destSelect+destField;
+ const btns=[heroButtonElement(0),heroButtonElement(1)];
+ html+='<strong>Botones del héroe</strong><p class="rail-note">Los dos botones de Inicio. Su texto y su destino se guardan en los botones del héroe; el título y las frases siguen mandados por "Texto del héroe · por foto" (Paso 10).</p>';
+ btns.forEach(function(btn,n){
+  if(!btn)return;
+  const ltRaw=deriveLinkType(btn);
+  const lt=ltRaw==='action'?'none':ltRaw; /* un botón del héroe con una "acción dentro del sitio" (Propiedades) se ve aquí como "Sin enlace": la página pública no pinta acciones en el héroe */
+  html+='<div class="group-card"><div class="group-card-head"><strong>Botón '+(n+1)+'</strong></div>'
+  +'<label>Texto<input data-hero-btn="'+n+'" data-hero-btn-field="content" value="'+esc(btn.content||'')+'"></label>'
+  +'<label>Destino<select data-hero-btn-type="'+n+'">'+[['section','Sección del sitio'],['external','Página web externa'],['none','Sin enlace']].map(function(o){return '<option value="'+o[0]+'"'+(lt===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+  if(lt==='section')html+='<label>Sección del sitio<select data-hero-btn-link-section="'+n+'">'+SITE_SECTION_LINKS.map(function(o){return '<option value="'+o[0]+'"'+(btn.link===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+  else if(lt==='external')html+='<label>Dirección web<input data-hero-btn="'+n+'" data-hero-btn-field="link" value="'+esc(btn.link||'')+'" placeholder="https://… o https://wa.me/…"></label>';
+  html+='</div>';
+ });
+ const items=navMenuItems();
+ const avail=MENU_EXTRA_LINKS.filter(function(o){return !items.some(function(it){return it.key===o[0];});});
+ html+='<strong>Navegación del sitio</strong><p class="rail-note">Los enlaces del menú. Cambia el texto, oculta uno, o muévelo con ↑ ↓. Los 6 de siempre no se pueden borrar, solo ocultar; los que añadas sí se pueden borrar.</p>';
+ items.forEach(function(it){
+  const fixed=MENU_FIXED_KEYS.indexOf(it.key)>=0;
+  html+='<div class="menu-row"><input data-path="menu.'+esc(it.key)+'" value="'+esc(typeof C.menu[it.key]==='string'?C.menu[it.key]:it.el.content||'')+'" aria-label="Texto del enlace"><label class="menu-hide"><input type="checkbox" data-menu-hide="'+esc(it.key)+'"'+(it.el.visible===false?' checked':'')+'> Oculto</label><button type="button" class="small" data-menu-move="'+esc(it.key)+'" data-menu-dir="-1" title="Subir en el menú">↑</button><button type="button" class="small" data-menu-move="'+esc(it.key)+'" data-menu-dir="1" title="Bajar en el menú">↓</button>'+(fixed?'':'<button type="button" class="small danger" data-menu-remove="'+esc(it.key)+'" title="Quitar este enlace">🗑</button>')+'</div>';
+ });
+ if(avail.length)html+='<label>Añadir enlace<select data-menu-add-select>'+avail.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select></label><button type="button" class="small" data-menu-add>Añadir enlace al menú</button>';
+ return html+'</section>';
+}
+
 function sectionEditorMarkup(){
  const section=activeSection();if(!section)return '';
  const customIndex=(C.customSections||[]).findIndex((entry,index)=>'custom-'+String(entry.id||index)===state.activeSectionId);
@@ -865,11 +921,11 @@ function syncSectionsToContent(){
  });
  if(C.menu&&typeof C.menu==='object'){
   const hidden=[];
-  const nav=state.sectionModel.views.navigation;
-  (nav?.elements||[]).forEach(item=>{if(item.visible===false&&typeof item.binding==='string'){const k=item.binding.replace(/^menu\./,'');if(k)hidden.push(k);}});
+  const navItems=navMenuItems();
+  navItems.forEach(function(it){if(it.el.visible===false&&it.key)hidden.push(it.key);});
   C.menu.hidden=hidden.join(',');
-  const order=['home','collection','events','play','subscribe','contact'].filter(k=>!hidden.includes(k));
-  C.menu.order=order.join(',');
+  const order=navItems.map(function(it){return it.key;}).filter(function(k){return k&&!hidden.includes(k);});
+  if(order.length)C.menu.order=order.join(',');
  }
 }
 function snapshot(){syncSectionsToContent();return JSON.stringify({content:C,state:{activeSectionId:state.activeSectionId,selectedElementId:state.selectedElementId,zoom:state.zoom,sectionModel:{schemaVersion:state.sectionModel.schemaVersion,sections:state.sectionModel.sections}}});}
@@ -1276,7 +1332,7 @@ function exportProjectJSON(){
 function validateImportedContent(data){
  const errors=[];
  if(!data||typeof data!=='object'||Array.isArray(data))return ['El archivo no es un proyecto válido: debe ser un objeto JSON.'];
- const allowed=new Set(['promo','hero','welcome','videoId','events','identity','subscribe','contact','menu','sectionTitles','gallery','customSections','sectionEditors','heroButtons','reservations','mosaic','textStyles','heroCarousel','heroSlides','logo']);
+ const allowed=new Set(['promo','hero','welcome','videoId','events','identity','subscribe','contact','menu','sectionTitles','gallery','customSections','sectionEditors','heroButtons','reservations','mosaic','textStyles','heroCarousel','heroSlides','logo','brand','actionButton']);
  Object.keys(data).forEach(key=>{if(!allowed.has(key))errors.push('Clave desconocida: '+key+'.');});
  if(!data.hero||typeof data.hero!=='object')errors.push('Falta "hero".');
  if(!data.welcome||typeof data.welcome!=='object')errors.push('Falta "welcome".');
@@ -1853,7 +1909,7 @@ function sectionListMarkup(){
   if(!isCustom)return '<div class="rail-section-row">'+btn+'</div>';
   return '<div class="rail-section-row">'+btn+'<span class="rail-section-actions"><button type="button" class="small" data-section-up="'+esc(opt.id)+'" title="Subir sección" aria-label="Subir sección">↑</button><button type="button" class="small" data-section-down="'+esc(opt.id)+'" title="Bajar sección" aria-label="Bajar sección">↓</button><button type="button" class="small" data-section-duplicate="'+esc(opt.id)+'" title="Duplicar sección" aria-label="Duplicar sección">⧉</button><button type="button" class="small danger" data-section-delete="'+esc(opt.id)+'" title="Borrar sección" aria-label="Borrar sección">🗑</button></span></div>';
  }).join('');
- return '<div class="rail-sections">'+rows+sectionEditorMarkup()+heroCarouselEditorMarkup()+heroSlidesEditorMarkup()+heroHeaderEditorMarkup()+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
+ return '<div class="rail-sections">'+rows+sectionEditorMarkup()+heroCarouselEditorMarkup()+heroSlidesEditorMarkup()+heroHeaderEditorMarkup()+actionButtonEditorMarkup()+reservationsEditorMarkup()+eventVideoEditorMarkup()+'</div>';
 }
 function reservationsEditorMarkup(){
  if(state.activeSectionId==='reservations'){
@@ -3142,6 +3198,10 @@ const brandReset=event.target.closest('[data-brand-reset]');if(brandReset){if(!c
 const brandSwatch=event.target.closest('[data-brand-swatch]');if(brandSwatch){const spec=String(brandSwatch.dataset.brandSwatch||'');const cut=spec.indexOf(':');if(cut>0){ensureBrand();const field=spec.slice(0,cut),hex=spec.slice(cut+1);if(Object.prototype.hasOwnProperty.call(BRAND_DEFAULTS,field)&&BRAND_HEX.test(hex)){C.brand[field]=hex.toLowerCase();commitSnapshot();render();}}return;}
 const brandFollow=event.target.closest('[data-brand-follow-gold]');if(brandFollow){ensureBrand();C.brand.buttonBg='';commitSnapshot();render();toast('El botón vuelve a seguir el dorado.');return;}
 const carReset=event.target.closest('[data-carousel-reset]');if(carReset){ensureHeroCarousel();C.heroCarousel.images=HERO_CAROUSEL_DEFAULT_IMAGES.slice();commitSnapshot();render();toast('Carrusel restablecido a las 6 fotos.');return;}
+ const menuMove=event.target.closest('[data-menu-move]');if(menuMove){const key=menuMove.dataset.menuMove,dir=Number(menuMove.dataset.menuDir||0);const items=navMenuItems();const i=items.findIndex(function(it){return it.key===key;});const j=i+dir;if(i<0||j<0||j>=items.length)return;const a=items[i].el,b=items[j].el;['x','y'].forEach(function(p){const t=a[p];a[p]=b[p];b[p]=t;});['layoutDesktop','layoutMobile'].forEach(function(dev){if(a[dev]&&b[dev]){['x','y'].forEach(function(p){const t=a[dev][p];a[dev][p]=b[dev][p];b[dev][p]=t;});}});syncSectionsToContent();commitSnapshot();render();return;}
+ const menuAdd=event.target.closest('[data-menu-add]');if(menuAdd){const sel=$('panel').querySelector('[data-menu-add-select]');const key=sel?sel.value:'';const found=MENU_EXTRA_LINKS.find(function(o){return o[0]===key;});if(!found){toast('Elige qué enlace añadir.');return;}const nav=state.sectionModel.views.navigation;if(!nav){toast('No se pudo abrir la navegación.');return;}const items=navMenuItems();const last=items[items.length-1];let nx=30,ny=24;if(last){const lx=Number(last.el.x||0),ly=Number(last.el.y||0);if(lx+180+10+180<=960){nx=lx+190;ny=ly;}else{nx=30;ny=ly+86;}}const maxZ=Math.max(0,...(nav.elements||[]).map(function(e){return Number(e.zIndex||0);}));const el={id:'nav-menu-'+key,type:'text',name:'Menú '+found[1],content:found[1],x:nx,y:ny,width:180,height:70,rotation:0,zIndex:maxZ+1,opacity:1,visible:true,backgroundColor:'transparent',color:'#ffffff',fontFamily:'inherit',fontSize:20,fontWeight:'400',binding:'menu.'+key,src:'',locked:false,layoutMobile:{x:nx,y:ny,width:180,height:70},layoutDesktop:{x:nx,y:ny,width:180,height:70}};nav.elements.push(el);set('menu.'+key,found[1]);syncSectionsToContent();commitSnapshot();render();toast('Enlace «'+found[1]+'» añadido al menú.');return;}
+ const menuRemove=event.target.closest('[data-menu-remove]');if(menuRemove){const key=menuRemove.dataset.menuRemove;if(MENU_FIXED_KEYS.indexOf(key)>=0){toast('Ese enlace no se puede borrar, solo ocultar.');return;}const nav=state.sectionModel.views.navigation;const item=(nav?.elements||[]).find(function(e){return e.binding==='menu.'+key;});const label=(C.menu&&C.menu[key])||key;if(!confirm('¿Quitar el enlace «'+label+'» del menú?'))return;if(nav)nav.elements=nav.elements.filter(function(e){return e!==item;});if(C.menu)delete C.menu[key];syncSectionsToContent();commitSnapshot();render();toast('Enlace quitado del menú. Ctrl+Z para recuperarlo.');return;}
+
 const thumb=event.target.closest('[data-section-id]');if(thumb){hydrateSectionFromThumbnail(thumb.dataset.sectionId);state.activeSectionId=thumb.dataset.sectionId;state.selectedElementId=null;selectedIds=[];render();return;}
  const layerAction=event.target.closest('[data-layer-action]');if(layerAction){const section=activeSection(),item=section?.elements.find(x=>x.id===layerAction.dataset.layerId);if(item){const op=layerAction.dataset.layerAction;if(op==='delete'){setSelection([item.id]);deleteSelected();return;}if(op==='hide')item.visible=item.visible===false?true:false;if(op==='lock')item.locked=item.locked!==true;if(op==='up')moveLayer(item.id,1);if(op==='down')moveLayer(item.id,-1);setSelection([item.id]);commitSnapshot();render();}return;}
  const mobileTab=event.target.closest('[data-mobile-tab]');if(mobileTab){const tab=mobileTab.dataset.mobileTab;railTab=tab;inspectorOpen=tab==='properties';state.thumbsCollapsed=true;render();requestAnimationFrame(()=>{if(tab==='sections')fitThumbnailScales($('canvas-thumbnails'));});if(tab==='layers'){const list=$('panel').querySelector('.layer-list');list?.scrollIntoView({block:'nearest'});}return;}
@@ -3190,6 +3250,14 @@ if(heroSlideField){
  dirty=true;$('save')?.classList.add('dirty');schedulePublicPreviewRefresh();
  return;
 }
+ const heroBtnField=event.target.dataset.heroBtnField;
+ if(heroBtnField!==undefined){
+  const n=Number(event.target.dataset.heroBtn);
+  const btn=heroButtonElement(n);
+  if(btn){btn[heroBtnField]=event.target.value;syncSectionsToContent();schedulePublicPreviewRefresh();dirty=true;$('save')?.classList.add('dirty');}
+  return;
+ }
+
 if(partEl&&partField){
  const item=findPartElement(partEl);if(!item)return;
  const numeric=['x','y','width','height','rotation','opacity','fontSize','borderRadius','borderWidth','filterBrightness','filterContrast','filterSaturation','filterBlur','letterSpacing'];
@@ -3235,11 +3303,17 @@ const carAuto=event.target.closest('[data-carousel-auto]');if(carAuto){ensureHer
  if(figureSel){const item=selectedElement();if(item&&item.type==='shape'){const v=figureSel.value;if(v.indexOf('variant:')===0){item.shapeKind='rounded';item.shapeVariant=v.slice(8);}else{item.shapeKind=v;delete item.shapeVariant;}syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();renderInspector();}return;}
  const linkTypeSel=event.target.closest('[data-prop="linkType"]');
  if(linkTypeSel){const item=selectedElement();if(item&&item.type==='button'){const t=linkTypeSel.value;item.linkType=t;if(t==='external'&&!String(item.link||'').startsWith('http'))item.link='https://';if(t==='section'&&String(item.link||'').charAt(0)!=='#')item.link='#welcome';if(t==='action'){item.link='';item.linkAction=item.linkAction||'top';}if(t==='none'){item.link='';}syncSectionsToContent();commitSnapshot();renderInspector();}return;}
+ const actionType=event.target.closest('[data-action-link-type]');if(actionType){ensureActionButton();const t=actionType.value;C.actionButton.linkType=t;if(t==='external'&&!String(C.actionButton.link||'').startsWith('http'))C.actionButton.link='https://';if(t==='section'&&String(C.actionButton.link||'').charAt(0)!=='#')C.actionButton.link='#marketing';if(t==='none')C.actionButton.link='';commitSnapshot();render();return;}
+ const actionSection=event.target.closest('[data-action-link-section]');if(actionSection){ensureActionButton();C.actionButton.linkType='section';C.actionButton.link=actionSection.value;commitSnapshot();render();return;}
+ const heroBtnType=event.target.closest('[data-hero-btn-type]');if(heroBtnType){const n=Number(heroBtnType.dataset.heroBtnType);const btn=heroButtonElement(n);if(btn){const t=heroBtnType.value;btn.linkType=t;if(t==='external'&&!String(btn.link||'').startsWith('http'))btn.link='https://';if(t==='section'&&String(btn.link||'').charAt(0)!=='#')btn.link='#welcome';if(t==='none')btn.link='';syncSectionsToContent();commitSnapshot();render();}return;}
+ const heroBtnSection=event.target.closest('[data-hero-btn-link-section]');if(heroBtnSection){const n=Number(heroBtnSection.dataset.heroBtnLinkSection);const btn=heroButtonElement(n);if(btn){btn.linkType='section';btn.link=heroBtnSection.value;syncSectionsToContent();commitSnapshot();render();}return;}
+ const menuHide=event.target.closest('[data-menu-hide]');if(menuHide){const key=menuHide.dataset.menuHide;const item=navMenuItems().find(function(it){return it.key===key;});if(item){item.el.visible=menuHide.checked?false:true;syncSectionsToContent();commitSnapshot();render();}return;}
+
  const textPreset=event.target.closest('[data-text-style-preset]');
  if(textPreset&&textPreset.value){const item=selectedElement();if(item&&(item.type==='text'||item.type==='shape')){applyTextStylePreset(item,textPreset.value);item._textStyleEdited=true;syncElementDom($('canvas-stage'),item);syncSectionsToContent();commitSnapshot();renderInspector();}return;}
  if(event.target.id==='shape-image-upload'){upload(event.target.files[0],'background');event.target.value='';return;}
  if(event.target.id==='canvas-image-upload'){upload(event.target.files[0],'selected');event.target.value='';return;}
-if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path||event.target.dataset.partEl||event.target.dataset.heroSlideField){commitSnapshot();}});
+if(event.target.id==='project-json-upload'){importProjectFile(event.target.files[0]);event.target.value='';return;}if(event.target.matches('[data-background-upload]')){upload(event.target.files[0],'background');event.target.value='';return;}if(event.target.dataset.prop||event.target.dataset.path||event.target.dataset.partEl||event.target.dataset.heroSlideField||event.target.dataset.heroBtn!==undefined){commitSnapshot();}});
 function validateSectionResourcesBeforeSave(content){
  const errors=[],sections=content?.sectionEditors;
  if(!sections||typeof sections!=='object'||Array.isArray(sections))return ['La estructura sectionEditors no es válida.'];
