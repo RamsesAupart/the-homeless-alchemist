@@ -759,20 +759,21 @@
           "locked": false
         },
         {
-          "id": "el-1798587608596-2equb",
+          "role": "image",
           "type": "image",
+          "x": 40,
+          "y": 40,
+          "width": 280,
+          "height": 180,
+          "zIndex": 16,
+          "id": "el-1798587608596-2equb",
           "name": "Imagen nueva",
           "isBackground": false,
           "content": "",
           "src": "https://jbodrwkfp64y5t7z.public.blob.vercel-storage.com/admin/1797770281608-1797728964691-ALamPxEAA0Fd743nM8ix8vQTIAphxt.jpg",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 40,
-          "y": 40,
-          "width": 280,
-          "height": 180,
           "rotation": 0,
-          "zIndex": 16,
           "opacity": 1,
           "filterBrightness": 1,
           "filterContrast": 1,
@@ -4748,5 +4749,19 @@
       "letterSpacing": 0,
       "textAlign": "center"
     }
+  },
+  "brand": {
+    "gold": "#b8860b",
+    "goldHi": "#d4a82a",
+    "headerBg": "#000000",
+    "bg": "#1c1c1c",
+    "surface": "#262626",
+    "ink": "#f2f2f2",
+    "muted": "#b5b5b5",
+    "headingFont": "Special Elite",
+    "bodyFont": "Work Sans",
+    "buttonBg": "",
+    "buttonText": "#ffffff",
+    "buttonRadius": 4
   }
 }
