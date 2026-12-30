@@ -4572,7 +4572,7 @@
           "x": 0,
           "y": 0,
           "width": 960,
-          "height": 560,
+          "height": 880,
           "zIndex": 0,
           "backgroundColor": "#0b1b35",
           "backgroundImage": "",
@@ -4591,7 +4591,7 @@
             "x": 0,
             "y": 0,
             "width": 960,
-            "height": 560
+            "height": 880
           },
           "layoutMobile": {
             "x": 0,
