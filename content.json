@@ -4643,7 +4643,7 @@
           "type": "text",
           "x": 58,
           "y": 190,
-          "width": 390,
+          "width": 840,
           "height": 290,
           "zIndex": 4,
           "fontSize": 19,
@@ -4663,7 +4663,7 @@
           "layoutDesktop": {
             "x": 58,
             "y": 190,
-            "width": 390,
+            "width": 840,
             "height": 290
           },
           "layoutMobile": {
