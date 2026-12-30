@@ -4601,7 +4601,7 @@
           "type": "text",
           "x": 60,
           "y": 28,
-          "width": 390,
+          "width": 840,
           "height": 92,
           "zIndex": 3,
           "fontSize": 40,
@@ -4621,7 +4621,7 @@
           "layoutDesktop": {
             "x": 60,
             "y": 28,
-            "width": 390,
+            "width": 840,
             "height": 92
           },
           "layoutMobile": {
