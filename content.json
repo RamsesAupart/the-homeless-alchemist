@@ -4766,7 +4766,7 @@
           "x": 40,
           "y": 385,
           "width": 280,
-          "height": 220,
+          "height": 3,
           "rotation": 0,
           "zIndex": 6,
           "opacity": 1,
@@ -4796,7 +4796,7 @@
             "x": 40,
             "y": 385,
             "width": 280,
-            "height": 220
+            "height": 3
           },
           "layoutMobile": {
             "x": 40,
