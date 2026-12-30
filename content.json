@@ -4617,7 +4617,7 @@
           "visible": true,
           "color": "#ffffff",
           "fontFamily": "Playfair Display",
-          "backgroundColor": "transparent",
+          "backgroundColor": "#071329",
           "layoutDesktop": {
             "x": 60,
             "y": 28,
