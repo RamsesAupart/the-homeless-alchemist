@@ -4735,7 +4735,7 @@
           "buttonShadow": "soft",
           "buttonShape": "square",
           "linkType": "section",
-          "link": "#welcome",
+          "link": "#contact",
           "borderRadius": 18,
           "borderWidth": 0,
           "borderColor": "#ffffff",
