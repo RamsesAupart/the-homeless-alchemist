@@ -4679,7 +4679,7 @@
           "type": "image",
           "x": 500,
           "y": 70,
-          "width": 402,
+          "width": 280,
           "height": 420,
           "zIndex": 2,
           "id": "custom-section-1798589872540-preset-image-1",
@@ -4698,7 +4698,7 @@
           "layoutDesktop": {
             "x": 500,
             "y": 70,
-            "width": 402,
+            "width": 280,
             "height": 420
           },
           "layoutMobile": {
