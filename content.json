@@ -167,41 +167,6 @@
           }
         },
         {
-          "role": "image",
-          "type": "image",
-          "x": 0,
-          "y": 0,
-          "width": 960,
-          "height": 620,
-          "zIndex": 1,
-          "id": "home-preset-image-1",
-          "name": "Imagen de sección",
-          "content": "",
-          "src": "",
-          "backgroundImage": "",
-          "isBackground": false,
-          "rotation": 0,
-          "opacity": 1,
-          "visible": true,
-          "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontWeight": "400",
-          "backgroundColor": "transparent",
-          "locked": false,
-          "layoutMobile": {
-            "x": 0,
-            "y": 0,
-            "width": 960,
-            "height": 620
-          },
-          "layoutDesktop": {
-            "x": 0,
-            "y": 0,
-            "width": 960,
-            "height": 620
-          }
-        },
-        {
           "role": "title",
           "type": "text",
           "x": 130,
