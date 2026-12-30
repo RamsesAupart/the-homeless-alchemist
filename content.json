@@ -4717,7 +4717,7 @@
           "x": 40,
           "y": 400,
           "width": 250,
-          "height": 64,
+          "height": 50,
           "zIndex": 5,
           "backgroundColor": "transparent",
           "backgroundImage": "",
@@ -4742,7 +4742,7 @@
           "buttonStyle": "gold",
           "buttonSize": "medium",
           "buttonShadow": "soft",
-          "buttonShape": "square",
+          "buttonShape": "pill",
           "linkType": "section",
           "link": "#contact",
           "borderRadius": 18,
@@ -4752,7 +4752,7 @@
             "x": 40,
             "y": 400,
             "width": 250,
-            "height": 64
+            "height": 50
           },
           "layoutMobile": {
             "x": 40,
