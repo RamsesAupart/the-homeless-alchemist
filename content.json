@@ -4680,7 +4680,7 @@
           "x": 500,
           "y": 70,
           "width": 280,
-          "height": 420,
+          "height": 170,
           "zIndex": 2,
           "id": "custom-section-1798589872540-preset-image-1",
           "name": "Imagen de sección",
@@ -4699,7 +4699,7 @@
             "x": 500,
             "y": 70,
             "width": 280,
-            "height": 420
+            "height": 170
           },
           "layoutMobile": {
             "x": 500,
