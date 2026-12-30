@@ -4765,7 +4765,7 @@
           "backgroundSize": "cover",
           "x": 40,
           "y": 385,
-          "width": 420,
+          "width": 280,
           "height": 220,
           "rotation": 0,
           "zIndex": 6,
@@ -4795,7 +4795,7 @@
           "layoutDesktop": {
             "x": 40,
             "y": 385,
-            "width": 420,
+            "width": 280,
             "height": 220
           },
           "layoutMobile": {
