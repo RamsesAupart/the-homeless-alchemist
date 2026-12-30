@@ -4604,8 +4604,8 @@
           "width": 840,
           "height": 70,
           "zIndex": 3,
-          "fontSize": 40,
-          "fontWeight": "600",
+          "fontSize": 48,
+          "fontWeight": "800",
           "id": "custom-section-1798589872540-preset-title-1",
           "name": "Ritual de la semana",
           "content": "Ritual de la semana",
@@ -4616,7 +4616,7 @@
           "opacity": 1,
           "visible": true,
           "color": "#ffffff",
-          "fontFamily": "inherit",
+          "fontFamily": "Playfair Display",
           "backgroundColor": "transparent",
           "layoutDesktop": {
             "x": 60,
@@ -4630,7 +4630,8 @@
             "width": 390,
             "height": 92
           },
-          "locked": false
+          "locked": false,
+          "textAlign": "center"
         },
         {
           "role": "body",
