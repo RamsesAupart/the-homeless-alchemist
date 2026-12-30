@@ -54,7 +54,8 @@
   "contact": {
     "email": "davinolivier@gmail.com",
     "displayEmail": "davinolivier@proton.me",
-    "phone": "+33 7 86 64 24 54"
+    "phone": "+33 7 86 64 24 54",
+    "whatsapp": "+33 7 86 64 24 54"
   },
   "menu": {
     "home": "Home",
@@ -89,6 +90,7 @@
   "customSections": [
     {
       "id": "section-1797770049881",
+      "visible": true,
       "title": "Nueva sección",
       "text": "",
       "image": "https://jbodrwkfp64y5t7z.public.blob.vercel-storage.com/admin/1797770281608-1797728964691-ALamPxEAA0Fd743nM8ix8vQTIAphxt.jpg",
@@ -101,6 +103,7 @@
     },
     {
       "id": "section-1797919111126",
+      "visible": true,
       "title": "Nueva sección",
       "text": "",
       "image": "",
@@ -113,6 +116,7 @@
     },
     {
       "id": "section-1798538832685",
+      "visible": true,
       "title": "Choose your ritual",
       "text": "Two ways to begin. Choose the one that fits you — details via WhatsApp.",
       "image": "",
@@ -125,6 +129,7 @@
     },
     {
       "id": "section-1798589872540",
+      "visible": true,
       "title": "Ritual de la semana",
       "text": "",
       "image": "",

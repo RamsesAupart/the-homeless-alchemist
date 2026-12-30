@@ -71,7 +71,7 @@
  }
  function findSection(doc,id,index){
   const def=PUBLIC_SECTIONS.find(item=>item[0]===id);
-  if(id.indexOf('custom-')===0)return doc.querySelector('#custom-sections > section:nth-of-type('+(Number(index)+1)+')');
+  if(id.indexOf('custom-')===0){var customs=doc.querySelectorAll('#custom-sections > section');for(var c=0;c<customs.length;c++){if(customs[c].dataset&&customs[c].dataset.customId===id)return customs[c];}return doc.querySelector('#custom-sections > section:nth-of-type('+(Number(index)+1)+')');}
   return def?doc.querySelector(def[2]):null;
  }
  function copyPublicStyles(root,doc){
@@ -439,7 +439,7 @@
    const entry=sectionEntries().find(item=>item.id===id);
    const source=entry?findSection(doc,id,entry.index):null;
    stage.replaceChildren();
-   if(!source){const label=entry?entry.label:id;const selector=entry&&entry.index!=null?'#custom-sections > section:nth-of-type('+(Number(entry.index)+1)+')':(PUBLIC_SECTIONS.find(item=>item[0]===id)||[])[2]||id;console.warn('[AlchemistPublicRenderer] Sin composición pública',{id,label,selector});const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='Esta sección no tiene una composición pública disponible: '+label+' ('+id+', '+selector+').';const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.style.cssText='display:inline-block;margin-top:16px;padding:10px 24px;border-radius:4px;background:#b8860b;color:#fff;border:0;cursor:pointer';retry.addEventListener('click',()=>refresh());missing.append(document.createElement('br'),retry);stage.append(missing);return;}
+   if(!source){const label=entry?entry.label:id;const selector=entry&&entry.index!=null?'#custom-sections > section[data-custom-id="'+entry.id+'"]':(PUBLIC_SECTIONS.find(item=>item[0]===id)||[])[2]||id;console.warn('[AlchemistPublicRenderer] Sin composición pública',{id,label,selector});const missing=document.createElement('div');missing.className='canvas-public-missing';missing.textContent='Esta sección no tiene una composición pública disponible: '+label+' ('+id+', '+selector+').';const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.style.cssText='display:inline-block;margin-top:16px;padding:10px 24px;border-radius:4px;background:#b8860b;color:#fff;border:0;cursor:pointer';retry.addEventListener('click',()=>refresh());missing.append(document.createElement('br'),retry);stage.append(missing);return;}
    const host=document.createElement('div');host.className='canvas-public-shadow-host';
    host.style.cssText='display:block;position:relative;width:960px;min-height:'+Number(fallbackHeight||sectionHeight(id))+'px;overflow:hidden;background:transparent';
    const root=host.attachShadow({mode:'open'});copyPublicStyles(root,doc);

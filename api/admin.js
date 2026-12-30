@@ -406,11 +406,15 @@ const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg',
   }
   const subscribe = obj('subscribe', content.subscribe, new Set(['title', 'text']));
   if (subscribe) { str('subscribe.title', subscribe.title, 200); str('subscribe.text', subscribe.text, 500); }
-  const contact = obj('contact', content.contact, new Set(['email', 'displayEmail', 'phone']));
+  const contact = obj('contact', content.contact, new Set(['email', 'displayEmail', 'phone', 'whatsapp']));
   if (contact) {
-    for (const key of ['email', 'displayEmail', 'phone']) {
+    for (const key of ['email', 'displayEmail', 'phone', 'whatsapp']) {
       str('contact.' + key, contact[key], 200);
       if (typeof contact[key] === 'string' && /[<>]/.test(contact[key])) errors.push('contact.' + key + ': valor inválido.');
+    }
+    if (typeof contact.whatsapp === 'string' && contact.whatsapp.trim()) {
+      const waDigits = contact.whatsapp.replace(/[^0-9]/g, '');
+      if (waDigits.length < 7 || waDigits.length > 15) errors.push('contact.whatsapp: número inválido.');
     }
   }
   const reservations = obj('reservations', content.reservations, new Set(['title', 'text', 'service', 'duration', 'details', 'buttonLabel']));
@@ -473,12 +477,13 @@ const brand = obj('brand', content.brand, new Set(['gold', 'goldHi', 'headerBg',
         const itemLabel = 'customSections[' + index + ']';
         if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(itemLabel + ': sección inválida.'); return; }
         for (const key of Object.keys(item)) {
-          if (!['id', 'title', 'text', 'image', 'videoUrl', 'font', 'color', 'background', 'preset', 'template'].includes(key)) {
+          if (!['id', 'title', 'text', 'image', 'videoUrl', 'font', 'color', 'background', 'preset', 'template', 'visible'].includes(key)) {
             errors.push(itemLabel + '.' + key + ': clave desconocida.');
           }
         }
         str(itemLabel + '.id', item.id, 200);
         str(itemLabel + '.title', item.title, 200);
+        if (item.visible !== undefined && typeof item.visible !== 'boolean') errors.push(itemLabel + '.visible: debe ser verdadero o falso.');
         str(itemLabel + '.text', item.text, 5000);
         if (item.image != null && item.image !== '' && !isSafeResourceUrl(item.image, { allowDataImage: true })) errors.push(itemLabel + '.image: URL no permitida.');
         if (item.videoUrl != null && item.videoUrl !== '' && !isSafeResourceUrl(item.videoUrl)) errors.push(itemLabel + '.videoUrl: URL no permitida.');
