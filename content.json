@@ -4827,7 +4827,7 @@
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "transparent",
+          "backgroundColor": "#0B1F3A",
           "color": "#ffffff",
           "fontFamily": "Playfair Display",
           "fontSize": 24,
@@ -4858,6 +4858,7 @@
             "height": 220
           },
           "textAlign": "center",
+          "boxShadow": "medium",
           "locked": false
         }
       ]
