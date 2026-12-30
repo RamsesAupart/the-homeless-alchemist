@@ -4787,7 +4787,7 @@
           "buttonShape": "square",
           "widgetKind": "card",
           "widgetText": "Saca una carta y deja que hable. Cada carta guarda una pista y una identidad esperando ser revelada.",
-          "buttonLabel": "Sacar la",
+          "buttonLabel": "Sacar la carta",
           "link": "",
           "borderRadius": 18,
           "borderWidth": 0,
