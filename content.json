@@ -4829,9 +4829,9 @@
           "visible": true,
           "backgroundColor": "transparent",
           "color": "#ffffff",
-          "fontFamily": "inherit",
+          "fontFamily": "Playfair Display",
           "fontSize": 24,
-          "fontWeight": "400",
+          "fontWeight": "700",
           "textDecoration": "none",
           "lineHeight": 1.2,
           "buttonStyle": "gold",
@@ -4857,6 +4857,7 @@
             "width": 420,
             "height": 220
           },
+          "textAlign": "center",
           "locked": false
         }
       ]
