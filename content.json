@@ -4599,7 +4599,7 @@
         {
           "role": "title",
           "type": "text",
-          "x": 6,
+          "x": 60,
           "y": 70,
           "width": 390,
           "height": 92,
@@ -4619,7 +4619,7 @@
           "fontFamily": "inherit",
           "backgroundColor": "transparent",
           "layoutDesktop": {
-            "x": 6,
+            "x": 60,
             "y": 70,
             "width": 390,
             "height": 92
