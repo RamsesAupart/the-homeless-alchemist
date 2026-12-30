@@ -122,6 +122,18 @@
       "background": "#161616",
       "preset": "pricing",
       "template": "pricing"
+    },
+    {
+      "id": "section-1798589872540",
+      "title": "Nueva sección",
+      "text": "",
+      "image": "",
+      "videoUrl": "",
+      "font": "sans",
+      "color": "#f2f2f2",
+      "background": "#071329",
+      "preset": "split",
+      "template": "split"
     }
   ],
   "sectionEditors": {
@@ -4533,6 +4545,163 @@
             "width": 340,
             "height": 374
           }
+        }
+      ]
+    },
+    "custom-section-1798589872540": {
+      "id": "custom-section-1798589872540",
+      "title": "Nueva sección",
+      "text": "",
+      "image": "",
+      "videoUrl": "",
+      "font": "sans",
+      "color": "#f2f2f2",
+      "background": "#071329",
+      "preset": "split",
+      "template": "split",
+      "height": 540,
+      "elements": [
+        {
+          "role": "background",
+          "type": "shape",
+          "x": 0,
+          "y": 0,
+          "width": 960,
+          "height": 560,
+          "zIndex": 0,
+          "backgroundColor": "#0b1b35",
+          "backgroundImage": "",
+          "id": "custom-section-1798589872540-preset-background-1",
+          "name": "Fondo de sección",
+          "content": "",
+          "src": "",
+          "isBackground": true,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "layoutDesktop": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          },
+          "layoutMobile": {
+            "x": 0,
+            "y": 0,
+            "width": 960,
+            "height": 560
+          },
+          "locked": false
+        },
+        {
+          "role": "title",
+          "type": "text",
+          "x": 58,
+          "y": 70,
+          "width": 390,
+          "height": 92,
+          "zIndex": 3,
+          "fontSize": 40,
+          "fontWeight": "600",
+          "id": "custom-section-1798589872540-preset-title-1",
+          "name": "Título",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 58,
+            "y": 70,
+            "width": 390,
+            "height": 92
+          },
+          "layoutMobile": {
+            "x": 58,
+            "y": 70,
+            "width": 390,
+            "height": 92
+          },
+          "locked": false
+        },
+        {
+          "role": "body",
+          "type": "text",
+          "x": 58,
+          "y": 190,
+          "width": 390,
+          "height": 290,
+          "zIndex": 4,
+          "fontSize": 19,
+          "id": "custom-section-1798589872540-preset-body-1",
+          "name": "Bloque 1",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          },
+          "layoutMobile": {
+            "x": 58,
+            "y": 190,
+            "width": 390,
+            "height": 290
+          },
+          "locked": false
+        },
+        {
+          "role": "image",
+          "type": "image",
+          "x": 500,
+          "y": 70,
+          "width": 402,
+          "height": 420,
+          "zIndex": 2,
+          "id": "custom-section-1798589872540-preset-image-1",
+          "name": "Imagen de sección",
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "isBackground": false,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontWeight": "400",
+          "backgroundColor": "transparent",
+          "layoutDesktop": {
+            "x": 500,
+            "y": 70,
+            "width": 402,
+            "height": 420
+          },
+          "layoutMobile": {
+            "x": 500,
+            "y": 70,
+            "width": 402,
+            "height": 420
+          },
+          "locked": false
         }
       ]
     }
