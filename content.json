@@ -4602,7 +4602,7 @@
           "x": 60,
           "y": 28,
           "width": 840,
-          "height": 92,
+          "height": 70,
           "zIndex": 3,
           "fontSize": 40,
           "fontWeight": "600",
@@ -4622,7 +4622,7 @@
             "x": 60,
             "y": 28,
             "width": 840,
-            "height": 92
+            "height": 70
           },
           "layoutMobile": {
             "x": 58,
