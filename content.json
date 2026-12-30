@@ -4644,7 +4644,7 @@
           "x": 58,
           "y": 190,
           "width": 840,
-          "height": 290,
+          "height": 70,
           "zIndex": 4,
           "fontSize": 19,
           "id": "custom-section-1798589872540-preset-body-1",
@@ -4664,7 +4664,7 @@
             "x": 58,
             "y": 190,
             "width": 840,
-            "height": 290
+            "height": 70
           },
           "layoutMobile": {
             "x": 58,
