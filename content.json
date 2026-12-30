@@ -4924,6 +4924,53 @@
           "textAlign": "center",
           "boxShadow": "medium",
           "locked": false
+        },
+        {
+          "id": "el-1798603751984-c42lk",
+          "type": "image",
+          "name": "Imagen nueva",
+          "isBackground": false,
+          "content": "",
+          "src": "",
+          "backgroundImage": "",
+          "backgroundSize": "cover",
+          "x": 640,
+          "y": 256,
+          "width": 280,
+          "height": 180,
+          "rotation": 0,
+          "zIndex": 9,
+          "opacity": 1,
+          "filterBrightness": 1,
+          "filterContrast": 1,
+          "filterSaturation": 1,
+          "visible": true,
+          "backgroundColor": "transparent",
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontSize": 28,
+          "fontWeight": "400",
+          "textDecoration": "none",
+          "lineHeight": 1.2,
+          "link": "",
+          "borderRadius": 18,
+          "borderWidth": 0,
+          "borderColor": "#ffffff",
+          "binding": "customSections.3.image",
+          "bindingField": "src",
+          "layoutDesktop": {
+            "x": 640,
+            "y": 256,
+            "width": 280,
+            "height": 180
+          },
+          "layoutMobile": {
+            "x": 640,
+            "y": 256,
+            "width": 280,
+            "height": 180
+          },
+          "locked": false
         }
       ]
     }
