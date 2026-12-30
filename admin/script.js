@@ -1734,7 +1734,7 @@ function placeEditMarkers(stage,section){
     * pero permite que la X de borrado en vista normal viva dentro del nodo,
     * anclada a su esquina, en vez de depender de leer su posición en
     * pantalla. */
-   node.style.position='relative';node.style.left='auto';node.style.top='auto';node.style.transform='none';
+   node.style.position='relative';node.style.left='auto';node.style.top='auto';node.style.transform=Number(item.rotation||0)?'rotate('+Number(item.rotation)+'deg)':'';
    node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.maxWidth='100%';
    if(flowKind==='empty'){
     /* Tira pequeña con su nombre: se puede tocar para rellenarlo, pero no
@@ -2699,7 +2699,7 @@ function render(){
  syncEditorPanelState(editorGrid);applyToolsWidth(editorGrid);applyCanvasZoom(state.zoom);const canvasScroll=$('canvasInner')?.parentElement;if(canvasScroll&&window.ResizeObserver){if(window.canvasFitObserver)window.canvasFitObserver.disconnect();window.canvasFitObserver=new ResizeObserver(()=>applyCanvasZoom(state.zoom));window.canvasFitObserver.observe(canvasScroll);}renderInspector();syncSlideSelect();if(state.canvasMode==='public'){editPublicMode=false;observePublicCanvasImages($('canvas-stage'));window.AlchemistPublicRenderer?.renderCanvas($('canvas-stage'),state.activeSectionId,section.height);}else{if(publicCanvasObserver)publicCanvasObserver.disconnect();bindCanvasInteractions($('canvas-stage'));mountEditPublicBackground($('canvas-stage'),section);
  const selectedItem = state.selectedElementId ? activeSection()?.elements.find(el => el.id === state.selectedElementId) : null;
  const selectedNode = selectedItem ? $('canvas-stage')?.querySelector('[data-el-id="' + CSS.escape(selectedItem.id) + '"]') : null;
- if (selectedItem && selectedNode && !editPublicMode) addCanvasSelectionControls($('canvas-stage'), selectedNode, selectedItem);
+ if (selectedItem && selectedNode) addCanvasSelectionControls($('canvas-stage'), selectedNode, selectedItem);
  }
 syncHeroCarouselPreview();
 if(window.AlchemistPublicRenderer){const rail=$('canvas-thumbnails');
@@ -2795,14 +2795,26 @@ function syncSelectionOverlay(stageEl, item) {
  if (!node) { if (overlay) overlay.hidden = true; return; }
  if (!overlay || overlay.dataset.forElId !== item.id) { addCanvasSelectionControls(stageEl, node, item); return; }
  const maxZ = (activeSection()?.elements || []).reduce((m, el) => Math.max(m, Number(el.zIndex) || 1), 1);
- overlay.style.left = Number(item.x || 0) + 'px';
- overlay.style.top = Number(item.y || 0) + 'px';
- overlay.style.width = Math.max(1, Number(item.width || 1)) + 'px';
- overlay.style.height = Math.max(1, Number(item.height || 1)) + 'px';
+ const stageScale=parseFloat(stageEl.style.getPropertyValue('--stage-scale'))||parseFloat(getComputedStyle(stageEl).getPropertyValue('--stage-scale'))||Number(state.zoom||1)||1;
+ /* Nodo del flujo: su x/y no son su sitio real (lo decide el flujo), así que
+  * el marco se coloca con el rectángulo real del nodo en el lienzo. En el
+  * lienzo libre de antes, la x/y sí era el sitio, y se sigue usando. */
+ const inFlow = node.closest && node.closest('.canvas-unbound-flow');
+ if(inFlow){
+  const stageRect=stageEl.getBoundingClientRect(), r=node.getBoundingClientRect();
+  overlay.style.left = ((r.left-stageRect.left)/stageScale)+'px';
+  overlay.style.top = ((r.top-stageRect.top)/stageScale)+'px';
+  overlay.style.width = Math.max(1, r.width/stageScale)+'px';
+  overlay.style.height = Math.max(1, r.height/stageScale)+'px';
+ } else {
+  overlay.style.left = Number(item.x || 0) + 'px';
+  overlay.style.top = Number(item.y || 0) + 'px';
+  overlay.style.width = Math.max(1, Number(item.width || 1)) + 'px';
+  overlay.style.height = Math.max(1, Number(item.height || 1)) + 'px';
+ }
  overlay.style.transform = Number(item.rotation||0)?'rotate('+Number(item.rotation)+'deg)':'';
  overlay.style.transformOrigin = node.style.transformOrigin || 'center center';
  overlay.style.zIndex = String(maxZ + 10);
- const stageScale=parseFloat(stageEl.style.getPropertyValue('--stage-scale'))||parseFloat(getComputedStyle(stageEl).getPropertyValue('--stage-scale'))||Number(state.zoom||1)||1;
  overlay.dataset.compactHandles=String(Number(item.width||0)*stageScale<72||Number(item.height||0)*stageScale<72);
  overlay.hidden = false;
  const locked = item.locked === true;
@@ -2811,13 +2823,19 @@ function syncSelectionOverlay(stageEl, item) {
 
 function addCanvasSelectionControls(stageEl,node,item){
  if (!stageEl || !node || !item || state.canvasMode === 'public') return;
- // En el lienzo con fondo público no hay arrastre ni redimensionado libre:
- // la posición la decide la página (con enlace) o el flujo (sin enlace).
- if (editPublicMode) return;
+ /* Guías en el lienzo con fondo público: los elementos ligados (con enlace)
+  * son marcadores sobre el nodo real de la página — su tamaño y su giro los
+  * decide la página, así que ahí no hay tiradores (solo la X, que vive en
+  * syncPublicDeleteButton). Los elementos sin enlace viven en el flujo y su
+  * tamaño y su giro sí son suyos: ahí vuelven los tiradores y el de rotar.
+  * Mover sigue sin existir en el flujo (la posición la decide el orden del
+  * flujo), así que el tirador de mover no se pinta para no prometer algo falso. */
+ const isFlowItem = !!(node.closest && node.closest('.canvas-unbound-flow'));
+ if (editPublicMode && !isFlowItem) return;
  stageEl.querySelectorAll('.canvas-selection-controls').forEach(el => el.remove());
  const controls=document.createElement('div');controls.className='canvas-selection-controls';controls.dataset.forElId=item.id;controls.setAttribute('aria-label','Controles de selección');
  const locked=item.locked===true;
- const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.disabled=locked;move.setAttribute('aria-label',locked?'Elemento bloqueado':'Mover elemento');move.title=locked?'Desbloquea el elemento para moverlo':'Arrastrar para mover';move.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>';controls.appendChild(move);
+ if(!isFlowItem){const move=document.createElement('button');move.type='button';move.className='canvas-move-handle';move.dataset.handle='move';move.disabled=locked;move.setAttribute('aria-label',locked?'Elemento bloqueado':'Mover elemento');move.title=locked?'Desbloquea el elemento para moverlo':'Arrastrar para mover';move.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>';controls.appendChild(move);}
  const rotate=document.createElement('button');rotate.type='button';rotate.className='canvas-rotate';rotate.dataset.handle='rotate';rotate.disabled=locked;rotate.setAttribute('aria-label',locked?'Elemento bloqueado':'Rotar elemento');rotate.title=locked?'Desbloquea el elemento para rotarlo':'Arrastrar para rotar';rotate.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 1-2.34-5.66L20 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';controls.appendChild(rotate);
  ['nw','n','ne','e','se','s','sw','w'].forEach(direction=>{const handle=document.createElement('button');handle.type='button';handle.className='canvas-handle handle-'+direction;handle.dataset.handle='resize-'+direction;handle.disabled=locked;handle.setAttribute('aria-label',(locked?'Elemento bloqueado · ':'Redimensionar ')+direction);controls.appendChild(handle);});
  /* X para borrar el elemento (Paso 5B): un botón por elemento seleccionado,
@@ -2855,6 +2873,9 @@ function syncPublicDeleteButton(){
  if(!stage||state.canvasMode!=='edit'||!editPublicMode||!state.selectedElementId)return;
  const item=selectedElement();if(!item)return;
  const node=stage.querySelector('[data-el-id="'+CSS.escape(state.selectedElementId)+'"]');if(!node)return;
+ /* Elemento del flujo: la X ya viene en el marco de selección
+  * (addCanvasSelectionControls); poner otra dentro del nodo duplicaría la X. */
+ if(node.closest&&node.closest('.canvas-unbound-flow'))return;
  const mobile=window.innerWidth<=900;
  const del=document.createElement('button');del.type='button';del.className='canvas-public-delete';del.dataset.elementAction='delete';del.disabled=item.locked===true;del.setAttribute('aria-label','Eliminar elemento');del.title='Eliminar elemento';
  del.textContent='×';
@@ -2960,11 +2981,22 @@ function bindCanvasInteractions(stageEl){
    // manipulables en pantalla (objetivo 44×32 px físicos, tope 120×90).
    const minWFor=max=>Math.min(max,Math.max(40,Math.min(120,44/scale)));
    const minHFor=max=>Math.min(max,Math.max(24,Math.min(90,32/scale)));
-   if(d.includes('e')){x=clamp(o.x,0,960);const maxW=960-x;w=clamp(o.width+ldx,minWFor(maxW),maxW);}
-   if(d.includes('s')){y=clamp(o.y,0,sectionHeight);const maxH=sectionHeight-y;h=clamp(o.height+ldy,minHFor(maxH),maxH);}
-   if(d.includes('w')){const right=clamp(o.x+o.width,0,960);w=clamp(right-(o.x+ldx),minWFor(right),right);x=right-w;}
-   if(d.includes('n')){const bottom=clamp(o.y+o.height,0,sectionHeight);h=clamp(bottom-(o.y+ldy),minHFor(bottom),bottom);y=bottom-h;}
-   item.x=Math.round(x);item.y=Math.round(y);item.width=Math.round(w);item.height=Math.round(h);
+   if(drag.isFlow){
+    /* En el flujo la x/y no mueven nada (la posición la decide el flujo), así
+     * que las esquinas oeste y norte solo cambian el tamaño, como las este y
+     * sur. El ancho máximo es el del lienzo (960) y el alto el de la sección. */
+    if(d.includes('e'))w=clamp(o.width+ldx,minWFor(960),960);
+    if(d.includes('w'))w=clamp(o.width-ldx,minWFor(960),960);
+    if(d.includes('s'))h=clamp(o.height+ldy,minHFor(sectionHeight),sectionHeight);
+    if(d.includes('n'))h=clamp(o.height-ldy,minHFor(sectionHeight),sectionHeight);
+    item.width=Math.round(w);item.height=Math.round(h);
+   } else {
+    if(d.includes('e')){x=clamp(o.x,0,960);const maxW=960-x;w=clamp(o.width+ldx,minWFor(maxW),maxW);}
+    if(d.includes('s')){y=clamp(o.y,0,sectionHeight);const maxH=sectionHeight-y;h=clamp(o.height+ldy,minHFor(maxH),maxH);}
+    if(d.includes('w')){const right=clamp(o.x+o.width,0,960);w=clamp(right-(o.x+ldx),minWFor(right),right);x=right-w;}
+    if(d.includes('n')){const bottom=clamp(o.y+o.height,0,sectionHeight);h=clamp(bottom-(o.y+ldy),minHFor(bottom),bottom);y=bottom-h;}
+    item.x=Math.round(x);item.y=Math.round(y);item.width=Math.round(w);item.height=Math.round(h);
+   }
   }else if(drag.mode==='rotate'){
    clearCompositionGuides(stageEl);
    const angle=Math.atan2(point.clientY-drag.centerClientY,point.clientX-drag.centerClientX);
@@ -3005,11 +3037,17 @@ function bindCanvasInteractions(stageEl){
   selectNode(node,{toggle:event.shiftKey===true});
   if(event.shiftKey===true&&!selectedIds.includes(item.id))return;
   event.preventDefault();event.stopPropagation();
-  // Lienzo con fondo público: seleccionar sí, arrastrar/rotar/redimensionar
-  // no. La posición la decide la página pública o el flujo de la sección.
-  if(editPublicActive())return;
+  // Lienzo con fondo público: seleccionar sí; mover no (la posición la decide
+  // la página pública o el flujo). Redimensionar y rotar sí, pero solo para
+  // elementos sin enlace del flujo: su tamaño y su giro son suyos. En un
+  // marcador ligado, el tamaño y el giro los decide la página.
+  if(editPublicActive()){
+   const flowNode=node.closest?.('.canvas-unbound-flow');
+   const isFlowDrag=!!flowNode&&(mode.startsWith('resize-')||mode==='rotate');
+   if(!isFlowDrag)return;
+  }
   if(item.locked===true)return;
-  drag={mode,id:item.id,startX:event.clientX,startY:event.clientY,
+  drag={mode,id:item.id,isFlow:editPublicActive(),startX:event.clientX,startY:event.clientY,
    startAngle:rect?Math.atan2(event.clientY-(rect.top+rect.height/2),event.clientX-(rect.left+rect.width/2)):0,
    centerClientX:rect?rect.left+rect.width/2:0,centerClientY:rect?rect.top+rect.height/2:0,
    items:selectedItems().map(sel=>({id:sel.id,origin:{...sel}})),origin:{...item},pointerId:event.pointerId,changed:false,rotateArmed:false,altKey:event.altKey===true};
@@ -3068,10 +3106,17 @@ function syncElementGeometry(stageEl,item){
  // Marcador ligado a la página: su posición la da el nodo público real, no
  // la x/y del elemento. No se toca su geometría aquí.
  if(node.classList&&node.classList.contains('canvas-bound-marker'))return;
- // Nodo del flujo sin enlace: su posición y tamaño los decide el flujo de la
- // sección, no la x/y del elemento (ponerle left/top lo sacaría de su sitio
- // en el flujo). No se toca su geometría aquí. (Paso 5D)
- if(node.closest&&node.closest('.canvas-unbound-flow'))return;
+ // Nodo del flujo sin enlace: su posición la decide el flujo (no se toca
+ // left/top, que lo sacaría de su sitio). Pero su ancho, su alto mínimo y su
+ // giro sí son suyos: se actualizan en vivo mientras se arrastra un tirador,
+ // para que el cambio se vea durante el arrastre y no solo al soltar.
+ if(node.closest&&node.closest('.canvas-unbound-flow')){
+  node.style.width=Math.max(1,Number(item.width||1))+'px';
+  node.style.minHeight=Math.max(1,Number(item.height||1))+'px';
+  node.style.transform=Number(item.rotation||0)?'rotate('+Number(item.rotation)+'deg)':'';
+  if (state.selectedElementId === item.id) syncSelectionOverlay(stageEl, item);
+  return;
+ }
  node.style.left=Number(item.x||0)+'px';node.style.top=Number(item.y||0)+'px';
  node.style.width=Math.max(1,Number(item.width||1))+'px';node.style.height=Math.max(1,Number(item.height||1))+'px';
  node.style.transform=Number(item.rotation||0)?'rotate('+Number(item.rotation)+'deg)':'';
