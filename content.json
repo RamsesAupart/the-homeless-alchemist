@@ -4955,7 +4955,7 @@
           "textDecoration": "none",
           "lineHeight": 1.2,
           "link": "",
-          "borderRadius": 0,
+          "borderRadius": 1,
           "borderWidth": 0,
           "borderColor": "#ffffff",
           "binding": "customSections.3.image",
