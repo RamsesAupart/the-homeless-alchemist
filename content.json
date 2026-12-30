@@ -4839,7 +4839,7 @@
           "buttonShadow": "soft",
           "buttonShape": "square",
           "widgetKind": "card",
-          "widgetText": "Sigue la pista que la carta esconde: un símbolo, un lugar, una palabra que solo tú puedes descifrar.",
+          "widgetText": "Sigue la pista que la carta esconde: un símbolo, un lugar, una palabra que solo tú puedes descifrar. Solo esta semana, cada pista te acerca al premio.",
           "buttonLabel": "Seguir la pista",
           "link": "",
           "borderRadius": 18,
