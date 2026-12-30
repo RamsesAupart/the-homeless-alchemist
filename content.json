@@ -4600,7 +4600,7 @@
           "role": "title",
           "type": "text",
           "x": 60,
-          "y": 70,
+          "y": 28,
           "width": 390,
           "height": 92,
           "zIndex": 3,
@@ -4620,7 +4620,7 @@
           "backgroundColor": "transparent",
           "layoutDesktop": {
             "x": 60,
-            "y": 70,
+            "y": 28,
             "width": 390,
             "height": 92
           },
