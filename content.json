@@ -4646,7 +4646,7 @@
           "width": 840,
           "height": 70,
           "zIndex": 4,
-          "fontSize": 19,
+          "fontSize": 20,
           "id": "custom-section-1798589872540-preset-body-1",
           "name": "Bloque 1",
           "content": "¡Esta semana, juega ya! Una carta, una pista y una decisión para desenmascarar la identidad oculta — solo esta semana.",
@@ -4657,8 +4657,8 @@
           "opacity": 1,
           "visible": true,
           "color": "#ffffff",
-          "fontFamily": "inherit",
-          "fontWeight": "400",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "600",
           "backgroundColor": "transparent",
           "layoutDesktop": {
             "x": 58,
@@ -4672,7 +4672,8 @@
             "width": 390,
             "height": 290
           },
-          "locked": false
+          "locked": false,
+          "textAlign": "center"
         },
         {
           "role": "image",
