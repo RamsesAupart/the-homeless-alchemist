@@ -4860,6 +4860,58 @@
           "textAlign": "center",
           "boxShadow": "medium",
           "locked": false
+        },
+        {
+          "id": "el-1798592438409-ps0hh",
+          "type": "widget",
+          "name": "Widget",
+          "isBackground": false,
+          "content": "Título del widget",
+          "src": "",
+          "backgroundImage": "",
+          "backgroundSize": "cover",
+          "x": 40,
+          "y": 40,
+          "width": 420,
+          "height": 220,
+          "rotation": 0,
+          "zIndex": 8,
+          "opacity": 1,
+          "filterBrightness": 1,
+          "filterContrast": 1,
+          "filterSaturation": 1,
+          "visible": true,
+          "backgroundColor": "transparent",
+          "color": "#ffffff",
+          "fontFamily": "inherit",
+          "fontSize": 24,
+          "fontWeight": "400",
+          "textDecoration": "none",
+          "lineHeight": 1.2,
+          "buttonStyle": "gold",
+          "buttonSize": "medium",
+          "buttonShadow": "soft",
+          "buttonShape": "square",
+          "widgetKind": "card",
+          "widgetText": "Texto del widget",
+          "buttonLabel": "Saber más",
+          "link": "",
+          "borderRadius": 18,
+          "borderWidth": 0,
+          "borderColor": "#ffffff",
+          "layoutDesktop": {
+            "x": 40,
+            "y": 40,
+            "width": 420,
+            "height": 220
+          },
+          "layoutMobile": {
+            "x": 40,
+            "y": 40,
+            "width": 420,
+            "height": 220
+          },
+          "locked": false
         }
       ]
     }
