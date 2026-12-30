@@ -4816,8 +4816,8 @@
           "src": "",
           "backgroundImage": "",
           "backgroundSize": "cover",
-          "x": 34,
-          "y": 40,
+          "x": 340,
+          "y": 385,
           "width": 420,
           "height": 220,
           "rotation": 0,
@@ -4846,8 +4846,8 @@
           "borderWidth": 0,
           "borderColor": "#ffffff",
           "layoutDesktop": {
-            "x": 34,
-            "y": 40,
+            "x": 340,
+            "y": 385,
             "width": 420,
             "height": 220
           },
