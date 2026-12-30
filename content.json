@@ -4881,7 +4881,7 @@
           "filterContrast": 1,
           "filterSaturation": 1,
           "visible": true,
-          "backgroundColor": "transparent",
+          "backgroundColor": "#0B1F3A",
           "color": "#ffffff",
           "fontFamily": "Playfair Display",
           "fontSize": 24,
@@ -4889,9 +4889,9 @@
           "textDecoration": "none",
           "lineHeight": 1.2,
           "buttonStyle": "gold",
-          "buttonSize": "medium",
+          "buttonSize": "large",
           "buttonShadow": "soft",
-          "buttonShape": "square",
+          "buttonShape": "pill",
           "widgetKind": "card",
           "widgetText": "Elige quién eres y juega ya: tu decisión desenmascara la identidad oculta. Solo esta semana, tu jugada puede ser la ganadora.",
           "buttonLabel": "Escríbenos por WhatsApp",
@@ -4912,6 +4912,7 @@
             "height": 220
           },
           "textAlign": "center",
+          "boxShadow": "medium",
           "locked": false
         }
       ]
