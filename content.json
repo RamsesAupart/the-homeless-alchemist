@@ -4819,7 +4819,7 @@
           "x": 340,
           "y": 385,
           "width": 280,
-          "height": 220,
+          "height": 360,
           "rotation": 0,
           "zIndex": 7,
           "opacity": 1,
@@ -4849,7 +4849,7 @@
             "x": 340,
             "y": 385,
             "width": 280,
-            "height": 220
+            "height": 360
           },
           "layoutMobile": {
             "x": 40,
