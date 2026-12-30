@@ -4716,7 +4716,7 @@
           "type": "button",
           "x": 40,
           "y": 400,
-          "width": 280,
+          "width": 250,
           "height": 64,
           "zIndex": 5,
           "backgroundColor": "transparent",
@@ -4751,7 +4751,7 @@
           "layoutDesktop": {
             "x": 40,
             "y": 400,
-            "width": 280,
+            "width": 250,
             "height": 64
           },
           "layoutMobile": {
