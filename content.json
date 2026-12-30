@@ -4685,7 +4685,7 @@
           "id": "custom-section-1798589872540-preset-image-1",
           "name": "Imagen de sección",
           "content": "",
-          "src": "event-1.jpg",
+          "src": "event-2.jpg",
           "backgroundImage": "",
           "isBackground": false,
           "rotation": 0,
@@ -4707,7 +4707,8 @@
             "width": 402,
             "height": 420
           },
-          "locked": false
+          "locked": false,
+          "borderRadius": 18
         },
         {
           "role": "background",
