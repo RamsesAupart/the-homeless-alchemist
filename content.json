@@ -259,7 +259,8 @@
             "image": {
               "src": "event-2.jpg",
               "alt": "Friends playing UNMASK"
-            }
+            },
+            "video": "https://www.youtube.com/watch?v=lWUPPwAbsUk"
           },
           {
             "title": "The opportunity to see beyond!",
@@ -267,7 +268,8 @@
             "image": {
               "src": "event-3.jpg",
               "alt": "UNMASK banners on a street wall"
-            }
+            },
+            "video": "https://www.youtube.com/watch?v=Zn-DwGNx_4o"
           },
           {
             "title": "Seeing through the mirror!",
@@ -275,7 +277,8 @@
             "image": {
               "src": "event-4.jpg",
               "alt": "A woman looking in a mirror decorated with archetypes"
-            }
+            },
+            "video": "https://www.youtube.com/watch?v=mwn86UC3H9A"
           }
         ]
       }
@@ -395,7 +398,8 @@
             "image": {
               "src": "identity-1.jpg",
               "alt": "The UNMASK game box"
-            }
+            },
+            "video": "https://www.youtube.com/watch?v=Z7hQvSE4MJQ"
           },
           {
             "title": "KEN BECK",
@@ -403,7 +407,8 @@
             "image": {
               "src": "identity-2.jpg",
               "alt": "Inside the box: cards, chips and rule book"
-            }
+            },
+            "video": "https://www.youtube.com/watch?v=IM2QO2CEhxc"
           }
         ],
         "closingText": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products."

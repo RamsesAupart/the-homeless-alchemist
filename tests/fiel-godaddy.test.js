@@ -148,6 +148,19 @@ test('hero slides follow GoDaddy order; the first slot shows the published heart
   assert.equal(JSON.stringify(content).includes('alas-doradas'), false);
 });
 
+test('the five YouTube videos sit on the cards Ramses chose; event 1 stays without a video', () => {
+  const { content } = renderRealContent();
+  const events = content.sections.find(s => s.id === 'events').data.items;
+  const identity = content.sections.find(s => s.id === 'identity').data.items;
+  // Event 1 stays without a video (the renderer drops the empty field).
+  assert.ok(!events[0].video);
+  assert.equal(events[1].video, 'https://www.youtube.com/watch?v=lWUPPwAbsUk');
+  assert.equal(events[2].video, 'https://www.youtube.com/watch?v=Zn-DwGNx_4o');
+  assert.equal(events[3].video, 'https://www.youtube.com/watch?v=mwn86UC3H9A');
+  assert.equal(identity[0].video, 'https://www.youtube.com/watch?v=Z7hQvSE4MJQ');
+  assert.equal(identity[1].video, 'https://www.youtube.com/watch?v=IM2QO2CEhxc');
+});
+
 test('collection keeps its 1/9 carousel and renders the product grid below it', () => {
   const { mount, content } = renderRealContent();
   const collection = mount.querySelector('#collection');
