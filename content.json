@@ -145,16 +145,6 @@
             "shadow": "striped",
             "shape": "square",
             "variant": ""
-          },
-          {
-            "id": "hero-btn-3",
-            "label": "Tienda",
-            "href": "#subscribe",
-            "style": "gold",
-            "size": "small",
-            "shadow": "soft",
-            "shape": "pill",
-            "variant": ""
           }
         ],
         "banner": {

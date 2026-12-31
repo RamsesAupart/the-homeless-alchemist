@@ -39,6 +39,39 @@
     return node;
   }
 
+  // Inline SVG icons, built with the DOM API (no innerHTML). Uses the SVG
+  // namespace in a real browser; falls back to plain elements for test doubles.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svgEl(doc, tag) {
+    if (doc && typeof doc.createElementNS === 'function') return doc.createElementNS(SVG_NS, tag);
+    return doc.createElement(tag);
+  }
+
+  // Cart icon, reusing the exact paths from the v1 icon set (PUBLIC_ICON_PATHS.cart).
+  const CART_ICON_PARTS = [
+    { tag: 'path', attrs: { d: 'M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h8.5a2 2 0 0 0 2-1.6L21.5 7H6' } },
+    { tag: 'circle', attrs: { cx: '9', cy: '21', r: '1.6' } },
+    { tag: 'circle', attrs: { cx: '17', cy: '21', r: '1.6' } }
+  ];
+  function buildCartIcon(doc) {
+    const svg = svgEl(doc, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    CART_ICON_PARTS.forEach(part => {
+      const node = svgEl(doc, part.tag);
+      Object.keys(part.attrs).forEach(key => {
+        node.setAttribute(key, part.attrs[key]);
+      });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
   function buttonClassName(btn) {
     const style = schema.BUTTON_STYLES.includes(btn && btn.style) ? btn.style : 'gold';
     const size = schema.BUTTON_SIZES.includes(btn && btn.size) ? btn.size : 'medium';
@@ -1084,7 +1117,20 @@
     menuBtn.setAttribute('aria-label', 'Menu');
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.setAttribute('aria-controls', 'nav');
-    hWrap.appendChild(menuBtn);
+
+    // Cart icon next to the hamburger: a plain link to #subscribe, the same
+    // destination as the menu's "Tienda" item. There is no shop yet (WhatsApp
+    // only), so this is not a cart drawer or a checkout.
+    const actions = el(doc, 'div', 'header-actions');
+    const cartLink = el(doc, 'a', 'cart-btn');
+    cartLink.setAttribute('id', 'cart');
+    cartLink.setAttribute('aria-label', 'Tienda');
+    cartLink.setAttribute('title', 'Tienda');
+    buildLinkAttributes(cartLink, '#subscribe');
+    cartLink.appendChild(buildCartIcon(doc));
+    actions.appendChild(cartLink);
+    actions.appendChild(menuBtn);
+    hWrap.appendChild(actions);
 
     const nav = doc.createElement('nav');
     nav.setAttribute('id', 'nav');

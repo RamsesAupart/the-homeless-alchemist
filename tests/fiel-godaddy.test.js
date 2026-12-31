@@ -125,17 +125,18 @@ function imgSrcs(node) {
     .map(img => img.getAttribute('src'));
 }
 
-test('hero slides follow GoDaddy order; the empty first slot is skipped, never broken', () => {
+test('hero slides follow GoDaddy order; the first slot shows the published heart pattern', () => {
   const { mount, content } = renderRealContent();
   const heroSection = content.sections.find(s => s.kind === 'hero');
   assert.deepEqual(
     heroSection.data.slides.map(s => s.src),
-    ['', 'event-2.jpg', 'event-4.jpg', 'hero-1.jpg', 'gallery-1.jpg', 'gallery-2.jpg']
+    ['assets/media/7092-56-4x40-myb9pu23.webp', 'event-2.jpg', 'event-4.jpg', 'hero-1.jpg', 'gallery-1.jpg', 'gallery-2.jpg']
   );
   const hero = mount.querySelector('#hero');
   assert.ok(hero);
-  // Empty slide 1 (heart pattern, to be uploaded) is skipped at render.
+  // Slide 1 (heart pattern, published from the panel) renders first.
   assert.deepEqual(imgSrcs(hero), [
+    'assets/media/7092-56-4x40-myb9pu23.webp',
     'event-2.jpg',
     'event-4.jpg',
     'hero-1.jpg',
@@ -154,8 +155,8 @@ test('collection keeps its 1/9 carousel and renders the product grid below it', 
   assert.equal(mount.querySelector('#gc').textContent, '1/9');
   const grid = mount.querySelector('.grid');
   assert.ok(grid);
-  // 7 existing photos render; the 2 empty slots (box, phone) are skipped.
-  assert.equal(imgSrcs(grid).length, 7);
+  // All 9 grid photos render, including the 2 published from the panel (box, phone).
+  assert.equal(imgSrcs(grid).length, 9);
   assert.deepEqual(imgSrcs(grid), [
     'gallery-3.jpg',
     'gallery-4.jpg',
@@ -163,7 +164,9 @@ test('collection keeps its 1/9 carousel and renders the product grid below it', 
     'gallery-6.jpg',
     'gallery-7.jpg',
     'gallery-9.jpg',
-    'marketing.jpg'
+    'marketing.jpg',
+    'assets/media/2091-62-ktbc-myb9t7jb.webp',
+    'assets/media/2032-64-hh1k-myb9tme8.webp'
   ]);
   assert.equal(content.sections.find(s => s.kind === 'collection').data.grid.length, 9);
 });
@@ -224,15 +227,15 @@ test('reservations WhatsApp button keeps white text on its gold fill', () => {
     'stylesheet must give .btn links white text inside .ctr');
 });
 
-test('how to play carries 5 images in data; the 2 empty slots are skipped at render', () => {
+test('how to play carries 5 images in data; all 5 render', () => {
   const { mount, content } = renderRealContent();
   const play = content.sections.find(s => s.kind === 'howto');
   assert.equal(play.data.images.length, 5);
   const section = mount.querySelector('#play');
   const ph = section.querySelector('.ph');
   assert.ok(ph);
-  assert.equal(imgSrcs(ph).length, 3);
-  assert.deepEqual(imgSrcs(ph), ['play-2.jpg', 'play-1.jpg', 'play-3.jpg']);
+  assert.equal(imgSrcs(ph).length, 5);
+  assert.deepEqual(imgSrcs(ph), ['play-2.jpg', 'play-1.jpg', 'play-3.jpg', 'assets/media/6481-57-dgm2-myb9rs1x.webp', 'assets/media/6482-58-j1ti-myb9scy2.webp']);
 });
 
 test('cookie banner renders gold with Accept/Decline from the existing cookie data', () => {
@@ -284,4 +287,45 @@ test('the other custom sections still render exactly as before', () => {
   assert.ok(mount.querySelector('#custom-section-1798589872540'));
   const ritual = mount.querySelector('#custom-section-1798589872540');
   assert.ok(ritual.textContent.includes('Ritual de la semana'));
+});
+
+test('hero has only two buttons; the shop is a cart icon in the header next to the menu', () => {
+  const { mount, content } = renderRealContent();
+
+  // Hero: only "Who are you?" and "Contact us" — no "Tienda" button (GoDaddy live shows 2).
+  const heroSection = content.sections.find(s => s.kind === 'hero');
+  assert.deepEqual(heroSection.data.buttons.map(b => b.label), ['Who are you?', 'Contact us']);
+  const hero = mount.querySelector('#hero');
+  const heroBtns = hero.querySelector('.btns');
+  assert.ok(heroBtns);
+  assert.deepEqual(heroBtns.childNodes.map(b => b.textContent), ['Who are you?', 'Contact us']);
+
+  // Header: a cart icon link sits next to the hamburger, in the same actions row.
+  const header = mount.querySelector('.site-header');
+  assert.ok(header);
+  const actions = header.querySelector('.header-actions');
+  assert.ok(actions);
+  assert.deepEqual(actions.childNodes.map(n => n.getAttribute('id')), ['cart', 'menu']);
+  const cart = header.querySelector('#cart');
+  assert.ok(cart);
+  assert.equal(cart.getAttribute('href'), '#subscribe');
+  assert.equal(cart.getAttribute('aria-label'), 'Tienda');
+  const svg = cart.querySelector('svg');
+  assert.ok(svg);
+  assert.equal(svg.getAttribute('viewBox'), '0 0 24 24');
+  assert.equal(svg.querySelectorAll('path').length, 1);
+  assert.equal(svg.querySelectorAll('path')[0].getAttribute('d'),
+    'M3 3h2l2.5 12.5a2 2 0 0 0 2 1.5h8.5a2 2 0 0 0 2-1.6L21.5 7H6');
+  assert.equal(svg.querySelectorAll('circle').length, 2);
+
+  // The "Tienda" menu link stays — only the hero button is gone.
+  const nav = header.querySelector('#nav');
+  assert.ok(nav.querySelectorAll('a').map(a => a.textContent).includes('Tienda'));
+
+  // The icon must be visible on the white header: navy, same as the hamburger.
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  assert.ok(css.includes('.header-actions {'), 'stylesheet must lay out the header actions row');
+  assert.ok(/\.cart-btn \{[^}]*color: #1b315e;[^}]*\}/.test(css),
+    'cart icon must be navy on the white header');
+  assert.ok(css.includes('.cart-btn svg { width: 1.55rem; height: 1.55rem;'));
 });
