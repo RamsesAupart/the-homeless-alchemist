@@ -132,28 +132,28 @@
             "href": "#welcome",
             "style": "gold",
             "size": "medium",
-            "shadow": "soft",
-            "shape": "pill",
+            "shadow": "striped",
+            "shape": "square",
             "variant": ""
           },
           {
             "id": "hero-btn-2",
             "label": "Contact us",
             "href": "#contact",
-            "style": "dark",
+            "style": "gold",
             "size": "medium",
-            "shadow": "soft",
-            "shape": "pill",
+            "shadow": "striped",
+            "shape": "soft",
             "variant": ""
           },
           {
             "id": "hero-btn-3",
             "label": "Tienda",
             "href": "#subscribe",
-            "style": "gold",
-            "size": "medium",
-            "shadow": "soft",
-            "shape": "pill",
+            "style": "light",
+            "size": "small",
+            "shadow": "striped",
+            "shape": "square",
             "variant": ""
           }
         ],
