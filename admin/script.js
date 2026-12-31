@@ -148,11 +148,31 @@
     if (banner) banner.hidden = true;
   }
 
+  // Pending canvas-draft changes also count as "cambios sin publicar" in
+  // the main header — not only the form edits. When the canvas was never
+  // opened in this session, a draft saved earlier (same browser) still
+  // counts: the header must not claim "Sin cambios pendientes" while the
+  // lienzo holds unapplied changes.
+  function canvasPendingCount() {
+    if (state.canvasController) {
+      try { return state.canvasController.getPendingCount(); } catch (_) { return 0; }
+    }
+    if (!root.AlchemistCanvas || !state.content) return 0;
+    try {
+      const raw = localStorage.getItem(root.AlchemistCanvas.CANVAS_DRAFT_KEY);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.content) return 0;
+      return root.AlchemistCanvas.getPendingChanges(state.content, parsed.content).length;
+    } catch (_) { return 0; }
+  }
+
   function updateStatusBadges() {
     const dirtyBadge = $('dirty-badge');
     if (dirtyBadge) {
       const pendingCount = state.pendingUploads.size;
-      if (state.dirty || pendingCount > 0) {
+      const canvasPending = canvasPendingCount();
+      if (state.dirty || pendingCount > 0 || canvasPending > 0) {
         dirtyBadge.className = 'badge warn';
         dirtyBadge.textContent = pendingCount
           ? 'Cambios pendientes (' + pendingCount + ' .webp por subir)'
@@ -1527,6 +1547,7 @@
         showToast: (msg, isError) => showToast(msg, isError),
         openMediaPicker: (cb, onCancel) => openMediaModal(cb, onCancel),
         onDeviceChange: vp => setPreviewViewport(vp),
+        onDraftChange: () => updateStatusBadges(),
         onApplyApproved: changes => {
           state.content = root.AlchemistCanvas.applyChanges(state.content, changes);
           markDirty(true);

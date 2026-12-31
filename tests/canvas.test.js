@@ -615,3 +615,62 @@ test('canvas: renderer draws one hero dot per visible slide (preview shows them 
   });
   assert.equal(renderContent(hidden, {}).mount.querySelector('#dots'), null);
 });
+
+// ---------------------------------------------------------------------------
+// Header badge + discard confirmation (two small findings, live check)
+// ---------------------------------------------------------------------------
+
+test('canvas: getPendingCount is the number the header badge reads', () => {
+  const prevDoc = global.document;
+  global.document = {};
+  try {
+    const base = baseContent();
+    const ctrl = canvas.createController({
+      getContent: () => base,
+      getDevice: () => 'desktop',
+      getFrame: () => ({}),
+      siteBaseUrl: () => '',
+      prepareContent: c => c,
+      showToast: () => {},
+      openMediaPicker: () => {},
+      onDeviceChange: () => {},
+      onApplyApproved: changes => base
+    });
+    assert.equal(ctrl.getPendingCount(), 0);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].data.layout.title.dx = 80;
+    assert.equal(ctrl.getPendingCount(), 1);
+    // Discarding the draft brings it back to zero.
+    const clean = canvas.discardDraft(null, base);
+    assert.equal(canvas.getPendingChanges(base, clean.content).length, 0);
+  } finally {
+    if (prevDoc === undefined) delete global.document;
+    else global.document = prevDoc;
+  }
+});
+
+test('canvas: discard stays armed for 30 seconds, not a few', () => {
+  assert.equal(canvas.DISCARD_ARM_MS, 30000);
+  const armMs = canvas.DISCARD_ARM_MS;
+  assert.equal(canvas.isDiscardArmFresh(1000, 1000, armMs), true);
+  assert.equal(canvas.isDiscardArmFresh(1000, 1000 + 29999, armMs), true);
+  assert.equal(canvas.isDiscardArmFresh(1000, 1000 + 30000, armMs), false);
+  assert.equal(canvas.isDiscardArmFresh(1000, 1000 + 60000, armMs), false);
+  assert.equal(canvas.isDiscardArmFresh(0, 1000, armMs), false);
+  // A clock running backwards does not disarm it either: it only expires
+  // once the window has actually passed.
+  assert.equal(canvas.isDiscardArmFresh(1000, 500, armMs), true);
+});
+
+test('canvas: the header badge and the draft notification are wired in the panel code', () => {
+  const script = fs.readFileSync(path.join(ROOT, 'admin/script.js'), 'utf8');
+  assert.ok(script.includes('canvasController.getPendingCount()'),
+    'updateStatusBadges must read the canvas pending count');
+  assert.ok(script.includes('onDraftChange: () => updateStatusBadges()'),
+    'the canvas controller must notify the header when its draft changes');
+  const canvasSrc = fs.readFileSync(path.join(ROOT, 'admin/canvas.js'), 'utf8');
+  assert.ok(canvasSrc.includes('notifyDraftChange()'),
+    'the canvas controller must call the draft-change notification');
+  assert.ok(!canvasSrc.includes('}, 4000);'),
+    'the discard confirmation must no longer expire after 4 seconds');
+});

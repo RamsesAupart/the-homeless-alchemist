@@ -153,6 +153,15 @@
     return draft;
   }
 
+  // Two-tap discard: the first tap arms it, the second (while still armed)
+  // confirms. The window is 30 seconds — long enough for a slow second tap
+  // on a phone — and the armed state lives in the controller, not on the
+  // button, so re-rendering the toolbar cannot lose it.
+  const DISCARD_ARM_MS = 30000;
+  function isDiscardArmFresh(armedAt, nowMs, armMs) {
+    return armedAt !== 0 && (nowMs - armedAt) < armMs;
+  }
+
   // ---------------------------------------------------------------------------
   // Diff: pending changes between the site (base) and the canvas draft
   // ---------------------------------------------------------------------------
@@ -550,6 +559,9 @@
     let toolbarCount = null;
     let statusNote = null;
     let reviewWired = false;
+    let discardArmedAt = 0;
+    let discardArmTimer = null;
+    let toolbarDiscardBtn = null;
 
     const storage = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage : null;
 
@@ -585,6 +597,13 @@
       } else {
         saveFailedShown = false;
       }
+      notifyDraftChange();
+    }
+
+    // Tell the panel header the draft changed, so its badge can show the
+    // pending canvas changes too (not only the form edits).
+    function notifyDraftChange() {
+      if (typeof opts.onDraftChange === 'function') opts.onDraftChange();
     }
 
     // Recompute the stale-base warning from the live site content, on every
@@ -1576,7 +1595,11 @@
       toolbarCount = cbtn('Revisar cambios', 'btn small primary', () => openReview());
       toolbarCount.id = 'canvas-review-btn';
       reviewRow.appendChild(toolbarCount);
-      const discardBtn = cbtn('Descartar borrador', 'btn small danger', () => armDiscard(discardBtn));
+      const discardBtn = cbtn(
+        isDiscardArmFresh(discardArmedAt, Date.now(), DISCARD_ARM_MS)
+          ? '¿Seguro? Pulsa de nuevo para descartar' : 'Descartar borrador',
+        'btn small danger', () => armDiscard());
+      toolbarDiscardBtn = discardBtn;
       reviewRow.appendChild(discardBtn);
       tool.appendChild(reviewRow);
 
@@ -1596,27 +1619,45 @@
       rootNode.appendChild(wrap);
     }
 
-    function armDiscard(btn) {
-      if (btn.dataset.armed === '1') {
-        delete btn.dataset.armed;
-        btn.textContent = 'Descartar borrador';
-        draft = discardDraft(storage, baseContent());
-        draftStatus = 'ok';
-        draftMessage = '';
-        selectedId = null;
-        renderCanvas();
-        if (tabRoot) renderTab(tabRoot);
-        opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
-      } else {
-        btn.dataset.armed = '1';
-        btn.textContent = '¿Seguro? Pulsa de nuevo para descartar';
-        setTimeout(() => {
-          if (btn.isConnected) {
-            delete btn.dataset.armed;
-            btn.textContent = 'Descartar borrador';
-          }
-        }, 4000);
+    function refreshDiscardButtons() {
+      const armed = isDiscardArmFresh(discardArmedAt, Date.now(), DISCARD_ARM_MS);
+      const label = armed ? '¿Seguro? Pulsa de nuevo para descartar' : 'Descartar borrador';
+      if (toolbarDiscardBtn) toolbarDiscardBtn.textContent = label;
+      const modalBtn = doc.getElementById('btn-canvas-discard');
+      if (modalBtn) modalBtn.textContent = label;
+    }
+
+    function disarmDiscard() {
+      discardArmedAt = 0;
+      if (discardArmTimer) { clearTimeout(discardArmTimer); discardArmTimer = null; }
+      refreshDiscardButtons();
+    }
+
+    function discardDraftNow() {
+      draft = discardDraft(storage, baseContent());
+      draftStatus = 'ok';
+      draftMessage = '';
+      selectedId = null;
+      disarmDiscard();
+      renderCanvas();
+      if (tabRoot) renderTab(tabRoot);
+      opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
+      notifyDraftChange();
+    }
+
+    // Two taps: the first arms the discard, the second (within 30 seconds)
+    // confirms it. Returns true when it discarded, so the review modal can
+    // hide itself only on the confirming tap.
+    function armDiscard() {
+      if (isDiscardArmFresh(discardArmedAt, Date.now(), DISCARD_ARM_MS)) {
+        discardDraftNow();
+        return true;
       }
+      discardArmedAt = Date.now();
+      refreshDiscardButtons();
+      if (discardArmTimer) clearTimeout(discardArmTimer);
+      discardArmTimer = setTimeout(() => { disarmDiscard(); }, DISCARD_ARM_MS);
+      return false;
     }
 
     // --- Add elements ("dibujitos") ------------------------------------------
@@ -1739,24 +1780,7 @@
         rebaseKeepingNonConflicting();
       });
       doc.getElementById('btn-canvas-discard').addEventListener('click', () => {
-        const btn = doc.getElementById('btn-canvas-discard');
-        if (btn.dataset.armed === '1') {
-          modal.hidden = true;
-          draft = discardDraft(storage, baseContent());
-          draftStatus = 'ok';
-          draftMessage = '';
-          selectedId = null;
-          renderCanvas();
-          if (tabRoot) renderTab(tabRoot);
-          opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
-        } else {
-          btn.dataset.armed = '1';
-          btn.textContent = '¿Seguro? Pulsa de nuevo para descartar';
-          setTimeout(() => {
-            btn.dataset.armed = '';
-            btn.textContent = 'Descartar borrador';
-          }, 4000);
-        }
+        if (armDiscard()) modal.hidden = true;
       });
     }
 
@@ -1810,6 +1834,7 @@
       renderCanvas();
       if (tabRoot) renderTab(tabRoot);
       refreshStatus();
+      notifyDraftChange();
     }
 
     function setDevice(next) {
@@ -1844,6 +1869,8 @@
 
   return {
     CANVAS_DRAFT_KEY,
+    DISCARD_ARM_MS,
+    isDiscardArmFresh,
     FONT_OPTIONS,
     stableStringify,
     computeContentHash,
