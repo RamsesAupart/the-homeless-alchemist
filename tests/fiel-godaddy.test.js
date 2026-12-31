@@ -204,6 +204,26 @@ test('reservations section renders between Subscribe and Contact with a WhatsApp
   assert.ok(order.indexOf('reservations') === order.indexOf('contact') - 1);
 });
 
+test('reservations WhatsApp button keeps white text on its gold fill', () => {
+  const { mount } = renderRealContent();
+  const res = mount.querySelector('#reservations');
+  assert.ok(res);
+  // The button sits in the centered wrap, where plain links are gold.
+  const wrap = res.querySelector('.wrap');
+  assert.ok(wrap);
+  assert.ok(wrap.className.split(/\s+/).includes('ctr'));
+  const btn = res.querySelectorAll('a')[0];
+  assert.ok(btn);
+  assert.ok(btn.className.split(/\s+/).includes('btn'));
+  assert.equal(btn.textContent, 'Book on WhatsApp');
+  assert.equal(btn.getAttribute('href'), 'https://wa.me/33786642454');
+  // The stylesheet must override `.ctr a` for buttons, or the label renders
+  // gold (#d4a82a) on the gold button fill (#b8860b) and is unreadable.
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  assert.ok(css.includes('.ctr a.btn { color: #fff; }'),
+    'stylesheet must give .btn links white text inside .ctr');
+});
+
 test('how to play carries 5 images in data; the 2 empty slots are skipped at render', () => {
   const { mount, content } = renderRealContent();
   const play = content.sections.find(s => s.kind === 'howto');

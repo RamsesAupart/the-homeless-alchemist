@@ -264,6 +264,9 @@ h3 { font: 500 1.35rem/1.3 var(--sans); margin: 0 0 .6rem; }
 
 .ctr { text-align: center; }
 .ctr a { color: var(--gold-hi); }
+/* Buttons keep the site convention (white text on the gold ::after fill):
+ * without this, `.ctr a` paints a .btn's label gold on gold. */
+.ctr a.btn { color: #fff; }
 
 .ev { display: grid; gap: 1.2rem; align-items: center; margin-top: 2rem; }
 @media (min-width: 48rem) {
