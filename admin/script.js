@@ -705,6 +705,9 @@
           onChangeSrc: val => { item.image.src = val; },
           onChangeAlt: val => { item.image.alt = val; }
         }));
+        sub.appendChild(buildVideoControl('Enlace de video (YouTube o Vimeo)', item.video, item.title, parsed => {
+          item.video = parsed;
+        }));
         body.appendChild(sub);
       });
 

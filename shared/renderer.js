@@ -467,6 +467,10 @@
 
     (Array.isArray(d.items) ? d.items : []).forEach((item, idx) => {
       const row = el(doc, 'div', idx % 2 === 1 ? 'ev rev' : 'ev');
+      if (item && item.video) {
+        const frame = buildExternalVideoFrame(doc, item.video, item.title, options.eagerMedia);
+        if (frame) row.appendChild(frame);
+      }
       const imgSrc = resolveAssetSrc(item && item.image && item.image.src, options.assetBase);
       if (imgSrc) {
         const img = doc.createElement('img');

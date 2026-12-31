@@ -434,6 +434,14 @@
     if (kind === 'custom' && data.video) {
       data.video = parseExternalVideo(data.video, data.title || item.title) || null;
     }
+    if ((kind === 'events' || kind === 'identity') && Array.isArray(data.items)) {
+      data.items.forEach(card => {
+        if (!isObject(card) || !card.video) return;
+        const parsed = parseExternalVideo(card.video, card.title);
+        if (parsed) card.video = parsed;
+        else delete card.video;
+      });
+    }
     if (kind === 'hero') {
       data.showDots = data.showDots !== false;
     }
@@ -645,6 +653,14 @@
           if (!parseExternalVideo(data.video)) {
             errors.push(prefix + '.data.video must be a valid external YouTube or Vimeo link.');
           }
+        }
+
+        if ((section.kind === 'events' || section.kind === 'identity') && Array.isArray(data.items)) {
+          data.items.forEach((card, cIdx) => {
+            if (isObject(card) && card.video && !parseExternalVideo(card.video)) {
+              errors.push(prefix + '.data.items[' + cIdx + '].video must be a valid external YouTube or Vimeo link.');
+            }
+          });
         }
 
         if (section.kind === 'contact') {

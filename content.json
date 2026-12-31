@@ -336,6 +336,10 @@
           {
             "src": "gallery-9.jpg",
             "alt": "UNMASK tote bag"
+          },
+          {
+            "src": "gallery-2.jpg",
+            "alt": "The Jester and The Creator posters"
           }
         ],
         "prevLabel": "‹",
@@ -552,6 +556,225 @@
         "underline": false,
         "contentOrder": "text-image"
       }
+    },
+    {
+      "id": "custom-section-1798589872540",
+      "kind": "custom",
+      "visible": true,
+      "title": "Ritual de la semana",
+      "settings": {
+        "surface": "custom",
+        "layout": "split",
+        "background": "#071329",
+        "color": "#f2f2f2",
+        "font": "sans"
+      },
+      "data": {
+        "title": "Ritual de la semana",
+        "text": "¡Esta semana, juega ya! Una carta, una pista y una decisión para desenmascarar la identidad oculta — solo esta semana.",
+        "image": {
+          "src": "event-2.jpg",
+          "alt": "Ritual de la semana"
+        },
+        "video": null,
+        "align": "left",
+        "spacing": 20,
+        "fontSize": 20,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "contentOrder": "text-image"
+      },
+      "extras": [
+        {
+          "id": "el-1798603751984-c42lk",
+          "type": "image",
+          "name": "Imagen event-1",
+          "content": "",
+          "src": "event-1.jpg",
+          "link": "",
+          "visible": true,
+          "style": {},
+          "geometry": null
+        },
+        {
+          "id": "el-1798603853202-3w6u7",
+          "type": "image",
+          "name": "Imagen event-3",
+          "content": "",
+          "src": "event-3.jpg",
+          "link": "",
+          "visible": true,
+          "style": {},
+          "geometry": null
+        },
+        {
+          "id": "el-1798592229685-mna40-title",
+          "type": "text",
+          "name": "Tarjeta 1 · La carta",
+          "content": "1 · La carta",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592229685-mna40-text",
+          "type": "text",
+          "name": "Tarjeta 1 · La carta — texto",
+          "content": "Esta semana, saca tu carta y deja que hable: cada carta esconde una pista y una identidad por revelar. Juega ya y empieza tu ritual.",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592229685-mna40-button",
+          "type": "button",
+          "name": "Tarjeta 1 · La carta — botón",
+          "content": "Quiero jugar",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "buttonStyle": "gold",
+            "buttonSize": "large",
+            "buttonShadow": "soft",
+            "buttonShape": "pill"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592332851-xdwmf-title",
+          "type": "text",
+          "name": "Tarjeta 2 · La pista",
+          "content": "2 · La pista",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592332851-xdwmf-text",
+          "type": "text",
+          "name": "Tarjeta 2 · La pista — texto",
+          "content": "Sigue la pista que la carta esconde: un símbolo, un lugar, una palabra que solo tú puedes descifrar. Solo esta semana, cada pista te acerca al premio.",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592332851-xdwmf-button",
+          "type": "button",
+          "name": "Tarjeta 2 · La pista — botón",
+          "content": "Quiero jugar esta semana",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "buttonStyle": "gold",
+            "buttonSize": "large",
+            "buttonShadow": "soft",
+            "buttonShape": "pill"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592438409-ps0hh-title",
+          "type": "text",
+          "name": "Tarjeta 3 · La decisión",
+          "content": "3 · La decisión",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592438409-ps0hh-text",
+          "type": "text",
+          "name": "Tarjeta 3 · La decisión — texto",
+          "content": "Elige quién eres y juega ya: tu decisión desenmascara la identidad oculta. Solo esta semana, tu jugada puede ser la ganadora.",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "color": "#ffffff",
+            "fontFamily": "Playfair Display",
+            "fontSize": 24,
+            "fontWeight": "700",
+            "textAlign": "center"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798592438409-ps0hh-button",
+          "type": "button",
+          "name": "Tarjeta 3 · La decisión — botón",
+          "content": "Escríbenos por WhatsApp",
+          "src": "",
+          "link": "",
+          "visible": true,
+          "style": {
+            "buttonStyle": "gold",
+            "buttonSize": "large",
+            "buttonShadow": "soft",
+            "buttonShape": "pill"
+          },
+          "geometry": null
+        },
+        {
+          "id": "el-1798590043360-mfe0m",
+          "type": "button",
+          "name": "Escríbenos por WhatsApp",
+          "content": "Escríbenos por WhatsApp",
+          "src": "",
+          "link": "#contact",
+          "visible": true,
+          "style": {
+            "buttonStyle": "gold",
+            "buttonSize": "medium",
+            "buttonShadow": "soft",
+            "buttonShape": "pill"
+          },
+          "geometry": null
+        }
+      ]
     }
   ],
   "media": [

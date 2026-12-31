@@ -1,0 +1,268 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const schema = require('../shared/schema.js');
+const renderer = require('../shared/renderer.js');
+
+// Minimal DOM mock (same shape as tests/renderer-and-admin.test.js).
+function createMockDocument() {
+  const doc = {};
+
+  class MockNode {
+    constructor(tagName) {
+      this.tagName = String(tagName || '').toUpperCase();
+      this.attrs = {};
+      this.childNodes = [];
+      this.style = {};
+      this.ownerDocument = doc;
+      this._text = '';
+      this.className = '';
+    }
+    setAttribute(name, value) {
+      if (name === 'class') this.className = String(value);
+      this.attrs[name] = String(value);
+    }
+    getAttribute(name) {
+      if (name === 'class') return this.className;
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    }
+    appendChild(child) {
+      if (!child) return child;
+      if (child.nodeType === 11) {
+        child.childNodes.forEach(c => this.childNodes.push(c));
+        child.childNodes = [];
+        return child;
+      }
+      this.childNodes.push(child);
+      return child;
+    }
+    set textContent(val) {
+      this._text = String(val == null ? '' : val);
+      this.childNodes = [];
+    }
+    get textContent() {
+      if (!this.childNodes.length) return this._text;
+      return this._text + this.childNodes.map(c => c.textContent).join('');
+    }
+    querySelector(selector) {
+      return findAll(this, selector)[0] || null;
+    }
+    querySelectorAll(selector) {
+      return findAll(this, selector);
+    }
+  }
+
+  function matchesSelector(node, selector) {
+    if (!node || !node.tagName) return false;
+    if (selector.startsWith('#')) return node.getAttribute('id') === selector.slice(1);
+    if (selector.startsWith('.')) return node.className.split(/\s+/).includes(selector.slice(1));
+    return node.tagName.toLowerCase() === selector.toLowerCase();
+  }
+
+  function findAll(root, selector) {
+    const results = [];
+    for (const child of root.childNodes || []) {
+      if (matchesSelector(child, selector)) results.push(child);
+      results.push(...findAll(child, selector));
+    }
+    return results;
+  }
+
+  Object.assign(doc, {
+    documentElement: new MockNode('html'),
+    createElement(tag) {
+      return new MockNode(tag);
+    },
+    createDocumentFragment() {
+      const frag = new MockNode('#fragment');
+      frag.nodeType = 11;
+      return frag;
+    }
+  });
+
+  return doc;
+}
+
+// Deterministic serialization of a mock node tree, for pinning render output.
+function serialize(node) {
+  const tag = node.tagName.toLowerCase();
+  let attrs = '';
+  if (node.className) attrs += ' class="' + node.className + '"';
+  for (const [name, value] of Object.entries(node.attrs)) {
+    if (name === 'class') continue;
+    attrs += value === '' ? ' ' + name : ' ' + name + '="' + value + '"';
+  }
+  const inner = node.childNodes.map(serialize).join('') + (node.childNodes.length ? '' : node._text);
+  return '<' + tag + attrs + '>' + inner + '</' + tag + '>';
+}
+
+function eventsSection(items) {
+  return {
+    id: 'events',
+    kind: 'events',
+    visible: true,
+    title: 'Events',
+    settings: {},
+    data: {
+      title: 'Events',
+      items
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Schema: item-level video normalization for events / identity cards
+// ---------------------------------------------------------------------------
+
+test('schema: normalizes a YouTube URL string on an events card', () => {
+  const normalized = schema.normalizeContentV2({
+    sections: [eventsSection([{
+      title: 'Grand commemoration!',
+      subtitle: 'Playa del Carmen 2023',
+      image: { src: 'event-1.jpg', alt: '' },
+      video: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    }])]
+  });
+  const item = normalized.sections[0].data.items[0];
+  assert.equal(item.video.provider, 'youtube');
+  assert.equal(item.video.id, 'dQw4w9WgXcQ');
+  assert.equal(item.video.embedUrl, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+});
+
+test('schema: normalizes a Vimeo URL string on an identity card', () => {
+  const normalized = schema.normalizeContentV2({
+    sections: [{
+      id: 'identity',
+      kind: 'identity',
+      visible: true,
+      title: 'Identity',
+      settings: {},
+      data: {
+        title: 'Identity',
+        items: [{
+          title: 'CAROLINE MYSS',
+          subtitle: 'Identity Pursuit.',
+          image: { src: 'identity-1.jpg', alt: '' },
+          video: 'https://vimeo.com/123456789'
+        }]
+      }
+    }]
+  });
+  const item = normalized.sections[0].data.items[0];
+  assert.equal(item.video.provider, 'vimeo');
+  assert.equal(item.video.id, '123456789');
+  assert.equal(item.video.embedUrl, 'https://player.vimeo.com/video/123456789');
+});
+
+test('schema: keeps an already-parsed video object on a card', () => {
+  const normalized = schema.normalizeContentV2({
+    sections: [eventsSection([{
+      title: 'Card',
+      image: { src: 'event-1.jpg', alt: '' },
+      video: {
+        provider: 'youtube',
+        id: 'dQw4w9WgXcQ',
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        title: 'Card'
+      }
+    }])]
+  });
+  assert.equal(normalized.sections[0].data.items[0].video.id, 'dQw4w9WgXcQ');
+});
+
+test('schema: rejects mp4 and javascript: video URLs on cards (removed, never invented)', () => {
+  const normalized = schema.normalizeContentV2({
+    sections: [eventsSection([
+      { title: 'MP4', image: { src: 'event-1.jpg', alt: '' }, video: 'https://example.com/video.mp4' },
+      { title: 'JS', image: { src: 'event-2.jpg', alt: '' }, video: 'javascript:alert(1)' },
+      { title: 'Plain', image: { src: 'event-3.jpg', alt: '' } }
+    ])]
+  });
+  const items = normalized.sections[0].data.items;
+  assert.equal('video' in items[0], false);
+  assert.equal('video' in items[1], false);
+  assert.equal('video' in items[2], false);
+});
+
+test('schema: flags an invalid card video in validation', () => {
+  const result = schema.validateContentV2({
+    schemaVersion: 2,
+    site: { title: 'T', brand: {}, theme: { palette: {} }, promo: {}, footer: {}, cookies: {} },
+    navigation: { items: [] },
+    sections: [eventsSection([
+      { title: 'Bad', image: { src: 'event-1.jpg', alt: '' }, video: 'https://example.com/video.mp4' }
+    ])],
+    media: []
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(e => e.includes('data.items[0].video')));
+});
+
+// ---------------------------------------------------------------------------
+// Renderer: video frame per card, above the image; no-video output unchanged
+// ---------------------------------------------------------------------------
+
+test('renderer: renders an iframe above the image for a card with a video', () => {
+  const doc = createMockDocument();
+  const section = eventsSection([{
+    title: 'Grand commemoration!',
+    subtitle: 'Playa del Carmen 2023',
+    image: { src: 'event-1.jpg', alt: 'Posters' },
+    video: {
+      provider: 'youtube',
+      id: 'dQw4w9WgXcQ',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      title: 'Grand commemoration!'
+    }
+  }]);
+
+  const node = renderer.renderSection(doc, section, { assetBase: '' });
+  const row = node.querySelector('.ev');
+  assert.ok(row);
+  const iframe = row.querySelector('iframe');
+  assert.ok(iframe);
+  assert.equal(iframe.getAttribute('data-src'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  // Video frame comes before the image in the card row.
+  assert.equal(row.childNodes[0].tagName, 'DIV');
+  assert.equal(row.childNodes[0].className, 'video');
+  assert.equal(row.childNodes[1].tagName, 'IMG');
+});
+
+test('renderer: renders no iframe for a card without a video', () => {
+  const doc = createMockDocument();
+  const section = eventsSection([{
+    title: 'Grand commemoration!',
+    subtitle: 'Playa del Carmen 2023',
+    image: { src: 'event-1.jpg', alt: 'Posters' }
+  }]);
+
+  const node = renderer.renderSection(doc, section, { assetBase: '' });
+  assert.equal(node.querySelectorAll('iframe').length, 0);
+});
+
+test('renderer: no-video card output is unchanged (pinned snapshot)', () => {
+  const doc = createMockDocument();
+  const section = eventsSection([{
+    title: 'Grand commemoration!',
+    subtitle: 'Playa del Carmen 2023',
+    image: { src: 'event-1.jpg', alt: 'Posters' }
+  }]);
+
+  const node = renderer.renderSection(doc, section, { assetBase: '' });
+  assert.equal(
+    serialize(node),
+    '<section class="site-section surface-alt" id="events">' +
+      '<div class="wrap">' +
+        '<h2>Events</h2>' +
+        '<div class="ev">' +
+          '<img src="event-1.jpg" alt="Posters" loading="lazy"></img>' +
+          '<div class="txt"><h3>Grand commemoration!</h3><p>Playa del Carmen 2023</p></div>' +
+        '</div>' +
+      '</div>' +
+    '</section>'
+  );
+});
