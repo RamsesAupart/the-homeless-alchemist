@@ -110,7 +110,7 @@
           },
           {
             "src": "event-4.jpg",
-            "alt": "A woman looking in a mirror decorated with archetypes"
+            "alt": "Sesión de introspección"
           },
           {
             "src": "hero-1.jpg",
@@ -131,19 +131,19 @@
             "label": "Who are you?",
             "href": "#welcome",
             "style": "gold",
-            "size": "medium",
+            "size": "large",
             "shadow": "striped",
-            "shape": "square",
+            "shape": "soft",
             "variant": ""
           },
           {
             "id": "hero-btn-2",
             "label": "Contact us",
             "href": "#contact",
-            "style": "dark",
-            "size": "medium",
+            "style": "gold",
+            "size": "large",
             "shadow": "striped",
-            "shape": "square",
+            "shape": "soft",
             "variant": ""
           }
         ],
@@ -151,7 +151,13 @@
           "src": "mask-woman.jpg",
           "alt": "A woman half-covered by a black leather mask"
         },
-        "showDots": true
+        "showDots": true,
+        "layout": {
+          "title": {
+            "dx": -12,
+            "dy": -1
+          }
+        }
       }
     },
     {

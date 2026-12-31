@@ -230,6 +230,10 @@ test('canvas: renderer applies layout per device (desktop vs mobile override)', 
 
 test('canvas: renderer applies no layout when no entry exists (zero regression)', () => {
   const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  // The real content now carries Ramses's merged Title move; strip it here so
+  // this test still covers the no-entry case on its own.
+  const hero = content.sections.find(s => s.kind === 'hero');
+  if (hero && hero.data) delete hero.data.layout;
   const { mount } = renderContent(content, { canvasMode: true });
   const h1 = mount.querySelector('#hero').querySelector('h1');
   assert.equal(h1.style.transform, undefined);

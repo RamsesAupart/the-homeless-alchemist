@@ -161,6 +161,17 @@ test('the five YouTube videos sit on the cards Ramses chose; event 1 stays witho
   assert.equal(identity[1].video, 'https://www.youtube.com/watch?v=IM2QO2CEhxc');
 });
 
+test('hero keeps Ramses panel edits merged with the videos (both buttons gold/large/soft/striped)', () => {
+  const { content } = renderRealContent();
+  const hero = content.sections.find(s => s.kind === 'hero');
+  assert.deepEqual(hero.data.buttons, [
+    { id: 'hero-btn-1', label: 'Who are you?', href: '#welcome', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' },
+    { id: 'hero-btn-2', label: 'Contact us', href: '#contact', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' }
+  ]);
+  assert.equal(hero.data.slides[2].alt, 'Sesión de introspección');
+  assert.deepEqual(hero.data.layout.title, { dx: -12, dy: -1 });
+});
+
 test('collection keeps its 1/9 carousel and renders the product grid below it', () => {
   const { mount, content } = renderRealContent();
   const collection = mount.querySelector('#collection');
