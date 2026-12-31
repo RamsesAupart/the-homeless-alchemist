@@ -127,6 +127,33 @@
       }
     }
 
+    // 4b. Lazy card video embeds (Event/Identity cards). The renderer leaves
+    // these iframes with data-src only, and nothing else turns them on, so
+    // without this they stay black boxes. Same pattern as the main video:
+    // load when 35% visible, at once when there is no IntersectionObserver.
+    // The main video (#vid) has its own loader above and is excluded.
+    const cardFrames = Array.from(rootNode.querySelectorAll('.video iframe[data-src]:not(#vid)'));
+    if (cardFrames.length) {
+      const loadCard = frame => {
+        if (!frame.getAttribute('src') && frame.dataset && frame.dataset.src) {
+          frame.setAttribute('src', frame.dataset.src);
+        }
+      };
+      if ('IntersectionObserver' in window) {
+        const cio = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              loadCard(entry.target);
+              cio.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.35 });
+        cardFrames.forEach(frame => cio.observe(frame));
+      } else {
+        cardFrames.forEach(loadCard);
+      }
+    }
+
     // 5. Subscribe mailto handler
     const form = byId('sub');
     const emailInput = byId('email');
