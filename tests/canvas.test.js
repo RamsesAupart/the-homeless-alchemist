@@ -723,3 +723,16 @@ test('canvas: the section arrows are wired to moveSection and explained in the p
   assert.ok(css.includes('.section-move-btn'), 'the move buttons must have their own style');
   assert.ok(css.includes('.sections-hint'), 'the hint must have its own style');
 });
+
+test('canvas: the section move buttons stand out on desktop (gold, not dim grey)', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'admin/admin.css'), 'utf8');
+  const m = css.match(/\.section-item-actions \.section-move-btn \{([^}]*)\}/);
+  assert.ok(m, 'the move buttons must have their own style rule');
+  const rule = m[1];
+  assert.ok(rule.includes('var(--adm-gold)'),
+    'the move buttons must use the gold accent so they are visible on the dark panel');
+  assert.ok(/font-size:\s*1\.05rem/.test(rule),
+    'the arrow glyph must be larger than the small-button text');
+  assert.ok(css.includes('.section-item-actions .section-move-btn:hover'),
+    'the move buttons must have a hover state');
+});

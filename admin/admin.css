@@ -231,8 +231,17 @@ button { cursor: pointer; }
 .section-item-actions .section-move-btn {
   min-width: 34px;
   min-height: 34px;
-  font-size: .95rem;
+  font-size: 1.05rem;
+  font-weight: 700;
   padding: .35rem .55rem;
+  border-color: var(--adm-gold);
+  color: var(--adm-gold);
+  background: #262d3a;
+}
+.section-item-actions .section-move-btn:hover {
+  background: var(--adm-gold);
+  border-color: var(--adm-gold);
+  color: var(--adm-gold-ink);
 }
 
 .field-grid {
