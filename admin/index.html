@@ -12,8 +12,26 @@
   </script>
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="canvas.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
+  <section id="login">
+    <div class="brand-lockup brand-lockup-login">
+      <div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="../hearts-emblem.png" alt=""></div>
+      <strong class="brand-title">Alchemy Dashboard</strong>
+    </div>
+    <p>Entra con tu contraseña para editar tu página.</p>
+    <div class="box">
+      <div class="password-wrap">
+        <input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña">
+        <button class="password-toggle" id="togglePw" type="button" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <button class="btn login-submit" id="go" type="button">Entrar</button>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
   <header class="topbar">
     <div class="brand-area">
       <div>
@@ -34,6 +52,7 @@
       </label>
       <button type="button" id="btn-publish-top" class="btn primary">Publicar en GitHub</button>
       <a href="../" class="btn" target="_blank" rel="noopener noreferrer">Ver sitio</a>
+      <button type="button" id="btn-logout" class="btn ghost" title="Salir del panel">Salir</button>
     </div>
   </header>
 
@@ -104,6 +123,7 @@
   </div>
 
   <div id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
 
   <script defer src="../shared/schema.js"></script>
   <script defer src="../shared/renderer.js"></script>

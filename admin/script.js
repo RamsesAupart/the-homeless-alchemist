@@ -6,6 +6,8 @@
   'use strict';
 
   const DRAFT_KEY = 'alchemist_admin_draft_v2';
+  const SESSION_TOKEN_KEY = 'alchemist_admin_session_v2';
+  const LOGIN_API_URL = '/api/login';
   const schema = root.AlchemistSchema;
   const renderer = root.AlchemistRenderer;
   const mediaWebp = root.AlchemistMediaWebp;
@@ -1719,7 +1721,117 @@
     renderPreview();
   }
 
+  // --- Acceso al panel: la contraseña se comprueba en el servidor (api/login.js),
+  // igual que en el panel v1. Sin sesión válida solo se ve la pantalla de acceso.
+  function getSessionToken() {
+    try { return sessionStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch (_) { return ''; }
+  }
+
+  async function callLoginApi(action, body) {
+    const response = await fetch(LOGIN_API_URL + '?a=' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    let payload = {};
+    try { payload = await response.json(); } catch (_) {}
+    return { status: response.status, ok: response.ok, error: payload.error || '', token: payload.token || '' };
+  }
+
+  async function checkSession(token) {
+    try {
+      const result = await callLoginApi('me', { token });
+      return result.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function showLoginError(message) {
+    const err = $('login-error');
+    if (!err) return;
+    err.textContent = message || '';
+    err.hidden = !message;
+  }
+
+  function showLoginScreen() {
+    const login = $('login');
+    const app = $('app');
+    if (login) login.hidden = false;
+    if (app) app.hidden = true;
+  }
+
+  function showAppScreen() {
+    const login = $('login');
+    const app = $('app');
+    if (login) login.hidden = true;
+    if (app) app.hidden = false;
+  }
+
+  async function attemptLogin() {
+    const pw = $('pw');
+    const go = $('go');
+    const password = pw ? pw.value : '';
+    if (!password) {
+      showLoginError('Escribe tu contraseña.');
+      if (pw) pw.focus();
+      return;
+    }
+    if (go) { go.disabled = true; go.textContent = 'Entrando…'; }
+    showLoginError('');
+    try {
+      const result = await callLoginApi('login', { password });
+      if (result.ok && result.token) {
+        try { sessionStorage.setItem(SESSION_TOKEN_KEY, result.token); } catch (_) {}
+        if (pw) pw.value = '';
+        showAppScreen();
+        await initAdminContent();
+      } else {
+        showLoginError(result.error || 'No se pudo entrar. Inténtalo de nuevo.');
+      }
+    } catch (_) {
+      showLoginError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+    } finally {
+      if (go) { go.disabled = false; go.textContent = 'Entrar'; }
+    }
+  }
+
+  function wireLoginEvents() {
+    const go = $('go');
+    if (go) go.addEventListener('click', attemptLogin);
+    const pw = $('pw');
+    if (pw) pw.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); attemptLogin(); }
+    });
+    const toggle = $('togglePw');
+    if (toggle) toggle.addEventListener('click', () => {
+      if (!pw) return;
+      const showing = pw.type === 'text';
+      pw.type = showing ? 'password' : 'text';
+      toggle.setAttribute('aria-pressed', String(!showing));
+      toggle.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+      toggle.title = showing ? 'Mostrar contraseña' : 'Ocultar contraseña';
+    });
+    const logout = $('btn-logout');
+    if (logout) logout.addEventListener('click', () => {
+      try { sessionStorage.removeItem(SESSION_TOKEN_KEY); } catch (_) {}
+      location.reload();
+    });
+  }
+
   async function initAdmin() {
+    wireLoginEvents();
+    const token = getSessionToken();
+    if (token && await checkSession(token)) {
+      showAppScreen();
+      await initAdminContent();
+    } else {
+      try { sessionStorage.removeItem(SESSION_TOKEN_KEY); } catch (_) {}
+      showLoginScreen();
+    }
+  }
+
+  async function initAdminContent() {
     wireGlobalEvents();
     let loadedDraft = false;
     try {
