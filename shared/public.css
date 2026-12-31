@@ -274,6 +274,11 @@ h3 { font: 500 1.35rem/1.3 var(--sans); margin: 0 0 .6rem; }
 .video {
   display: block;
   position: relative;
+  /* width:100% matters: inside a grid row (.ev) the auto margins shrink the
+   * box to its content, and the absolutely-positioned iframe contributes
+   * nothing, so the frame collapsed to a tiny dot. With a definite width it
+   * fills its column (up to the max) and aspect-ratio gives it height. */
+  width: 100%;
   max-width: 46rem;
   margin: 1.5rem auto 0;
   aspect-ratio: 16/9;

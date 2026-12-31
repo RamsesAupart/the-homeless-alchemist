@@ -278,3 +278,15 @@ test('public-app: the card video loader turns data-src iframes on (no black boxe
   assert.ok(app.includes("frame.setAttribute('src', frame.dataset.src)"), 'data-src to src swap present');
   assert.ok(app.includes('IntersectionObserver'), 'lazy load on scroll present');
 });
+
+test('video cards: .video has a definite width so the frame never collapses to a dot', () => {
+  // Found live 2026-12-31: the Identity frames drew as a 3x2 px dot while the
+  // event frames looked like black boxes. Cause: inside a grid row (.ev) the
+  // auto margins shrink .video to its content, and the absolutely-positioned
+  // iframe contributes nothing, so the box collapsed to ~0. A definite width
+  // makes it fill its column; aspect-ratio then gives it height.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'shared', 'public.css'), 'utf8');
+  const rule = css.match(/\.video\s*\{[^}]*\}/);
+  assert.ok(rule, 'expected a .video rule in public.css');
+  assert.match(rule[0], /width:\s*100%/);
+});
