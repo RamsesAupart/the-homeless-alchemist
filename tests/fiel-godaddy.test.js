@@ -251,6 +251,19 @@ test('cookie banner renders gold with Accept/Decline from the existing cookie da
   assert.ok(css.includes('#cookies #yes { background: #0b1f3a;'));
 });
 
+test('header logo img carries a gold outline so the navy MASK stays readable in dark mode', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  const rule = css.match(/\.brand img \{[^}]*\}/);
+  assert.ok(rule, 'stylesheet must have a .brand img rule');
+  assert.ok(rule[0].includes('filter:'), 'logo img must have a filter');
+  assert.ok(rule[0].includes('drop-shadow'), 'logo outline must use drop-shadow (follows the letters, no rectangle)');
+  assert.ok(rule[0].includes('var(--gold-hi)'), 'logo outline must be the site gold');
+  // 8 directions = a ring all around the letters, not a shadow on one side.
+  assert.equal((rule[0].match(/drop-shadow/g) || []).length, 8, 'outline needs all 8 directions');
+  assert.ok(!rule[0].includes('box-shadow'), 'no box-shadow: it would box the letters in a rectangle');
+  assert.ok(rule[0].includes('height: 3.4rem'), 'outline must not change the logo size');
+});
+
 test('schema accepts the reservations kind and empty hero slide srcs', () => {
   assert.ok(schema.SECTION_KINDS.includes('reservations'));
   const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));

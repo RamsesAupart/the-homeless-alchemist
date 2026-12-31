@@ -58,7 +58,23 @@ header.site-header .wrap {
   position: relative;
 }
 .brand { text-decoration: none; line-height: 1; display: inline-flex; align-items: center; }
-.brand img { height: 3.4rem; width: auto; }
+.brand img {
+  height: 3.4rem;
+  width: auto;
+  /* Contorno dorado leve alrededor de las letras: en el modo oscuro del
+     navegador el fondo claro se oscurece y la palabra MASK (azul marino)
+     se pierde en el fondo. El contorno sigue la forma de las letras
+     (el PNG es transparente) sin encerrarlas en un rectángulo. */
+  filter:
+    drop-shadow(1px 0 0 var(--gold-hi))
+    drop-shadow(-1px 0 0 var(--gold-hi))
+    drop-shadow(0 1px 0 var(--gold-hi))
+    drop-shadow(0 -1px 0 var(--gold-hi))
+    drop-shadow(1px 1px 0 var(--gold-hi))
+    drop-shadow(-1px 1px 0 var(--gold-hi))
+    drop-shadow(1px -1px 0 var(--gold-hi))
+    drop-shadow(-1px -1px 0 var(--gold-hi));
+}
 .brand b { font: 800 2rem var(--logo); letter-spacing: -.02em; color: var(--gold); }
 
 #menu {
