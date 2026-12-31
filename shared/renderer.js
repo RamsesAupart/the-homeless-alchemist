@@ -649,17 +649,23 @@
 
     (Array.isArray(d.items) ? d.items : []).forEach((item, idx) => {
       const row = el(doc, 'div', idx % 2 === 1 ? 'ev rev' : 'ev');
+      let hasVideo = false;
       if (item && item.video) {
         const frame = buildExternalVideoFrame(doc, item.video, item.title, options.eagerMedia);
-        if (frame) row.appendChild(frame);
+        if (frame) { row.appendChild(frame); hasVideo = true; }
       }
-      const imgSrc = resolveAssetSrc(item && item.image && item.image.src, options.assetBase);
-      if (imgSrc) {
-        const img = doc.createElement('img');
-        img.setAttribute('src', imgSrc);
-        img.setAttribute('alt', (item.image && item.image.alt) || item.title || '');
-        img.setAttribute('loading', 'lazy');
-        row.appendChild(img);
+      // A card with a video shows only the video: the photo below it does not
+      // belong there once the video plays. A card without a video keeps its
+      // photo (and a video link that cannot be parsed falls back to it).
+      if (!hasVideo) {
+        const imgSrc = resolveAssetSrc(item && item.image && item.image.src, options.assetBase);
+        if (imgSrc) {
+          const img = doc.createElement('img');
+          img.setAttribute('src', imgSrc);
+          img.setAttribute('alt', (item.image && item.image.alt) || item.title || '');
+          img.setAttribute('loading', 'lazy');
+          row.appendChild(img);
+        }
       }
       const txt = el(doc, 'div', 'txt');
       if (item && item.title) txt.appendChild(el(doc, 'h3', '', item.title));

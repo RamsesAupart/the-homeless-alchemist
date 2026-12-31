@@ -204,10 +204,11 @@ test('schema: flags an invalid card video in validation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Renderer: video frame per card, above the image; no-video output unchanged
+// Renderer: a card with a video shows only the video (no photo under it);
+// a card without a video keeps its photo
 // ---------------------------------------------------------------------------
 
-test('renderer: renders an iframe above the image for a card with a video', () => {
+test('renderer: a card with a video shows only the video, no photo below it', () => {
   const doc = createMockDocument();
   const section = eventsSection([{
     title: 'Grand commemoration!',
@@ -228,10 +229,11 @@ test('renderer: renders an iframe above the image for a card with a video', () =
   const iframe = row.querySelector('iframe');
   assert.ok(iframe);
   assert.equal(iframe.getAttribute('data-src'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
-  // Video frame comes before the image in the card row.
+  // Video frame first, then the text; the photo is NOT rendered under a video.
   assert.equal(row.childNodes[0].tagName, 'DIV');
   assert.equal(row.childNodes[0].className, 'video');
-  assert.equal(row.childNodes[1].tagName, 'IMG');
+  assert.equal(row.querySelector('img'), null);
+  assert.ok(row.querySelector('.txt'));
 });
 
 test('renderer: renders no iframe for a card without a video', () => {
