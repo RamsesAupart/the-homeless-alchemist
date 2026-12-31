@@ -1,0 +1,104 @@
+/* Canvas (lienzo) styles for the static admin (v2). */
+
+.tab-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* In canvas mode the preview pane shows the canvas iframe instead of the
+   read-only preview; the "Solo sección" scope buttons do not apply. */
+.preview-pane.canvas-mode #btn-scope-all,
+.preview-pane.canvas-mode #btn-scope-section {
+  display: none;
+}
+
+.canvas-tab {
+  display: grid;
+  gap: .85rem;
+}
+
+.canvas-layers {
+  display: grid;
+  gap: .4rem;
+}
+
+.canvas-layer-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  padding: .5rem .6rem;
+  border-radius: 9px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-panel);
+  color: var(--adm-ink);
+  text-align: left;
+}
+.canvas-layer-section-head.active {
+  border-color: var(--adm-gold);
+  background: rgba(212, 168, 42, .12);
+}
+.canvas-layer-section-head small {
+  color: var(--adm-muted);
+  font-size: .72rem;
+}
+
+.canvas-layer-items {
+  display: grid;
+  gap: .3rem;
+  padding: .4rem 0 .4rem .8rem;
+}
+
+.canvas-layer-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: .45rem .55rem;
+  border-radius: 8px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-panel);
+}
+.canvas-layer-item.selected {
+  border-color: var(--adm-gold);
+  background: rgba(212, 168, 42, .12);
+}
+.canvas-layer-item-btn {
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  min-width: 0;
+  font-size: .84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.canvas-layer-actions {
+  display: flex;
+  gap: .2rem;
+}
+
+.canvas-review-row {
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .5rem .6rem;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: var(--adm-panel);
+  font-size: .84rem;
+}
+.canvas-review-row input[type="checkbox"] {
+  margin-top: .15rem;
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+@media (max-width: 720px) {
+  .canvas-layer-item-btn {
+    white-space: normal;
+  }
+}

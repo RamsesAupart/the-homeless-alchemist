@@ -1,1 +1,10 @@
-{"rewrites":[{"source":"/admin","destination":"/admin/index.html"}]}
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/admin",
+      "destination": "/admin/",
+      "permanent": false
+    }
+  ]
+}

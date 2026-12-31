@@ -1,0 +1,459 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const schema = require('../shared/schema.js');
+
+// ---------------------------------------------------------------------------
+// Schema: canvas layout / geometry normalization
+// ---------------------------------------------------------------------------
+
+test('canvas: normalizeLayoutEntry clamps, drops invalid fonts, normalizes mobile override', () => {
+  assert.deepEqual(schema.normalizeLayoutEntry({ dx: 40, dy: -12 }), { dx: 40, dy: -12 });
+  assert.deepEqual(schema.normalizeLayoutEntry({ dx: 99999 }), { dx: 2000 });
+  assert.deepEqual(schema.normalizeLayoutEntry({ dx: 0, dy: 0 }), null);
+  assert.deepEqual(schema.normalizeLayoutEntry({ w: 3 }), null);
+  assert.deepEqual(schema.normalizeLayoutEntry({ w: 320, h: 90, zIndex: 5 }), { w: 320, h: 90, zIndex: 5 });
+  assert.deepEqual(schema.normalizeLayoutEntry({ zIndex: 0 }), null);
+  assert.deepEqual(schema.normalizeLayoutEntry({ fontFamily: 'serif' }), { fontFamily: 'serif' });
+  assert.deepEqual(schema.normalizeLayoutEntry({ fontFamily: 'Comic Sans' }), null);
+  assert.deepEqual(
+    schema.normalizeLayoutEntry({ dx: 40, mobile: { dx: 10, fontFamily: 'type' } }),
+    { dx: 40, mobile: { dx: 10, fontFamily: 'type' } }
+  );
+  assert.deepEqual(schema.normalizeLayoutEntry({ mobile: { dx: 0 } }), { mobile: { dx: 0 } });
+  assert.deepEqual(schema.normalizeLayoutEntry(null), null);
+  assert.deepEqual(schema.normalizeLayoutEntry('nope'), null);
+});
+
+test('canvas: normalizeLayoutMap keeps only valid element keys and entries', () => {
+  assert.deepEqual(
+    schema.normalizeLayoutMap({
+      title: { dx: 20 },
+      'button-hero-btn-1': { fontFamily: 'logo' },
+      'bad key!': { dx: 5 },
+      empty: { dx: 0 }
+    }),
+    { title: { dx: 20 }, 'button-hero-btn-1': { fontFamily: 'logo' } }
+  );
+  assert.equal(schema.normalizeLayoutMap({}), null);
+  assert.equal(schema.normalizeLayoutMap(null), null);
+});
+
+test('canvas: normalizeGeometry accepts w/h/z and v1 aliases width/height/zIndex', () => {
+  assert.deepEqual(schema.normalizeGeometry({ x: 40, y: 40, w: 360, h: 90, z: 6 }), { x: 40, y: 40, w: 360, h: 90, z: 6 });
+  assert.deepEqual(
+    schema.normalizeGeometry({ x: 32, y: 70, width: 280, height: 180, zIndex: 13 }),
+    { x: 32, y: 70, w: 280, h: 180, z: 13 }
+  );
+  assert.deepEqual(schema.normalizeGeometry({ x: 10 }), { x: 10, y: 0, w: 280, h: 64, z: 0 });
+  assert.equal(schema.normalizeGeometry(null), null);
+  assert.equal(schema.normalizeGeometry({}), null);
+  assert.equal(schema.normalizeGeometry('x'), null);
+});
+
+test('canvas: normalizeContentV2 keeps a normalized data.layout and prunes empty entries', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      visible: true,
+      title: 'T',
+      data: {
+        title: 'T',
+        layout: {
+          title: { dx: 40, fontFamily: 'serif', mobile: { dx: 8 } },
+          'line-1': { dx: 0, dy: 0 },
+          'bad key!': { dx: 1 }
+        }
+      }
+    }]
+  });
+  assert.deepEqual(content.sections[0].data.layout, {
+    title: { dx: 40, fontFamily: 'serif', mobile: { dx: 8 } }
+  });
+
+  const bad = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      data: { title: 'T', layout: { title: { fontFamily: 'Nope', dx: 'abc' } } }
+    }]
+  });
+  assert.equal(bad.sections[0].data.layout, undefined);
+  const validation = schema.validateContentV2(bad);
+  assert.equal(validation.valid, true);
+
+  const invalid = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      data: { title: 'T', layout: { title: { fontFamily: 'serif' } } }
+    }]
+  });
+  invalid.sections[0].data.layout.title.fontFamily = 'Nope';
+  assert.equal(schema.validateContentV2(invalid).valid, false);
+});
+
+// ---------------------------------------------------------------------------
+// Renderer: canvas layout per device + extras geometry overlay
+// (shares the mock-document helper used by the renderer tests)
+// ---------------------------------------------------------------------------
+
+const renderer = require('../shared/renderer.js');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function createMockDocument() {
+  class MockStyle {
+    constructor() { this._props = {}; }
+    setProperty(k, v) { this._props[k] = String(v); }
+    getPropertyValue(k) { return this._props[k] || ''; }
+  }
+  const doc = {};
+  class MockNode {
+    constructor(tagName) {
+      this.tagName = String(tagName || '').toUpperCase();
+      this.attrs = {};
+      this.childNodes = [];
+      this.style = new MockStyle();
+      this.ownerDocument = doc;
+      this._text = '';
+      this.className = '';
+    }
+    setAttribute(name, value) {
+      if (name === 'class') this.className = String(value);
+      this.attrs[name] = String(value);
+    }
+    getAttribute(name) {
+      if (name === 'class') return this.className;
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    }
+    appendChild(child) {
+      if (!child) return child;
+      if (child.nodeType === 11) {
+        child.childNodes.forEach(c => this.childNodes.push(c));
+        child.childNodes = [];
+        return child;
+      }
+      this.childNodes.push(child);
+      return child;
+    }
+    set textContent(val) { this._text = String(val == null ? '' : val); this.childNodes = []; }
+    get textContent() {
+      if (!this.childNodes.length) return this._text;
+      return this._text + this.childNodes.map(c => c.textContent).join('');
+    }
+    querySelector(selector) { return findAll(this, selector)[0] || null; }
+    querySelectorAll(selector) { return findAll(this, selector); }
+  }
+  function matchesSelector(node, selector) {
+    if (!node || !node.tagName) return false;
+    if (selector.startsWith('#')) return node.getAttribute('id') === selector.slice(1);
+    if (selector.startsWith('.')) return node.className.split(/\s+/).includes(selector.slice(1));
+    return node.tagName.toLowerCase() === selector.toLowerCase();
+  }
+  function findAll(root, selector) {
+    const results = [];
+    for (const child of root.childNodes || []) {
+      if (matchesSelector(child, selector)) results.push(child);
+      results.push(...findAll(child, selector));
+    }
+    return results;
+  }
+  Object.assign(doc, {
+    documentElement: new MockNode('html'),
+    createElement(tag) { return new MockNode(tag); },
+    createDocumentFragment() {
+      const frag = new MockNode('#fragment');
+      frag.nodeType = 11;
+      return frag;
+    }
+  });
+  return doc;
+}
+
+function renderContent(content, options) {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  renderer.renderSite(content, mount, Object.assign({ document: doc, assetBase: '', eagerMedia: true, showCookies: false }, options));
+  return { doc, mount };
+}
+
+test('canvas: renderer applies layout per device (desktop vs mobile override)', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      title: 'HERO',
+      data: {
+        title: 'HERO',
+        lines: ['Línea uno'],
+        buttons: [{ id: 'hero-btn-1', label: 'Ir', href: '#welcome', style: 'gold', size: 'medium', shadow: 'soft', shape: 'pill' }],
+        layout: {
+          title: { dx: 40, dy: 10, fontFamily: 'serif', mobile: { dx: 8, dy: 0 } },
+          'line-1': { dx: 12 },
+          'button-hero-btn-1': { dy: 20 }
+        }
+      }
+    }]
+  });
+
+  const desktop = renderContent(content, { device: 'desktop', canvasMode: true });
+  const h1 = desktop.mount.querySelector('#hero').querySelector('h1');
+  assert.equal(h1.style.transform, 'translate(40px, 10px)');
+  assert.equal(h1.style.fontFamily, 'Georgia, "Times New Roman", serif');
+  assert.equal(h1.getAttribute('data-canvas-id'), 'hero:title');
+  const btn = desktop.mount.querySelector('#hero').querySelector('.canvas-button');
+  assert.equal(btn.style.transform, 'translate(0px, 20px)');
+  assert.equal(btn.getAttribute('data-canvas-id'), 'hero:button-hero-btn-1');
+
+  const mobile = renderContent(content, { device: 'mobile', canvasMode: true });
+  const h1m = mobile.mount.querySelector('#hero').querySelector('h1');
+  assert.equal(h1m.style.transform, 'translate(8px, 0px)');
+  assert.equal(h1m.style.fontFamily, 'Georgia, "Times New Roman", serif');
+
+  // No canvasMode: layout still applies (it is site content), no data ids.
+  const plain = renderContent(content, { device: 'desktop' });
+  const h1p = plain.mount.querySelector('#hero').querySelector('h1');
+  assert.equal(h1p.style.transform, 'translate(40px, 10px)');
+  assert.equal(h1p.getAttribute('data-canvas-id'), null);
+});
+
+test('canvas: renderer applies no layout when no entry exists (zero regression)', () => {
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  const { mount } = renderContent(content, { canvasMode: true });
+  const h1 = mount.querySelector('#hero').querySelector('h1');
+  assert.equal(h1.style.transform, undefined);
+  assert.equal(h1.getAttribute('data-canvas-id'), 'hero:title');
+  assert.equal(h1.style.fontFamily, undefined);
+});
+
+test('canvas: renderer positions extras with geometry as a section overlay', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'welcome',
+      kind: 'welcome',
+      title: 'Bienvenido',
+      data: { title: 'Bienvenido', columns: [] },
+      extras: [
+        { id: 'extra-1', type: 'text', name: 'Nota', content: 'Hola lienzo', visible: true, style: {}, geometry: { x: 40, y: 60, w: 200, h: 50, z: 3 } },
+        { id: 'extra-2', type: 'button', name: 'Botón', content: 'Ir', link: '#contact', visible: true, style: {}, geometry: { x: 300, y: 60, w: 160, h: 48, z: 2 } }
+      ]
+    }]
+  });
+  const { mount } = renderContent(content, { canvasMode: true });
+  const overlay = mount.querySelector('.section-extras-overlay');
+  assert.ok(overlay);
+  assert.equal(overlay.style.position, 'absolute');
+  assert.equal(overlay.style.inset, '0');
+  const texts = overlay.querySelectorAll('.extra-text');
+  assert.equal(texts.length, 1);
+  assert.equal(texts[0].style.left, '40px');
+  assert.equal(texts[0].style.top, '60px');
+  assert.equal(texts[0].style.width, '200px');
+  assert.equal(texts[0].style.zIndex, '3');
+  assert.equal(texts[0].getAttribute('data-canvas-id'), 'welcome:extra-extra-1');
+  const sec = mount.querySelector('#welcome');
+  assert.equal(sec.style.position, 'relative');
+});
+
+test('canvas: extras without geometry stay in flow (no overlay)', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'welcome',
+      kind: 'welcome',
+      title: 'Bienvenido',
+      data: { title: 'Bienvenido', columns: [] },
+      extras: [{ id: 'extra-1', type: 'text', name: 'Nota', content: 'Solo texto', visible: true, style: {}, geometry: null }]
+    }]
+  });
+  const { mount } = renderContent(content, {});
+  assert.equal(mount.querySelector('.section-extras-overlay'), null);
+  assert.ok(mount.querySelector('.section-extras'));
+  assert.equal(mount.querySelector('.extra-text').textContent, 'Solo texto');
+});
+
+test('canvas: canvasElementKeys lists the addressable elements per section kind', () => {
+  const heroKeys = renderer.canvasElementKeys({
+    kind: 'hero',
+    data: { lines: ['a', 'b'], buttons: [{ id: 'hero-btn-1', label: 'Ir' }, { label: 'Sin id' }] }
+  });
+  assert.deepEqual(heroKeys.map(k => k.key), ['title', 'line-1', 'line-2', 'button-hero-btn-1', 'button-btn-2']);
+  assert.deepEqual(renderer.canvasElementKeys({ kind: 'events', data: {} }).map(k => k.key), ['title']);
+  assert.deepEqual(renderer.canvasElementKeys({ kind: 'custom', data: {} }).map(k => k.key), ['title', 'text', 'image']);
+});
+
+// ---------------------------------------------------------------------------
+// Canvas core: hash, draft store, diff, apply-approved, activation gate
+// ---------------------------------------------------------------------------
+
+const canvas = require('../admin/canvas.js');
+
+function fakeStorage() {
+  const map = new Map();
+  return {
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: k => map.delete(k)
+  };
+}
+
+function baseContent() {
+  return schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [
+      {
+        id: 'hero',
+        kind: 'hero',
+        title: 'HERO',
+        data: {
+          title: 'HERO',
+          lines: ['Línea uno'],
+          buttons: [{ id: 'hero-btn-1', label: 'Ir', href: '#welcome', style: 'gold', size: 'medium', shadow: 'soft', shape: 'pill' }],
+          layout: { title: { dx: 40, fontFamily: 'serif' } }
+        },
+        extras: [{ id: 'extra-1', type: 'text', name: 'Nota', content: 'Hola', visible: true, style: {}, geometry: { x: 40, y: 60, w: 200, h: 50, z: 3 } }]
+      },
+      { id: 'welcome', kind: 'welcome', title: 'Bienvenido', data: { title: 'Bienvenido', columns: [] } }
+    ]
+  });
+}
+
+test('canvas: content hash is stable across key order and changes with content', () => {
+  const a = baseContent();
+  const b = JSON.parse(JSON.stringify(a));
+  b.sections.reverse();
+  assert.notEqual(canvas.computeContentHash(a), canvas.computeContentHash(b));
+  const c = JSON.parse(JSON.stringify(a));
+  c.site.title = 'T';
+  assert.equal(canvas.computeContentHash(a), canvas.computeContentHash(c));
+  const d = JSON.parse(JSON.stringify(a));
+  d.sections[0].data.title = 'OTRO';
+  assert.notEqual(canvas.computeContentHash(a), canvas.computeContentHash(d));
+});
+
+test('canvas: draft store round-trips, recovers from corrupt JSON, flags a stale base', () => {
+  const store = fakeStorage();
+  const base = baseContent();
+  const first = canvas.loadDraft(store, base);
+  assert.equal(first.status, 'none');
+  assert.equal(first.draft.baseHash, canvas.computeContentHash(base));
+
+  canvas.saveDraft(store, first.draft);
+  const loaded = canvas.loadDraft(store, base);
+  assert.equal(loaded.status, 'ok');
+  assert.deepEqual(loaded.draft.content, first.draft.content);
+
+  store.setItem(canvas.CANVAS_DRAFT_KEY, '{no json');
+  const corrupt = canvas.loadDraft(store, base);
+  assert.equal(corrupt.status, 'corrupt');
+  assert.deepEqual(corrupt.draft.content.sections[0].data.title, 'HERO');
+
+  canvas.saveDraft(store, canvas.createDraft(base));
+  const changed = baseContent();
+  changed.sections[0].data.title = 'CAMBIÓ EN UN FORMULARIO';
+  const stale = canvas.loadDraft(store, changed);
+  assert.equal(stale.status, 'stale');
+  assert.equal(stale.draft.content.sections[0].data.title, 'HERO');
+});
+
+test('canvas: diff detects layout, font, extra and geometry changes (desktop + mobile)', () => {
+  const base = baseContent();
+  const draft = baseContent();
+  draft.sections[0].data.layout.title.dx = 80;
+  draft.sections[0].data.layout.title.mobile = { dx: 8 };
+  draft.sections[0].data.layout['button-hero-btn-1'] = { fontFamily: 'type' };
+  draft.sections[0].extras[0].geometry.x = 120;
+  draft.sections[0].extras.push({ id: 'extra-2', type: 'button', name: 'Nuevo', content: 'Ir', link: '#contact', visible: true, style: {}, geometry: { x: 300, y: 60, w: 160, h: 48, z: 2 } });
+  draft.sections[1].data.layout = { title: { dy: 16 } };
+
+  const changes = canvas.getPendingChanges(base, draft);
+  const ids = changes.map(c => c.id);
+  assert.ok(ids.includes('hero:title:position:desktop'));
+  assert.ok(ids.includes('hero:title:position:mobile'));
+  assert.ok(ids.includes('hero:button-hero-btn-1:fontFamily:desktop'));
+  assert.ok(ids.includes('hero:extra-extra-1:position'));
+  assert.ok(ids.includes('hero:extra-extra-2:added'));
+  assert.ok(ids.includes('welcome:title:position:desktop'));
+  assert.equal(changes.length, 6);
+  assert.equal(canvas.diffLabel(changes.find(c => c.id === 'hero:title:position:desktop')), 'Hero · Título · Posición: (40, 0) → (80, 0)');
+  assert.equal(canvas.diffLabel(changes.find(c => c.id === 'hero:extra-extra-2:added')), 'Hero · Nuevo «Ir» · añadido');
+
+  assert.deepEqual(canvas.getPendingChanges(base, baseContent()), []);
+});
+
+test('canvas: diff ignores sections added via forms and layout for missing elements', () => {
+  const base = baseContent();
+  const draft = baseContent();
+  draft.sections.push({ id: 'custom-section-9', kind: 'custom', title: 'Nueva', data: { title: 'Nueva' } });
+  draft.sections[0].data.layout['button-no-existe'] = { dx: 5 };
+  assert.deepEqual(canvas.getPendingChanges(base, draft), []);
+});
+
+test('canvas: applyApproved copies only checked changes; unapproved stay pending', () => {
+  const base = baseContent();
+  const draft = baseContent();
+  draft.sections[0].data.layout.title.dx = 80;
+  draft.sections[0].data.layout['button-hero-btn-1'] = { fontFamily: 'type' };
+  draft.sections[0].extras[0].geometry.x = 120;
+
+  const all = canvas.getPendingChanges(base, draft);
+  assert.equal(all.length, 3);
+  const approved = all.filter(c => c.id !== 'hero:extra-extra-1:position');
+  const pending = all.filter(c => c.id === 'hero:extra-extra-1:position');
+
+  const applied = canvas.applyChanges(base, approved);
+  assert.equal(applied.sections[0].data.layout.title.dx, 80);
+  assert.equal(applied.sections[0].data.layout['button-hero-btn-1'].fontFamily, 'type');
+  assert.equal(applied.sections[0].extras[0].geometry.x, 40);
+
+  // Re-base the draft on the new site content with the pending change on top.
+  const rebased = canvas.applyChanges(applied, pending);
+  assert.equal(rebased.sections[0].extras[0].geometry.x, 120);
+  assert.equal(rebased.sections[0].data.layout.title.dx, 80);
+  assert.deepEqual(canvas.getPendingChanges(applied, rebased).map(c => c.id), ['hero:extra-extra-1:position']);
+});
+
+test('canvas: applyChanges handles extra added/removed and mobile overrides', () => {
+  const base = baseContent();
+  const draft = baseContent();
+  draft.sections[0].extras = [];
+  draft.sections[0].data.layout.title.mobile = { dx: 8, dy: 4 };
+  const changes = canvas.getPendingChanges(base, draft);
+  assert.ok(changes.some(c => c.id === 'hero:extra-extra-1:removed'));
+  assert.ok(changes.some(c => c.id === 'hero:title:position:mobile'));
+  const applied = canvas.applyChanges(base, changes);
+  assert.deepEqual(applied.sections[0].extras || [], []);
+  assert.equal(applied.sections[0].data.layout.title.mobile.dx, 8);
+  assert.equal(applied.sections[0].data.layout.title.dx, 40);
+});
+
+test('canvas: activation gate starts off and only the button turns it on', () => {
+  const gate = canvas.createCanvasGate();
+  assert.equal(gate.canOpen(), false);
+  gate.activate();
+  assert.equal(gate.canOpen(), true);
+});
+
+test('canvas: listCanvasElements merges built-ins and extras with stable ids', () => {
+  const sec = baseContent().sections[0];
+  const items = canvas.listCanvasElements(sec);
+  assert.deepEqual(items.map(i => i.canvasId), [
+    'hero:title', 'hero:line-1', 'hero:button-hero-btn-1', 'hero:extra-extra-1'
+  ]);
+  assert.equal(items[3].kind, 'extra');
+});

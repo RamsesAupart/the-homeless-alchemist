@@ -1,0 +1,223 @@
+/* Public storefront runtime for The Homeless Alchemist (v2).
+ * Fetches content.json, renders via AlchemistRenderer, and wires interactive UI.
+ */
+(function (root) {
+  'use strict';
+
+  function ensureCustomFonts(site) {
+    if (!site || !site.theme || !site.theme.fonts) return;
+    const defaults = new Set(['Special Elite', 'Work Sans', 'Rubik']);
+    const requested = Object.values(site.theme.fonts)
+      .filter(f => typeof f === 'string' && f.trim() && !defaults.has(f.trim()));
+    if (!requested.length) return;
+
+    const existing = document.getElementById('dynamic-google-fonts');
+    if (existing) existing.remove();
+
+    const families = [...new Set(requested)]
+      .map(name => 'family=' + encodeURIComponent(name.trim()).replace(/%20/g, '+') + ':wght@400;600;700')
+      .join('&');
+    const link = document.createElement('link');
+    link.id = 'dynamic-google-fonts';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?' + families + '&display=swap';
+    document.head.appendChild(link);
+  }
+
+  function hydrateInteractions(rootNode) {
+    const byId = id => (rootNode.ownerDocument || document).getElementById(id);
+
+    // 1. Mobile / Hamburger menu
+    const menuBtn = byId('menu');
+    const nav = byId('nav');
+    if (menuBtn && nav) {
+      const closeNav = () => {
+        nav.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      };
+      menuBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        const open = nav.classList.toggle('open');
+        menuBtn.setAttribute('aria-expanded', String(open));
+      });
+      nav.addEventListener('click', () => closeNav());
+      document.addEventListener('click', event => {
+        if (nav.classList.contains('open') && !nav.contains(event.target) && event.target !== menuBtn) {
+          closeNav();
+        }
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeNav();
+      });
+    }
+
+    // 2. Hero slideshow
+    const slides = Array.from(rootNode.querySelectorAll('#hero .s'));
+    const dots = byId('dots');
+    if (slides.length && dots) {
+      let current = 0;
+      let timer = null;
+      const show = idx => {
+        current = idx;
+        slides.forEach((s, i) => s.classList.toggle('on', i === idx));
+        Array.from(dots.children).forEach((d, i) => d.classList.toggle('on', i === idx));
+      };
+      const reset = () => {
+        clearInterval(timer);
+        if (slides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          timer = setInterval(() => show((current + 1) % slides.length), 5500);
+        }
+      };
+      dots.textContent = '';
+      slides.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', 'Slide ' + (idx + 1));
+        dot.addEventListener('click', () => {
+          show(idx);
+          reset();
+        });
+        dots.appendChild(dot);
+      });
+      show(0);
+      reset();
+    }
+
+    // 3. Collection gallery carousel
+    const track = byId('track');
+    const counter = byId('gc');
+    const prevBtn = byId('gp');
+    const nextBtn = byId('gn');
+    if (track && counter && track.children.length) {
+      const items = track.children;
+      const stepWidth = () => (items[0] ? items[0].getBoundingClientRect().width + 16 : 300);
+      const step = dir => track.scrollBy({ left: dir * stepWidth(), behavior: 'smooth' });
+      if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
+      if (nextBtn) nextBtn.addEventListener('click', () => step(1));
+      track.addEventListener('scroll', () => {
+        const w = Math.max(1, stepWidth());
+        const idx = Math.max(1, Math.min(items.length, Math.round(track.scrollLeft / w) + 1));
+        counter.textContent = idx + '/' + items.length;
+      });
+    }
+
+    // 4. Lazy external video embed (YouTube / Vimeo)
+    const vid = byId('vid');
+    const vbox = byId('vbox');
+    if (vid && vid.dataset && vid.dataset.src) {
+      const loadVideo = autoplay => {
+        const base = vid.dataset.src;
+        const provider = vid.dataset.provider || 'youtube';
+        if (provider === 'youtube') {
+          vid.src = base + '?rel=0&playsinline=1' + (autoplay ? '&autoplay=1&mute=1' : '');
+        } else {
+          vid.src = base + (autoplay ? '?autoplay=1&muted=1' : '');
+        }
+      };
+      if (vbox && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => {
+          if (entries[0] && entries[0].isIntersecting) {
+            loadVideo(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            io.disconnect();
+          }
+        }, { threshold: 0.35 });
+        io.observe(vbox);
+      } else {
+        loadVideo(false);
+      }
+    }
+
+    // 5. Subscribe mailto handler
+    const form = byId('sub');
+    const emailInput = byId('email');
+    const msg = byId('msg');
+    if (form && emailInput && msg) {
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const email = emailInput.value.trim();
+        if (!email) return;
+        const recipient = form.getAttribute('data-recipient') || '';
+        const confirmation = form.getAttribute('data-confirmation') || 'Your email app will open to confirm.';
+        if (recipient) {
+          location.href =
+            'mailto:' + encodeURIComponent(recipient) +
+            '?subject=' + encodeURIComponent('Newsletter') +
+            '&body=' + encodeURIComponent("I'd like to subscribe with: " + email);
+        }
+        msg.textContent = confirmation;
+      });
+    }
+
+    // 6. Cookie notice banner
+    const cookiesBar = byId('cookies');
+    if (cookiesBar) {
+      let seen = false;
+      try {
+        seen = localStorage.getItem('ah-cookies') === '1';
+      } catch (_) {}
+      if (!seen) cookiesBar.hidden = false;
+      const dismiss = () => {
+        cookiesBar.hidden = true;
+        try {
+          localStorage.setItem('ah-cookies', '1');
+        } catch (_) {}
+      };
+      const yes = byId('yes');
+      const no = byId('no');
+      if (yes) yes.addEventListener('click', dismiss);
+      if (no) no.addEventListener('click', dismiss);
+    }
+  }
+
+  async function initPublicSite() {
+    const mount = document.getElementById('app');
+    if (!mount || !root.AlchemistSchema || !root.AlchemistRenderer) return;
+    const url = mount.getAttribute('data-content-url') || 'content.json';
+
+    try {
+      const response = await fetch(url, { cache: 'no-cache' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const raw = await response.json();
+      const normalized = root.AlchemistSchema.normalizeContentV2(raw);
+
+      document.title = normalized.site.title || 'The Homeless Alchemist';
+      if (normalized.site.lang) document.documentElement.lang = normalized.site.lang;
+      const desc = document.querySelector('meta[name="description"]');
+      if (desc && normalized.site.description) {
+        desc.setAttribute('content', normalized.site.description);
+      }
+
+      ensureCustomFonts(normalized.site);
+      root.AlchemistRenderer.renderSite(normalized, mount, {
+        assetBase: '',
+        eagerMedia: false,
+        showCookies: true
+      });
+      hydrateInteractions(mount);
+    } catch (error) {
+      mount.textContent = '';
+      const box = document.createElement('div');
+      box.className = 'load-error';
+      const title = document.createElement('h2');
+      title.textContent = 'Could not load site content';
+      const details = document.createElement('p');
+      details.textContent = error && error.message ? error.message : 'Error loading content.json';
+      box.appendChild(title);
+      box.appendChild(details);
+      mount.appendChild(box);
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initPublicSite);
+    } else {
+      initPublicSite();
+    }
+  }
+
+  root.AlchemistPublicApp = {
+    hydrateInteractions,
+    initPublicSite
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

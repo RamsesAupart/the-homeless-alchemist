@@ -1,0 +1,1534 @@
+/* Canvas (lienzo) for the static admin (v2).
+ * Own draft (canvasDraft_v2) with a base marker, diff + checkbox review,
+ * and the in-iframe editing layer (select / drag / resize / guides).
+ * The pure core (draft, hash, diff, apply) is Node-testable; the
+ * controller (createController) needs a browser document.
+ */
+(function (root, factory) {
+  const schema = typeof module === 'object' && module.exports
+    ? require('../shared/schema.js')
+    : root.AlchemistSchema;
+  const renderer = typeof module === 'object' && module.exports
+    ? require('../shared/renderer.js')
+    : root.AlchemistRenderer;
+  const api = factory(schema, renderer);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.AlchemistCanvas = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (schema, renderer) {
+  'use strict';
+
+  const CANVAS_DRAFT_KEY = 'canvasDraft_v2';
+
+  const FONT_OPTIONS = Object.freeze([
+    { value: 'sans', label: 'Work Sans (texto)' },
+    { value: 'type', label: 'Special Elite (máquina de escribir)' },
+    { value: 'serif', label: 'Georgia (serif)' },
+    { value: 'logo', label: 'Rubik (logo)' }
+  ]);
+
+  const KIND_LABELS = Object.freeze({
+    hero: 'Hero',
+    welcome: 'Bienvenida',
+    video: 'Video',
+    marketing: 'Marketing',
+    events: 'Eventos',
+    collection: 'Colección',
+    identity: 'Identity',
+    howto: 'Cómo se juega',
+    subscribe: 'Suscripción',
+    contact: 'Contacto',
+    custom: 'Personalizada'
+  });
+
+  const FIELD_LABELS = Object.freeze({
+    position: 'Posición',
+    size: 'Tamaño',
+    zIndex: 'Capa',
+    fontFamily: 'Fuente',
+    z: 'Capa',
+    content: 'Texto',
+    src: 'Imagen',
+    link: 'Enlace',
+    visible: 'Visible'
+  });
+
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  function clone(value) {
+    return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+  }
+  function truncate(text, n) {
+    const t = String(text == null ? '' : text);
+    return t.length > n ? t.slice(0, n - 1) + '…' : t;
+  }
+
+  // Deterministic stringify (sorted keys) so the base hash is stable.
+  function stableStringify(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+  }
+
+  function computeContentHash(content) {
+    const s = stableStringify(content);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Draft store (own localStorage key, base marker)
+  // ---------------------------------------------------------------------------
+
+  function createDraft(content) {
+    return { version: 1, baseHash: computeContentHash(content), content: clone(content) };
+  }
+
+  function loadDraft(storage, baseContent) {
+    const baseHash = computeContentHash(baseContent);
+    let raw = null;
+    try {
+      raw = storage.getItem(CANVAS_DRAFT_KEY);
+    } catch (_) {}
+    if (!raw) {
+      return { draft: createDraft(baseContent), status: 'none', message: '' };
+    }
+    let parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (_) {}
+    if (!parsed || !isObject(parsed) || !isObject(parsed.content)) {
+      return {
+        draft: createDraft(baseContent),
+        status: 'corrupt',
+        message: 'El borrador del lienzo estaba dañado y se volvió a copiar desde el sitio.'
+      };
+    }
+    const draft = {
+      version: 1,
+      baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : baseHash,
+      content: schema.normalizeContentV2(parsed.content)
+    };
+    if (draft.baseHash !== baseHash) {
+      return {
+        draft,
+        status: 'stale',
+        message: 'El sitio cambió desde que abriste el lienzo (se editó un formulario después). Revisa los cambios con cuidado: al aplicarlos podrías pisar esa edición.'
+      };
+    }
+    return { draft, status: 'ok', message: '' };
+  }
+
+  function saveDraft(storage, draft) {
+    try {
+      storage.setItem(CANVAS_DRAFT_KEY, JSON.stringify(draft));
+    } catch (_) {}
+  }
+
+  function discardDraft(storage, baseContent) {
+    const draft = createDraft(baseContent);
+    saveDraft(storage, draft);
+    return draft;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Diff: pending changes between the site (base) and the canvas draft
+  // ---------------------------------------------------------------------------
+
+  function sectionLabel(section) {
+    if (!section) return '';
+    if (section.kind === 'custom') return 'Sección: ' + (section.title || section.id);
+    return KIND_LABELS[section.kind] || section.id;
+  }
+
+  function elementLabel(section, key) {
+    const found = renderer.canvasElementKeys(section).find(k => k.key === key);
+    return found ? found.label : key;
+  }
+
+  function extraLabel(extra) {
+    const base = extra.name || extra.type || 'Extra';
+    const snippet = extra.content ? ' «' + truncate(extra.content, 18) + '»' : (extra.src ? ' (imagen)' : '');
+    return base + snippet;
+  }
+
+  function posOf(entry) {
+    return entry ? { dx: entry.dx || 0, dy: entry.dy || 0 } : { dx: 0, dy: 0 };
+  }
+  function sizeOf(entry) {
+    return entry ? { w: entry.w || null, h: entry.h || null } : { w: null, h: null };
+  }
+  function geomPosOf(g) {
+    return g ? { x: g.x || 0, y: g.y || 0 } : { x: 0, y: 0 };
+  }
+  function geomSizeOf(g) {
+    return g ? { w: g.w || null, h: g.h || null } : { w: null, h: null };
+  }
+  function same(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function layoutChange(section, key, field, device, oldValue, newValue) {
+    return {
+      id: section.id + ':' + key + ':' + field + ':' + device,
+      kind: 'layout',
+      sectionId: section.id,
+      sectionLabel: sectionLabel(section),
+      elementKey: key,
+      elementLabel: elementLabel(section, key),
+      field,
+      device,
+      oldValue: clone(oldValue),
+      newValue: clone(newValue)
+    };
+  }
+
+  function extraChange(section, extra, field, oldValue, newValue) {
+    return {
+      id: section.id + ':extra-' + extra.id + ':' + field,
+      kind: 'extra',
+      sectionId: section.id,
+      sectionLabel: sectionLabel(section),
+      elementKey: 'extra-' + extra.id,
+      elementLabel: extraLabel(extra),
+      extraId: extra.id,
+      field,
+      device: null,
+      oldValue: clone(oldValue),
+      newValue: clone(newValue)
+    };
+  }
+
+  function getPendingChanges(baseContent, draftContent) {
+    const base = schema.normalizeContentV2(baseContent);
+    const draft = schema.normalizeContentV2(draftContent);
+    const changes = [];
+    const baseById = new Map(base.sections.map(s => [s.id, s]));
+
+    for (const dsec of draft.sections) {
+      const bsec = baseById.get(dsec.id);
+      if (!bsec) continue; // Section added via forms after the draft copy: not a canvas change.
+
+      // Built-in element layout (position/size/zIndex/fontFamily, desktop + mobile).
+      const bLayout = (bsec.data && bsec.data.layout) || {};
+      const dLayout = (dsec.data && dsec.data.layout) || {};
+      const keys = new Set([...Object.keys(bLayout), ...Object.keys(dLayout)]);
+      const addressable = new Set(renderer.canvasElementKeys(bsec).map(k => k.key));
+      for (const key of keys) {
+        if (!addressable.has(key)) continue; // Layout for an element that no longer exists.
+        const b = schema.normalizeLayoutEntry(bLayout[key]);
+        const d = schema.normalizeLayoutEntry(dLayout[key]);
+        if (!same(posOf(b), posOf(d))) {
+          changes.push(layoutChange(bsec, key, 'position', 'desktop', posOf(b), posOf(d)));
+        }
+        if (!same(sizeOf(b), sizeOf(d))) {
+          changes.push(layoutChange(bsec, key, 'size', 'desktop', sizeOf(b), sizeOf(d)));
+        }
+        if ((b ? b.zIndex || null : null) !== (d ? d.zIndex || null : null)) {
+          changes.push(layoutChange(bsec, key, 'zIndex', 'desktop', b ? b.zIndex || null : null, d ? d.zIndex || null : null));
+        }
+        if ((b ? b.fontFamily || null : null) !== (d ? d.fontFamily || null : null)) {
+          changes.push(layoutChange(bsec, key, 'fontFamily', 'desktop', b ? b.fontFamily || null : null, d ? d.fontFamily || null : null));
+        }
+        const bMob = b && b.mobile ? b.mobile : null;
+        const dMob = d && d.mobile ? d.mobile : null;
+        if (!same(posOf(bMob), posOf(dMob))) {
+          changes.push(layoutChange(bsec, key, 'position', 'mobile', posOf(bMob), posOf(dMob)));
+        }
+        if (!same(sizeOf(bMob), sizeOf(dMob))) {
+          changes.push(layoutChange(bsec, key, 'size', 'mobile', sizeOf(bMob), sizeOf(dMob)));
+        }
+        if ((bMob ? bMob.zIndex || null : null) !== (dMob ? dMob.zIndex || null : null)) {
+          changes.push(layoutChange(bsec, key, 'zIndex', 'mobile', bMob ? bMob.zIndex || null : null, dMob ? dMob.zIndex || null : null));
+        }
+        if ((bMob ? bMob.fontFamily || null : null) !== (dMob ? dMob.fontFamily || null : null)) {
+          changes.push(layoutChange(bsec, key, 'fontFamily', 'mobile', bMob ? bMob.fontFamily || null : null, dMob ? dMob.fontFamily || null : null));
+        }
+      }
+
+      // Extras (added / removed / moved / resized / edited).
+      const bEx = new Map((bsec.extras || []).map(e => [e.id, e]));
+      const dEx = new Map((dsec.extras || []).map(e => [e.id, e]));
+      for (const [id, ex] of dEx) {
+        if (!bEx.has(id)) changes.push(extraChange(dsec, ex, 'added', null, ex));
+      }
+      for (const [id, ex] of bEx) {
+        if (!dEx.has(id)) changes.push(extraChange(bsec, ex, 'removed', ex, null));
+      }
+      for (const [id, ex] of dEx) {
+        const bx = bEx.get(id);
+        if (!bx) continue;
+        const bg = schema.normalizeGeometry(bx.geometry);
+        const dg = schema.normalizeGeometry(ex.geometry);
+        if (!same(geomPosOf(bg), geomPosOf(dg))) {
+          changes.push(extraChange(dsec, ex, 'position', geomPosOf(bg), geomPosOf(dg)));
+        }
+        if (!same(geomSizeOf(bg), geomSizeOf(dg))) {
+          changes.push(extraChange(dsec, ex, 'size', geomSizeOf(bg), geomSizeOf(dg)));
+        }
+        if ((bg ? bg.z || 0 : 0) !== (dg ? dg.z || 0 : 0)) {
+          changes.push(extraChange(dsec, ex, 'z', bg ? bg.z || 0 : 0, dg ? dg.z || 0 : 0));
+        }
+        ['content', 'src', 'link', 'visible'].forEach(field => {
+          if (!same(bx[field], ex[field])) {
+            changes.push(extraChange(dsec, ex, field, bx[field], ex[field]));
+          }
+        });
+      }
+    }
+
+    return changes;
+  }
+
+  function applyLayoutField(target, field, value) {
+    if (field === 'position') {
+      target.dx = value.dx;
+      target.dy = value.dy;
+    } else if (field === 'size') {
+      target.w = value.w;
+      target.h = value.h;
+    } else if (field === 'zIndex') {
+      target.zIndex = value;
+    } else if (field === 'fontFamily') {
+      target.fontFamily = value;
+    }
+  }
+
+  // Copy only the given changes onto a copy of baseContent.
+  // Used both for "apply approved" (onto state.content) and for
+  // "re-base the draft" (onto the new state.content, with the
+  // still-pending changes on top).
+  function applyChanges(baseContent, changes) {
+    const out = clone(baseContent);
+    if (!Array.isArray(out.sections)) out.sections = [];
+    for (const ch of changes || []) {
+      const sec = out.sections.find(s => s.id === ch.sectionId);
+      if (!sec) continue;
+      if (ch.kind === 'layout') {
+        sec.data = sec.data || {};
+        sec.data.layout = sec.data.layout || {};
+        let entry = sec.data.layout[ch.elementKey];
+        if (!isObject(entry)) entry = sec.data.layout[ch.elementKey] = {};
+        let target = entry;
+        if (ch.device === 'mobile') {
+          if (!isObject(entry.mobile)) entry.mobile = {};
+          target = entry.mobile;
+        }
+        applyLayoutField(target, ch.field, ch.newValue);
+      } else if (ch.kind === 'extra') {
+        sec.extras = sec.extras || [];
+        if (ch.field === 'added') {
+          if (!sec.extras.some(e => e.id === ch.extraId)) sec.extras.push(clone(ch.newValue));
+        } else if (ch.field === 'removed') {
+          sec.extras = sec.extras.filter(e => e.id !== ch.extraId);
+        } else if (ch.field === 'position' || ch.field === 'size' || ch.field === 'z') {
+          const ex = sec.extras.find(e => e.id === ch.extraId);
+          if (ex) {
+            ex.geometry = isObject(ex.geometry) ? ex.geometry : {};
+            if (ch.field === 'position') {
+              ex.geometry.x = ch.newValue.x;
+              ex.geometry.y = ch.newValue.y;
+            } else if (ch.field === 'size') {
+              ex.geometry.w = ch.newValue.w;
+              ex.geometry.h = ch.newValue.h;
+            } else {
+              ex.geometry.z = ch.newValue;
+            }
+          }
+        } else {
+          const ex = sec.extras.find(e => e.id === ch.extraId);
+          if (ex) ex[ch.field] = clone(ch.newValue);
+        }
+      }
+    }
+    return schema.normalizeContentV2(out);
+  }
+
+  function formatValue(field, value) {
+    if (value === undefined || value === null) return '—';
+    if (field === 'position') {
+      const x = value.dx !== undefined ? value.dx : value.x;
+      const y = value.dy !== undefined ? value.dy : value.y;
+      return '(' + x + ', ' + y + ')';
+    }
+    if (field === 'size') {
+      return (value.w == null ? 'auto' : value.w + ' px') + ' × ' + (value.h == null ? 'auto' : value.h + ' px');
+    }
+    if (field === 'fontFamily') {
+      const opt = FONT_OPTIONS.find(o => o.value === value);
+      return opt ? opt.label : String(value);
+    }
+    if (field === 'visible') return value ? 'Sí' : 'No';
+    if (field === 'content' || field === 'src' || field === 'link') {
+      return '«' + truncate(String(value), 40) + '»';
+    }
+    return String(value);
+  }
+
+  function diffLabel(change) {
+    const where = change.sectionLabel + ' · ' + change.elementLabel + (change.device === 'mobile' ? ' (móvil)' : '');
+    if (change.field === 'added') return where + ' · añadido';
+    if (change.field === 'removed') return where + ' · eliminado';
+    return where + ' · ' + (FIELD_LABELS[change.field] || change.field) + ': ' +
+      formatValue(change.field, change.oldValue) + ' → ' + formatValue(change.field, change.newValue);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Layers list + tab activation gate
+  // ---------------------------------------------------------------------------
+
+  function listCanvasElements(section) {
+    const items = renderer.canvasElementKeys(section).map(k => ({
+      canvasId: section.id + ':' + k.key,
+      key: k.key,
+      label: k.label,
+      kind: 'builtin'
+    }));
+    (section.extras || []).forEach(ex => {
+      items.push({
+        canvasId: section.id + ':extra-' + ex.id,
+        key: 'extra-' + ex.id,
+        label: extraLabel(ex),
+        kind: 'extra',
+        extra: ex
+      });
+    });
+    return items;
+  }
+
+  // The Lienzo tab starts OFF; only the Lienzo button turns it on.
+  function createCanvasGate() {
+    const gate = {
+      enabled: false,
+      activate() {
+        gate.enabled = true;
+        return gate.enabled;
+      },
+      canOpen() {
+        return gate.enabled;
+      }
+    };
+    return gate;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Browser controller (iframe, selection, drag/resize, tab UI, review)
+  // ---------------------------------------------------------------------------
+
+  // Injected into the canvas iframe document (fixed overlay: viewport coords).
+  const IFRAME_STYLE = [
+    '[data-canvas-id] { cursor: move; touch-action: none; }',
+    '#canvas-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }',
+    '.canvas-sel-box { position: absolute; border: 2px solid #d4a82a; box-shadow: 0 0 0 1px rgba(0,0,0,.35); box-sizing: border-box; }',
+    '.canvas-handle { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; background: #d4a82a; border: 2px solid #fff; border-radius: 50%; pointer-events: auto; cursor: nwse-resize; box-sizing: border-box; }',
+    '.canvas-handle[data-handle="ne"], .canvas-handle[data-handle="sw"] { cursor: nesw-resize; }',
+    '.canvas-guide { position: absolute; background: #e85d8a; pointer-events: none; }',
+    '.canvas-guide.v { width: 1px; top: 0; bottom: 0; }',
+    '.canvas-guide.h { height: 1px; left: 0; right: 0; }',
+    '@media (pointer: coarse) { .canvas-handle { width: 28px; height: 28px; margin: -14px 0 0 -14px; } }'
+  ].join('\n');
+
+  function parseCanvasId(canvasId) {
+    const idx = String(canvasId || '').indexOf(':');
+    if (idx < 0) return null;
+    const sectionId = canvasId.slice(0, idx);
+    const key = canvasId.slice(idx + 1);
+    const isExtra = key.indexOf('extra-') === 0;
+    return { sectionId, key, isExtra, extraId: isExtra ? key.slice(6) : null };
+  }
+
+  function createController(opts) {
+    if (typeof document === 'undefined') throw new Error('El lienzo necesita un navegador.');
+    const doc = document;
+    const frame = opts.getFrame();
+    if (!frame) throw new Error('Falta el iframe del lienzo (#canvas-frame).');
+
+    let draft = null;
+    let draftStatus = 'ok';
+    let draftMessage = '';
+    let selectedId = null;
+    let activeSectionId = null;
+    let device = opts.getDevice() || 'desktop';
+    let frameReady = false;
+    let frameLoading = false;
+    let listenersAttached = false;
+    let saveTimer = null;
+    let drag = null;
+    let tabRoot = null;
+    let layersCard = null;
+    let inspectorCard = null;
+    let toolbarCount = null;
+    let statusNote = null;
+    let reviewWired = false;
+
+    const storage = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage : null;
+
+    function baseContent() {
+      return opts.getContent();
+    }
+
+    function ensureDraft() {
+      if (draft) return draft;
+      const res = loadDraft(storage, baseContent());
+      draft = res.draft;
+      draftStatus = res.status;
+      draftMessage = res.message;
+      if (!activeSectionId && draft.content.sections.length) {
+        activeSectionId = draft.content.sections[0].id;
+      }
+      return draft;
+    }
+
+    function saveSoon() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveNow, 250);
+    }
+    function saveNow() {
+      clearTimeout(saveTimer);
+      if (draft) saveDraft(storage, draft);
+    }
+
+    function getDraftSection(sectionId) {
+      ensureDraft();
+      return draft.content.sections.find(s => s.id === sectionId) || null;
+    }
+
+    function getEffectiveEntry(sectionId, key) {
+      const sec = getDraftSection(sectionId);
+      if (!sec) return null;
+      const raw = sec.data && sec.data.layout ? sec.data.layout[key] : null;
+      const entry = schema.normalizeLayoutEntry(raw);
+      if (!entry) return null;
+      const out = Object.assign({}, entry);
+      delete out.mobile;
+      if (device === 'mobile' && entry.mobile) Object.assign(out, entry.mobile);
+      return out;
+    }
+
+    function getExtraGeometry(sectionId, key) {
+      const sec = getDraftSection(sectionId);
+      if (!sec) return null;
+      const extra = (sec.extras || []).find(e => 'extra-' + e.id === key);
+      if (!extra) return null;
+      return schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+    }
+
+    function setLayoutField(sectionId, key, field, value) {
+      const sec = getDraftSection(sectionId);
+      if (!sec) return;
+      sec.data = sec.data || {};
+      sec.data.layout = sec.data.layout || {};
+      let entry = sec.data.layout[key];
+      if (!isObject(entry)) entry = sec.data.layout[key] = {};
+      if (device === 'mobile') {
+        entry.mobile = isObject(entry.mobile) ? entry.mobile : {};
+        entry.mobile[field] = value;
+      } else {
+        entry[field] = value;
+      }
+      const norm = schema.normalizeLayoutEntry(entry);
+      if (norm) sec.data.layout[key] = norm;
+      else delete sec.data.layout[key];
+      if (!Object.keys(sec.data.layout).length) delete sec.data.layout;
+    }
+
+    // --- Canvas iframe -------------------------------------------------------
+
+    function frameHtml() {
+      const base = opts.siteBaseUrl();
+      return [
+        '<!DOCTYPE html>',
+        '<html lang="en"><head>',
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        '<base href="' + String(base).replace(/"/g, '&quot;') + '">',
+        '<link rel="preconnect" href="https://fonts.googleapis.com">',
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+        '<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800&family=Special+Elite&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">',
+        '<link rel="stylesheet" href="shared/public.css">',
+        '<script src="shared/schema.js"><\/script>',
+        '<script src="shared/renderer.js"><\/script>',
+        '</head><body><div id="canvas-app"></div></body></html>'
+      ].join('');
+    }
+
+    function initFrame(onReady) {
+      if (frameLoading) return;
+      frameLoading = true;
+      frame.onload = () => {
+        frameLoading = false;
+        frameReady = true;
+        attachFrameListeners();
+        if (typeof onReady === 'function') onReady();
+      };
+      frame.srcdoc = frameHtml();
+    }
+
+    function renderCanvas() {
+      ensureDraft();
+      if (!frameReady || !frame.contentDocument || !frame.contentDocument.getElementById('canvas-app')) {
+        initFrame(() => renderCanvas());
+        return;
+      }
+      const fdoc = frame.contentDocument;
+      const fwin = frame.contentWindow;
+      if (!fwin.AlchemistRenderer) {
+        opts.showToast('No se pudo cargar el lienzo (falta el renderer).', true);
+        return;
+      }
+      const mount = fdoc.getElementById('canvas-app');
+      if (!mount) return;
+      const content = opts.prepareContent(draft.content);
+      fwin.AlchemistRenderer.renderSite(content, mount, {
+        document: fdoc,
+        assetBase: '',
+        eagerMedia: true,
+        showCookies: false,
+        canvasMode: true,
+        device
+      });
+      ensureOverlay(fdoc);
+      positionOverlay();
+    }
+
+    function ensureOverlay(fdoc) {
+      if (!fdoc.getElementById('canvas-layer-style')) {
+        const st = fdoc.createElement('style');
+        st.id = 'canvas-layer-style';
+        st.textContent = IFRAME_STYLE;
+        fdoc.head.appendChild(st);
+      }
+      if (!fdoc.getElementById('canvas-overlay')) {
+        const ov = fdoc.createElement('div');
+        ov.id = 'canvas-overlay';
+        const box = fdoc.createElement('div');
+        box.className = 'canvas-sel-box';
+        box.style.display = 'none';
+        ov.appendChild(box);
+        ['nw', 'ne', 'sw', 'se'].forEach(h => {
+          const handle = fdoc.createElement('div');
+          handle.className = 'canvas-handle';
+          handle.setAttribute('data-handle', h);
+          handle.style.display = 'none';
+          ov.appendChild(handle);
+        });
+        const gv = fdoc.createElement('div');
+        gv.className = 'canvas-guide v';
+        gv.style.display = 'none';
+        ov.appendChild(gv);
+        const gh = fdoc.createElement('div');
+        gh.className = 'canvas-guide h';
+        gh.style.display = 'none';
+        ov.appendChild(gh);
+        fdoc.body.appendChild(ov);
+      }
+    }
+
+    function selectedElement() {
+      if (!selectedId || !frame.contentDocument) return null;
+      return frame.contentDocument.querySelector('[data-canvas-id="' + selectedId + '"]');
+    }
+
+    function positionOverlay() {
+      const fdoc = frame.contentDocument;
+      if (!fdoc) return;
+      const ov = fdoc.getElementById('canvas-overlay');
+      if (!ov) return;
+      const el = selectedElement();
+      const box = ov.querySelector('.canvas-sel-box');
+      const handles = Array.from(ov.querySelectorAll('.canvas-handle'));
+      if (!el) {
+        box.style.display = 'none';
+        handles.forEach(h => { h.style.display = 'none'; });
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const x = rect.left;
+      const y = rect.top;
+      box.style.display = 'block';
+      box.style.left = x + 'px';
+      box.style.top = y + 'px';
+      box.style.width = rect.width + 'px';
+      box.style.height = rect.height + 'px';
+      const corners = {
+        nw: [x, y],
+        ne: [x + rect.width, y],
+        sw: [x, y + rect.height],
+        se: [x + rect.width, y + rect.height]
+      };
+      handles.forEach(h => {
+        const c = corners[h.getAttribute('data-handle')];
+        h.style.display = 'block';
+        h.style.left = c[0] + 'px';
+        h.style.top = c[1] + 'px';
+      });
+    }
+
+    function showGuides(guideX, guideY) {
+      const fdoc = frame.contentDocument;
+      if (!fdoc) return;
+      const ov = fdoc.getElementById('canvas-overlay');
+      if (!ov) return;
+      const gv = ov.querySelector('.canvas-guide.v');
+      const gh = ov.querySelector('.canvas-guide.h');
+      if (guideX !== null && guideX !== undefined) {
+        gv.style.display = 'block';
+        gv.style.left = guideX + 'px';
+      } else {
+        gv.style.display = 'none';
+      }
+      if (guideY !== null && guideY !== undefined) {
+        gh.style.display = 'block';
+        gh.style.top = guideY + 'px';
+      } else {
+        gh.style.display = 'none';
+      }
+    }
+
+    function hideGuides() {
+      showGuides(null, null);
+    }
+
+    // --- Pointer: select / drag / resize -------------------------------------
+
+    function attachFrameListeners() {
+      if (listenersAttached) return;
+      const fdoc = frame.contentDocument;
+      const fwin = frame.contentWindow;
+      if (!fdoc || !fwin) return;
+      listenersAttached = true;
+      fdoc.addEventListener('pointerdown', onPointerDown, true);
+      fdoc.addEventListener('pointermove', onPointerMove, true);
+      fdoc.addEventListener('pointerup', onPointerUp, true);
+      fdoc.addEventListener('pointercancel', onPointerUp, true);
+      fdoc.addEventListener('click', e => e.preventDefault(), true);
+      fdoc.addEventListener('scroll', () => positionOverlay(), true);
+      fwin.addEventListener('resize', () => positionOverlay());
+    }
+
+    function onPointerDown(e) {
+      const handleEl = e.target && e.target.closest ? e.target.closest('.canvas-handle') : null;
+      let targetEl = null;
+      if (handleEl && selectedId) {
+        targetEl = selectedElement();
+      } else {
+        targetEl = e.target && e.target.closest ? e.target.closest('[data-canvas-id]') : null;
+      }
+      if (!targetEl) {
+        select(null);
+        return;
+      }
+      const canvasId = targetEl.getAttribute('data-canvas-id');
+      select(canvasId);
+      e.preventDefault();
+      const parsed = parseCanvasId(canvasId);
+      if (!parsed) return;
+      const rect = targetEl.getBoundingClientRect();
+      drag = {
+        canvasId,
+        sectionId: parsed.sectionId,
+        key: parsed.key,
+        isExtra: parsed.isExtra,
+        mode: handleEl ? 'resize' : 'move',
+        handle: handleEl ? handleEl.getAttribute('data-handle') : null,
+        startX: e.clientX,
+        startY: e.clientY,
+        el: targetEl,
+        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        startEntry: getEffectiveEntry(parsed.sectionId, parsed.key),
+        startGeom: getExtraGeometry(parsed.sectionId, parsed.key),
+        live: null
+      };
+    }
+
+    function onPointerMove(e) {
+      if (!drag) return;
+      e.preventDefault();
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (drag.mode === 'move') moveDrag(dx, dy);
+      else resizeDrag(dx, dy);
+      positionOverlay();
+    }
+
+    function onPointerUp() {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      hideGuides();
+      if (!d.live) {
+        positionOverlay();
+        return;
+      }
+      commitLive(d);
+      positionOverlay();
+      refreshToolbar();
+      refreshInspector();
+    }
+
+    // Snap a moving edge: 8px grid, plus guides (section center, sibling
+    // edges) within 6px. Coordinates are viewport (client) coords.
+    function snapMove(newLeft, newTop, w, h, el) {
+      const section = el.closest ? el.closest('section, .hero') : null;
+      const sectionRect = section ? section.getBoundingClientRect() : null;
+      let guideX = null;
+      let guideY = null;
+      let x = Math.round(newLeft / 8) * 8;
+      let y = Math.round(newTop / 8) * 8;
+      if (sectionRect) {
+        const centerX = sectionRect.left + sectionRect.width / 2;
+        const centerY = sectionRect.top + sectionRect.height / 2;
+        if (Math.abs(newLeft + w / 2 - centerX) <= 6) {
+          x = Math.round(centerX - w / 2);
+          guideX = centerX;
+        }
+        if (Math.abs(newTop + h / 2 - centerY) <= 6) {
+          y = Math.round(centerY - h / 2);
+          guideY = centerY;
+        }
+        const siblings = section.querySelectorAll('[data-canvas-id]');
+        for (const sib of siblings) {
+          if (sib === el) continue;
+          const r = sib.getBoundingClientRect();
+          if (guideX === null) {
+            if (Math.abs(newLeft - r.left) <= 6) {
+              x = Math.round(r.left);
+              guideX = r.left;
+            } else if (Math.abs(newLeft + w / 2 - (r.left + r.width / 2)) <= 6) {
+              x = Math.round(r.left + r.width / 2 - w / 2);
+              guideX = r.left + r.width / 2;
+            } else if (Math.abs(newLeft + w - r.right) <= 6) {
+              x = Math.round(r.right - w);
+              guideX = r.right;
+            }
+          }
+          if (guideY === null) {
+            if (Math.abs(newTop - r.top) <= 6) {
+              y = Math.round(r.top);
+              guideY = r.top;
+            } else if (Math.abs(newTop + h / 2 - (r.top + r.height / 2)) <= 6) {
+              y = Math.round(r.top + r.height / 2 - h / 2);
+              guideY = r.top + r.height / 2;
+            } else if (Math.abs(newTop + h - r.bottom) <= 6) {
+              y = Math.round(r.bottom - h);
+              guideY = r.bottom;
+            }
+          }
+        }
+      }
+      return { x, y, guideX, guideY };
+    }
+
+    function moveDrag(dx, dy) {
+      const el = drag.el;
+      if (drag.isExtra) {
+        // Geometry x/y are section-relative; snapping works in viewport
+        // coords, so convert the snapped edge back to section coords.
+        const section = el.closest ? el.closest('section, .hero') : null;
+        const sectionRect = section ? section.getBoundingClientRect() : null;
+        const snapped = snapMove(drag.rect.left + dx, drag.rect.top + dy, drag.startGeom.w, drag.startGeom.h, el);
+        let newX = snapped.x;
+        let newY = snapped.y;
+        if (sectionRect) {
+          newX = Math.round(snapped.x - sectionRect.left);
+          newY = Math.round(snapped.y - sectionRect.top);
+        }
+        el.style.left = newX + 'px';
+        el.style.top = newY + 'px';
+        drag.live = { x: newX, y: newY };
+        showGuides(snapped.guideX, snapped.guideY);
+      } else {
+        const entry = drag.startEntry || {};
+        const startDx = entry.dx || 0;
+        const startDy = entry.dy || 0;
+        const naturalLeft = drag.rect.left - startDx;
+        const naturalTop = drag.rect.top - startDy;
+        const snapped = snapMove(naturalLeft + startDx + dx, naturalTop + startDy + dy, drag.rect.width, drag.rect.height, el);
+        const newDx = snapped.x - naturalLeft;
+        const newDy = snapped.y - naturalTop;
+        el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
+        drag.live = { dx: newDx, dy: newDy };
+        showGuides(snapped.guideX, snapped.guideY);
+      }
+    }
+
+    function resizeDrag(dx, dy) {
+      const el = drag.el;
+      const handle = drag.handle || 'se';
+      const startW = drag.isExtra
+        ? drag.startGeom.w
+        : (drag.startEntry && drag.startEntry.w) || drag.rect.width;
+      const startH = drag.isExtra
+        ? drag.startGeom.h
+        : (drag.startEntry && drag.startEntry.h) || drag.rect.height;
+      let newW = startW + (handle.indexOf('e') >= 0 ? dx : handle.indexOf('w') >= 0 ? -dx : 0);
+      let newH = startH + (handle.indexOf('s') >= 0 ? dy : handle.indexOf('n') >= 0 ? -dy : 0);
+      newW = Math.max(24, Math.round(newW / 8) * 8);
+      newH = Math.max(24, Math.round(newH / 8) * 8);
+      el.style.width = newW + 'px';
+      el.style.height = newH + 'px';
+      drag.live = { w: newW, h: newH };
+      if (drag.isExtra) {
+        const g = drag.startGeom;
+        let newX = g.x;
+        let newY = g.y;
+        if (handle.indexOf('w') >= 0) newX = Math.round((g.x + dx) / 8) * 8;
+        if (handle.indexOf('n') >= 0) newY = Math.round((g.y + dy) / 8) * 8;
+        el.style.left = newX + 'px';
+        el.style.top = newY + 'px';
+        drag.live.x = newX;
+        drag.live.y = newY;
+      } else {
+        const entry = drag.startEntry || {};
+        let newDx = entry.dx || 0;
+        let newDy = entry.dy || 0;
+        if (handle.indexOf('w') >= 0) newDx = Math.round(((entry.dx || 0) + dx) / 8) * 8;
+        if (handle.indexOf('n') >= 0) newDy = Math.round(((entry.dy || 0) + dy) / 8) * 8;
+        el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
+        drag.live.dx = newDx;
+        drag.live.dy = newDy;
+      }
+    }
+
+    function commitLive(d) {
+      ensureDraft();
+      if (d.isExtra) {
+        const sec = getDraftSection(d.sectionId);
+        if (!sec) return;
+        const ex = (sec.extras || []).find(e => 'extra-' + e.id === d.key);
+        if (!ex) return;
+        ex.geometry = ex.geometry || {};
+        if (d.live.x !== undefined) ex.geometry.x = d.live.x;
+        if (d.live.y !== undefined) ex.geometry.y = d.live.y;
+        if (d.live.w !== undefined) ex.geometry.w = d.live.w;
+        if (d.live.h !== undefined) ex.geometry.h = d.live.h;
+        ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      } else {
+        if (d.live.dx !== undefined) setLayoutField(d.sectionId, d.key, 'dx', d.live.dx);
+        if (d.live.dy !== undefined) setLayoutField(d.sectionId, d.key, 'dy', d.live.dy);
+        if (d.live.w !== undefined) setLayoutField(d.sectionId, d.key, 'w', d.live.w);
+        if (d.live.h !== undefined) setLayoutField(d.sectionId, d.key, 'h', d.live.h);
+      }
+      saveSoon();
+    }
+
+    function select(canvasId) {
+      selectedId = canvasId || null;
+      if (canvasId) {
+        const parsed = parseCanvasId(canvasId);
+        if (parsed) activeSectionId = parsed.sectionId;
+      }
+      positionOverlay();
+      refreshLayers();
+      refreshInspector();
+    }
+
+    // --- Tab UI: toolbar, layers, inspector ----------------------------------
+
+    function cel(tag, className, text) {
+      const node = doc.createElement(tag);
+      if (className) node.className = className;
+      if (typeof text === 'string' && text.length) node.textContent = text;
+      return node;
+    }
+
+    function cbtn(label, className, onClick) {
+      const b = cel('button', className || 'btn small', label);
+      b.type = 'button';
+      b.addEventListener('click', onClick);
+      return b;
+    }
+
+    function refreshStatus() {
+      if (!statusNote) return;
+      if (draftStatus === 'corrupt' || draftStatus === 'stale') {
+        statusNote.hidden = false;
+        statusNote.className = 'status-note warn';
+        statusNote.textContent = draftMessage;
+      } else {
+        statusNote.hidden = true;
+      }
+    }
+
+    function refreshToolbar() {
+      if (!toolbarCount) return;
+      const n = draft ? getPendingChanges(baseContent(), draft.content).length : 0;
+      toolbarCount.textContent = n ? 'Revisar cambios (' + n + ')' : 'Revisar cambios';
+    }
+
+    function refreshLayers() {
+      if (!layersCard) return;
+      ensureDraft();
+      layersCard.textContent = '';
+      const head = cel('div', 'card-head');
+      head.appendChild(cel('h2', '', 'Capas'));
+      layersCard.appendChild(head);
+      const list = cel('div', 'canvas-layers');
+      draft.content.sections.forEach(sec => {
+        const secBox = cel('div', 'canvas-layer-section');
+        const secHead = cel('button', 'canvas-layer-section-head' + (sec.id === activeSectionId ? ' active' : ''));
+        secHead.type = 'button';
+        secHead.appendChild(cel('strong', '', sectionLabel(sec)));
+        secHead.appendChild(cel('small', '', listCanvasElements(sec).length + ' elementos'));
+        secHead.addEventListener('click', () => {
+          activeSectionId = sec.id;
+          refreshLayers();
+        });
+        secBox.appendChild(secHead);
+        if (sec.id === activeSectionId) {
+          const items = cel('div', 'canvas-layer-items');
+          listCanvasElements(sec).forEach(item => {
+            const row = cel('div', 'canvas-layer-item' + (item.canvasId === selectedId ? ' selected' : ''));
+            const pick = cel('button', 'canvas-layer-item-btn', item.label);
+            pick.type = 'button';
+            pick.addEventListener('click', () => select(item.canvasId));
+            row.appendChild(pick);
+            const acts = cel('div', 'canvas-layer-actions');
+            const up = cbtn('↑', 'btn small', () => bumpZ(item, 1));
+            up.title = 'Subir una capa';
+            const down = cbtn('↓', 'btn small', () => bumpZ(item, -1));
+            down.title = 'Bajar una capa';
+            acts.appendChild(up);
+            acts.appendChild(down);
+            if (item.kind === 'extra') {
+              const rm = cbtn('×', 'btn small danger', () => deleteExtra(item));
+              rm.title = 'Eliminar del lienzo';
+              acts.appendChild(rm);
+            }
+            row.appendChild(acts);
+            items.appendChild(row);
+          });
+          secBox.appendChild(items);
+        }
+        list.appendChild(secBox);
+      });
+      layersCard.appendChild(list);
+    }
+
+    function bumpZ(item, delta) {
+      ensureDraft();
+      if (item.kind === 'extra') {
+        const parsed = parseCanvasId(item.canvasId);
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === item.key);
+        if (!ex) return;
+        if (!ex.geometry) {
+          opts.showToast('Ese elemento está en el flujo del texto: muévelo primero en el lienzo para fijar su posición.', false);
+          return;
+        }
+        const g = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+        ex.geometry = g;
+        ex.geometry.z = Math.max(0, Math.min(100, (g.z || 0) + delta));
+      } else {
+        const parsed = parseCanvasId(item.canvasId);
+        const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', Math.max(0, Math.min(100, (entry.zIndex || 0) + delta)));
+      }
+      saveSoon();
+      renderCanvas();
+      refreshToolbar();
+    }
+
+    function deleteExtra(item) {
+      ensureDraft();
+      const parsed = parseCanvasId(item.canvasId);
+      const sec = getDraftSection(parsed.sectionId);
+      if (!sec) return;
+      sec.extras = (sec.extras || []).filter(e => e.id !== parsed.extraId);
+      if (selectedId === item.canvasId) selectedId = null;
+      saveSoon();
+      renderCanvas();
+      refreshLayers();
+      refreshToolbar();
+      refreshInspector();
+    }
+
+    function numField(labelText, value, onInput, onCommit) {
+      const label = cel('label', 'field', labelText);
+      const input = doc.createElement('input');
+      input.type = 'number';
+      input.value = value === null || value === undefined || value === '' ? '' : String(value);
+      input.addEventListener('input', () => {
+        const n = input.value === '' ? null : Number(input.value);
+        onInput(Number.isFinite(n) ? n : null);
+      });
+      if (typeof onCommit === 'function') {
+        input.addEventListener('change', () => onCommit());
+      }
+      label.appendChild(input);
+      return label;
+    }
+
+    function selectField(labelText, options, value, onChange) {
+      const label = cel('label', 'field', labelText);
+      const sel = doc.createElement('select');
+      options.forEach(opt => {
+        const o = doc.createElement('option');
+        o.value = opt.value;
+        o.textContent = opt.label;
+        if (opt.value === value) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => onChange(sel.value));
+      label.appendChild(sel);
+      return label;
+    }
+
+    function textField(labelText, value, onCommit) {
+      const label = cel('label', 'field', labelText);
+      const input = doc.createElement('input');
+      input.type = 'text';
+      input.value = value == null ? '' : String(value);
+      input.addEventListener('change', () => onCommit(input.value));
+      label.appendChild(input);
+      return label;
+    }
+
+    function liveApply(mutator) {
+      const el = selectedElement();
+      if (el) mutator(el);
+      positionOverlay();
+    }
+
+    function refreshInspector() {
+      if (!inspectorCard) return;
+      inspectorCard.textContent = '';
+      const head = cel('div', 'card-head');
+      head.appendChild(cel('h2', '', 'Inspector'));
+      inspectorCard.appendChild(head);
+      if (!selectedId) {
+        inspectorCard.appendChild(cel('div', 'status-note', 'Toca un elemento en el lienzo o en la lista de capas para ver sus medidas.'));
+        return;
+      }
+      const parsed = parseCanvasId(selectedId);
+      if (!parsed) {
+        inspectorCard.appendChild(cel('div', 'status-note', 'Elemento no reconocido.'));
+        return;
+      }
+      const sec = getDraftSection(parsed.sectionId);
+      if (!sec) {
+        inspectorCard.appendChild(cel('div', 'status-note', 'La sección ya no existe en el borrador.'));
+        return;
+      }
+      const item = listCanvasElements(sec).find(i => i.canvasId === selectedId);
+      inspectorCard.appendChild(cel('strong', '', sectionLabel(sec) + ' · ' + (item ? item.label : selectedId)));
+      inspectorCard.appendChild(cel('div', 'status-note',
+        'Editando: ' + (device === 'mobile' ? 'Móvil (390px)' : 'Escritorio') +
+        '. Los cambios se guardan solo en el borrador del lienzo.'));
+      const grid = cel('div', 'field-grid');
+      if (parsed.isExtra) buildExtraInspector(grid, sec, parsed);
+      else buildLayoutInspector(grid, sec, parsed);
+      inspectorCard.appendChild(grid);
+    }
+
+    function buildLayoutInspector(grid, sec, parsed) {
+      const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+      const commit = () => {
+        saveSoon();
+        refreshToolbar();
+      };
+      const row1 = cel('div', 'field-row-2');
+      row1.appendChild(numField('X (px, desde su lugar)', entry.dx || 0, val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'dx', val || 0);
+        liveApply(el => { el.style.transform = 'translate(' + (val || 0) + 'px, ' + (getEffectiveEntry(parsed.sectionId, parsed.key).dy || 0) + 'px)'; });
+      }, commit));
+      row1.appendChild(numField('Y (px, desde su lugar)', entry.dy || 0, val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'dy', val || 0);
+        liveApply(el => { el.style.transform = 'translate(' + (getEffectiveEntry(parsed.sectionId, parsed.key).dx || 0) + 'px, ' + (val || 0) + 'px)'; });
+      }, commit));
+      grid.appendChild(row1);
+      const row2 = cel('div', 'field-row-2');
+      row2.appendChild(numField('Ancho (px, vacío = auto)', entry.w || '', val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'w', val);
+        liveApply(el => { el.style.width = val ? val + 'px' : ''; });
+      }, commit));
+      row2.appendChild(numField('Alto (px, vacío = auto)', entry.h || '', val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'h', val);
+        liveApply(el => { el.style.height = val ? val + 'px' : ''; });
+      }, commit));
+      grid.appendChild(row2);
+      const row3 = cel('div', 'field-row-2');
+      row3.appendChild(selectField('Fuente', [{ value: '', label: '— (la del sitio)' }].concat(FONT_OPTIONS), entry.fontFamily || '', val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'fontFamily', val || null);
+        liveApply(el => {
+          el.style.fontFamily = val && schema.FONT_STACKS[val] ? schema.FONT_STACKS[val] : '';
+        });
+        commit();
+      }));
+      row3.appendChild(numField('Capa (z, más alto = encima)', entry.zIndex || 0, val => {
+        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', val || 0);
+        liveApply(el => {
+          el.style.zIndex = val ? String(val) : '';
+          if (val) el.style.position = 'relative';
+        });
+      }, commit));
+      grid.appendChild(row3);
+    }
+
+    function buildExtraInspector(grid, sec, parsed) {
+      const extra = (sec.extras || []).find(e => e.id === parsed.extraId);
+      if (!extra) {
+        grid.appendChild(cel('div', 'status-note', 'El elemento ya no existe en el borrador.'));
+        return;
+      }
+      const g = schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      const commit = () => {
+        saveSoon();
+        refreshToolbar();
+      };
+      const setGeom = (field, val) => {
+        extra.geometry = schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+        extra.geometry[field] = val;
+        extra.geometry = schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      };
+      const row1 = cel('div', 'field-row-2');
+      row1.appendChild(numField('X (px, desde la esquina de la sección)', g.x, val => {
+        setGeom('x', val || 0);
+        liveApply(el => { el.style.left = (val || 0) + 'px'; });
+      }, commit));
+      row1.appendChild(numField('Y (px, desde arriba de la sección)', g.y, val => {
+        setGeom('y', val || 0);
+        liveApply(el => { el.style.top = (val || 0) + 'px'; });
+      }, commit));
+      grid.appendChild(row1);
+      const row2 = cel('div', 'field-row-2');
+      row2.appendChild(numField('Ancho (px)', g.w, val => {
+        setGeom('w', val || 280);
+        liveApply(el => { el.style.width = (val || 280) + 'px'; });
+      }, commit));
+      row2.appendChild(numField('Alto (px)', g.h, val => {
+        setGeom('h', val || 64);
+        liveApply(el => { el.style.height = (val || 64) + 'px'; });
+      }, commit));
+      grid.appendChild(row2);
+      const row3 = cel('div', 'field-row-2');
+      row3.appendChild(numField('Capa (z, más alto = encima)', g.z || 0, val => {
+        setGeom('z', val || 0);
+        liveApply(el => { el.style.zIndex = val ? String(val) : ''; });
+      }, commit));
+      const visLabel = cel('label', 'field inline');
+      const visCb = doc.createElement('input');
+      visCb.type = 'checkbox';
+      visCb.checked = extra.visible !== false;
+      visCb.addEventListener('change', () => {
+        extra.visible = visCb.checked;
+        commit();
+        renderCanvas();
+      });
+      visLabel.appendChild(visCb);
+      visLabel.appendChild(doc.createTextNode('Visible en el sitio'));
+      row3.appendChild(visLabel);
+      grid.appendChild(row3);
+
+      if (extra.type === 'text' || extra.type === 'button') {
+        grid.appendChild(textField('Texto', extra.content || '', val => {
+          extra.content = val;
+          commit();
+          renderCanvas();
+          select(selectedId);
+        }));
+      }
+      if (extra.type === 'button') {
+        grid.appendChild(textField('Enlace (ancla o URL)', extra.link || '', val => {
+          extra.link = val;
+          commit();
+          renderCanvas();
+          select(selectedId);
+        }));
+      }
+      if (extra.type === 'image') {
+        const srcRow = cel('div', 'field-grid');
+        srcRow.appendChild(textField('Ruta / URL de imagen', extra.src || '', val => {
+          extra.src = val.trim();
+          commit();
+          renderCanvas();
+          select(selectedId);
+        }));
+        const pickBtn = cbtn('Elegir de biblioteca', 'btn small', () => {
+          if (typeof opts.openMediaPicker === 'function') {
+            opts.openMediaPicker(src => {
+              extra.src = src;
+              commit();
+              renderCanvas();
+              refreshLayers();
+              select(selectedId);
+            });
+          }
+        });
+        srcRow.appendChild(pickBtn);
+        grid.appendChild(srcRow);
+      }
+    }
+
+    function renderTab(rootNode) {
+      ensureDraft();
+      tabRoot = rootNode;
+      rootNode.textContent = '';
+      const wrap = cel('div', 'canvas-tab');
+
+      statusNote = cel('div', 'status-note');
+      wrap.appendChild(statusNote);
+      refreshStatus();
+
+      const tool = cel('div', 'card');
+      const toolHead = cel('div', 'card-head');
+      toolHead.appendChild(cel('h2', '', 'Lienzo'));
+      const devBtn = cbtn(device === 'mobile' ? 'Editando: Móvil (390px)' : 'Editando: Escritorio', 'btn small', () => {
+        const next = device === 'mobile' ? 'desktop' : 'mobile';
+        if (typeof opts.onDeviceChange === 'function') opts.onDeviceChange(next);
+        else setDevice(next);
+      });
+      devBtn.id = 'canvas-device-btn';
+      toolHead.appendChild(devBtn);
+      tool.appendChild(toolHead);
+
+      const addRow = cel('div', 'topbar-actions');
+      addRow.appendChild(cel('strong', '', 'Agregar:'));
+      addRow.appendChild(cbtn('+ Texto', 'btn small', () => addExtra('text')));
+      addRow.appendChild(cbtn('+ Imagen', 'btn small', () => addExtra('image')));
+      addRow.appendChild(cbtn('+ Botón', 'btn small', () => addExtra('button')));
+      tool.appendChild(addRow);
+
+      const reviewRow = cel('div', 'topbar-actions');
+      toolbarCount = cbtn('Revisar cambios', 'btn small primary', () => openReview());
+      toolbarCount.id = 'canvas-review-btn';
+      reviewRow.appendChild(toolbarCount);
+      const discardBtn = cbtn('Descartar borrador', 'btn small danger', () => armDiscard(discardBtn));
+      reviewRow.appendChild(discardBtn);
+      tool.appendChild(reviewRow);
+
+      tool.appendChild(cel('div', 'status-note',
+        'Los cambios se guardan solo en el borrador del lienzo, en este navegador. Nada pasa al sitio hasta que lo revises y confirmes con las casillas.'));
+      wrap.appendChild(tool);
+
+      layersCard = cel('div', 'card');
+      wrap.appendChild(layersCard);
+      refreshLayers();
+
+      inspectorCard = cel('div', 'card');
+      wrap.appendChild(inspectorCard);
+      refreshInspector();
+
+      refreshToolbar();
+      rootNode.appendChild(wrap);
+    }
+
+    function armDiscard(btn) {
+      if (btn.dataset.armed === '1') {
+        delete btn.dataset.armed;
+        btn.textContent = 'Descartar borrador';
+        draft = discardDraft(storage, baseContent());
+        draftStatus = 'ok';
+        draftMessage = '';
+        selectedId = null;
+        renderCanvas();
+        if (tabRoot) renderTab(tabRoot);
+        opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
+      } else {
+        btn.dataset.armed = '1';
+        btn.textContent = '¿Seguro? Pulsa de nuevo para descartar';
+        setTimeout(() => {
+          if (btn.isConnected) {
+            delete btn.dataset.armed;
+            btn.textContent = 'Descartar borrador';
+          }
+        }, 4000);
+      }
+    }
+
+    // --- Add elements ("dibujitos") ------------------------------------------
+
+    function addExtra(type) {
+      ensureDraft();
+      const sectionId = activeSectionId || (draft.content.sections[0] && draft.content.sections[0].id);
+      if (!sectionId) return;
+      const sec = getDraftSection(sectionId);
+      if (!sec) return;
+      sec.extras = sec.extras || [];
+      const z = 10 + sec.extras.length;
+      const id = 'extra-' + Date.now().toString(36);
+      let extra = null;
+      if (type === 'text') {
+        extra = { id, type: 'text', name: 'Texto nuevo', content: 'Texto nuevo', src: '', link: '', visible: true, style: {}, geometry: { x: 40, y: 40, w: 280, h: 64, z } };
+      } else if (type === 'image') {
+        extra = { id, type: 'image', name: 'Imagen nueva', content: '', src: '', link: '', visible: true, style: {}, geometry: { x: 40, y: 40, w: 280, h: 180, z } };
+      } else {
+        extra = { id, type: 'button', name: 'Botón nuevo', content: 'Botón', src: '', link: '#contact', visible: true, style: {}, geometry: { x: 40, y: 40, w: 200, h: 56, z } };
+      }
+      sec.extras.push(extra);
+      saveNow();
+      renderCanvas();
+      refreshLayers();
+      refreshToolbar();
+      select(sectionId + ':extra-' + id);
+      if (type === 'image' && typeof opts.openMediaPicker === 'function') {
+        opts.openMediaPicker(src => {
+          const s2 = getDraftSection(sectionId);
+          const ex2 = s2 && (s2.extras || []).find(e => e.id === id);
+          if (!ex2) return;
+          ex2.src = src;
+          saveNow();
+          renderCanvas();
+          refreshLayers();
+          refreshToolbar();
+          select(sectionId + ':extra-' + id);
+        });
+      }
+    }
+
+    // --- Review modal (checkbox approval) ------------------------------------
+
+    function openReview() {
+      ensureDraft();
+      const modal = doc.getElementById('canvas-review-modal');
+      const list = doc.getElementById('canvas-review-list');
+      const warning = doc.getElementById('canvas-review-warning');
+      if (!modal || !list) return;
+      const baseHash = computeContentHash(baseContent());
+      if (warning) {
+        if (draft.baseHash !== baseHash) {
+          warning.hidden = false;
+          warning.textContent = 'El sitio cambió desde que abriste el lienzo. Si aplicas cambios, revisa que no pisen la edición nueva de un formulario. Puedes descartar el borrador y volver a copiar desde el sitio.';
+        } else {
+          warning.hidden = true;
+        }
+      }
+      const changes = getPendingChanges(baseContent(), draft.content);
+      list.textContent = '';
+      if (!changes.length) {
+        list.appendChild(cel('div', 'status-note', 'No hay cambios pendientes en el lienzo.'));
+      } else {
+        changes.forEach(ch => {
+          const row = cel('label', 'field inline canvas-review-row');
+          const cb = doc.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = true;
+          cb.dataset.changeId = ch.id;
+          row.appendChild(cb);
+          row.appendChild(doc.createTextNode(diffLabel(ch)));
+          list.appendChild(row);
+        });
+      }
+      modal.hidden = false;
+      wireReviewButtons();
+    }
+
+    function wireReviewButtons() {
+      if (reviewWired) return;
+      reviewWired = true;
+      const modal = doc.getElementById('canvas-review-modal');
+      if (!modal) return;
+      doc.getElementById('btn-canvas-close-review').addEventListener('click', () => {
+        modal.hidden = true;
+      });
+      modal.addEventListener('click', e => {
+        if (e.target === modal) modal.hidden = true;
+      });
+      doc.getElementById('btn-canvas-select-all').addEventListener('click', () => {
+        modal.querySelectorAll('#canvas-review-list input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+      });
+      doc.getElementById('btn-canvas-select-none').addEventListener('click', () => {
+        modal.querySelectorAll('#canvas-review-list input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      });
+      doc.getElementById('btn-canvas-apply').addEventListener('click', applyReview);
+      doc.getElementById('btn-canvas-discard').addEventListener('click', () => {
+        const btn = doc.getElementById('btn-canvas-discard');
+        if (btn.dataset.armed === '1') {
+          modal.hidden = true;
+          draft = discardDraft(storage, baseContent());
+          draftStatus = 'ok';
+          draftMessage = '';
+          selectedId = null;
+          renderCanvas();
+          if (tabRoot) renderTab(tabRoot);
+          opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
+        } else {
+          btn.dataset.armed = '1';
+          btn.textContent = '¿Seguro? Pulsa de nuevo para descartar';
+          setTimeout(() => {
+            btn.dataset.armed = '';
+            btn.textContent = 'Descartar borrador';
+          }, 4000);
+        }
+      });
+    }
+
+    function applyReview() {
+      const modal = doc.getElementById('canvas-review-modal');
+      const list = doc.getElementById('canvas-review-list');
+      if (!modal || !list) return;
+      const checked = Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.dataset.changeId);
+      const all = getPendingChanges(baseContent(), draft.content);
+      const approved = all.filter(ch => checked.includes(ch.id));
+      const pending = all.filter(ch => !checked.includes(ch.id));
+      if (!approved.length) {
+        opts.showToast('No marcaste ningún cambio.', true);
+        return;
+      }
+      const newContent = opts.onApplyApproved(approved);
+      // Re-base the draft on the new site content, keeping the
+      // still-pending (unchecked) changes on top of it.
+      draft.content = applyChanges(newContent, pending);
+      draft.baseHash = computeContentHash(newContent);
+      saveNow();
+      modal.hidden = true;
+      selectedId = null;
+      renderCanvas();
+      if (tabRoot) renderTab(tabRoot);
+      opts.showToast('Se aplicaron ' + approved.length + ' cambio(s) a la vista previa.' +
+        (pending.length ? ' Quedan ' + pending.length + ' pendiente(s) en el lienzo.' : ''));
+    }
+
+    // --- Lifecycle -----------------------------------------------------------
+
+    function activate() {
+      ensureDraft();
+      renderCanvas();
+      if (tabRoot) renderTab(tabRoot);
+      refreshStatus();
+    }
+
+    function setDevice(next) {
+      device = next === 'mobile' ? 'mobile' : 'desktop';
+      renderCanvas();
+      refreshInspector();
+      const devBtn = doc.getElementById('canvas-device-btn');
+      if (devBtn) devBtn.textContent = device === 'mobile' ? 'Editando: Móvil (390px)' : 'Editando: Escritorio';
+    }
+
+    return {
+      renderTab,
+      renderCanvas,
+      activate,
+      setDevice,
+      openReview,
+      getPendingCount() {
+        ensureDraft();
+        return getPendingChanges(baseContent(), draft.content).length;
+      },
+      getDraft() {
+        ensureDraft();
+        return draft;
+      },
+      getDraftStatus() {
+        return { status: draftStatus, message: draftMessage };
+      }
+    };
+  }
+
+  return {
+    CANVAS_DRAFT_KEY,
+    FONT_OPTIONS,
+    stableStringify,
+    computeContentHash,
+    createDraft,
+    loadDraft,
+    saveDraft,
+    discardDraft,
+    getPendingChanges,
+    applyChanges,
+    diffLabel,
+    listCanvasElements,
+    createCanvasGate,
+    createController
+  };
+});
