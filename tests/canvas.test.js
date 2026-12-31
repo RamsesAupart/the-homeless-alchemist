@@ -457,3 +457,161 @@ test('canvas: listCanvasElements merges built-ins and extras with stable ids', (
   ]);
   assert.equal(items[3].kind, 'extra');
 });
+
+// ---------------------------------------------------------------------------
+// Step 2 fixes: remove a device override, stagger extras, re-base the draft
+// ---------------------------------------------------------------------------
+
+test('canvas: removeLayoutDevice drops one device and prunes empty entries', () => {
+  assert.deepEqual(
+    canvas.removeLayoutDevice({ dx: 40, fontFamily: 'serif', mobile: { dx: 8 } }, 'mobile'),
+    { dx: 40, fontFamily: 'serif' }
+  );
+  assert.deepEqual(
+    canvas.removeLayoutDevice({ dx: 40, mobile: { dx: 8 } }, 'desktop'),
+    { mobile: { dx: 8 } }
+  );
+  assert.equal(canvas.removeLayoutDevice({ dx: 40 }, 'desktop'), null);
+  assert.equal(canvas.removeLayoutDevice({ mobile: { dx: 0 } }, 'mobile'), null);
+  assert.equal(canvas.removeLayoutDevice({ dx: 0, dy: 0 }, 'desktop'), null);
+  assert.equal(canvas.removeLayoutDevice(null, 'mobile'), null);
+});
+
+test('canvas: removing a mobile override leaves no pending change for it', () => {
+  const base = baseContent();
+  const draft = baseContent();
+  draft.sections[0].data.layout.title.mobile = { dx: 8 };
+  assert.ok(canvas.getPendingChanges(base, draft).some(c => c.id === 'hero:title:position:mobile'));
+  draft.sections[0].data.layout.title = canvas.removeLayoutDevice(draft.sections[0].data.layout.title, 'mobile');
+  assert.deepEqual(canvas.getPendingChanges(base, draft), []);
+});
+
+test('canvas: new extras stagger their start and never reuse a layer number', () => {
+  assert.deepEqual(canvas.staggerExtraPosition(0), { x: 40, y: 40 });
+  assert.deepEqual(canvas.staggerExtraPosition(1), { x: 96, y: 40 });
+  assert.deepEqual(canvas.staggerExtraPosition(3), { x: 208, y: 40 });
+  assert.deepEqual(canvas.staggerExtraPosition(4), { x: 40, y: 96 });
+  assert.deepEqual(canvas.staggerExtraPosition(7), { x: 208, y: 96 });
+  assert.equal(canvas.nextExtraZ([]), 10);
+  assert.equal(canvas.nextExtraZ([{ geometry: { x: 40, y: 40, w: 280, h: 64, z: 6 } }]), 10);
+  assert.equal(canvas.nextExtraZ([
+    { geometry: { x: 40, y: 40, w: 280, h: 64, z: 16 } },
+    { geometry: null },
+    { geometry: { x: 40, y: 40, w: 280, h: 64, z: 3 } }
+  ]), 17);
+});
+
+test('canvas: rebaseDraft keeps canvas changes that do not clash with form edits', () => {
+  const baseOld = baseContent();
+  // The form moved the hero title sideways after the draft was copied.
+  const baseNew = baseContent();
+  baseNew.sections[0].data.layout.title.dx = 60;
+  // The canvas moved the same title vertically and moved an extra.
+  const draft = baseContent();
+  draft.sections[0].data.layout.title.dy = 10;
+  draft.sections[0].extras[0].geometry.x = 120;
+
+  const res = canvas.rebaseDraft(baseOld, baseNew, draft);
+  // Same field (hero title position) on both sides: the form wins, the
+  // canvas position change is dropped as a whole.
+  assert.deepEqual(res.dropped.map(c => c.id), ['hero:title:position:desktop']);
+  assert.deepEqual(res.kept.map(c => c.id), ['hero:extra-extra-1:position']);
+  assert.equal(res.content.sections[0].data.layout.title.dx, 60);
+  assert.equal(res.content.sections[0].data.layout.title.dy, undefined);
+  assert.equal(res.content.sections[0].extras[0].geometry.x, 120);
+  // After the re-base the kept change is still pending against the new base
+  // (that is the point: it stays in the draft), and the dropped one matches
+  // the form's value.
+  assert.deepEqual(canvas.getPendingChanges(baseNew, res.content).map(c => c.id), ['hero:extra-extra-1:position']);
+
+  // No clash at all: everything is kept.
+  const baseNew2 = baseContent();
+  baseNew2.sections[1].data.layout = { title: { dy: 16 } };
+  const res2 = canvas.rebaseDraft(baseOld, baseNew2, draft);
+  assert.equal(res2.dropped.length, 0);
+  assert.equal(res2.kept.length, 2);
+  assert.equal(res2.content.sections[0].extras[0].geometry.x, 120);
+  assert.equal(res2.content.sections[1].data.layout.title.dy, 16);
+});
+
+test('canvas: loadDraft clears a corrupt value and flags a draft without a base marker', () => {
+  const store = fakeStorage();
+  const base = baseContent();
+  store.setItem(canvas.CANVAS_DRAFT_KEY, '{no json');
+  const corrupt = canvas.loadDraft(store, base);
+  assert.equal(corrupt.status, 'corrupt');
+  assert.equal(store.getItem(canvas.CANVAS_DRAFT_KEY), null);
+
+  const legacy = canvas.createDraft(base);
+  delete legacy.baseHash;
+  delete legacy.baseContent;
+  canvas.saveDraft(store, legacy);
+  const noMarker = canvas.loadDraft(store, base);
+  assert.equal(noMarker.status, 'stale');
+  assert.deepEqual(noMarker.draft.content.sections[0].data.title, 'HERO');
+});
+
+test('canvas: saveDraft reports a refused write instead of failing silently', () => {
+  const throwing = {
+    getItem: () => null,
+    setItem: () => { throw new Error('full'); },
+    removeItem: () => {}
+  };
+  assert.equal(canvas.saveDraft(throwing, canvas.createDraft(baseContent())), false);
+  const store = fakeStorage();
+  assert.equal(canvas.saveDraft(store, canvas.createDraft(baseContent())), true);
+});
+
+test('canvas: alignRect targets the right edge inside a section', () => {
+  const el = { left: 100, top: 50, width: 200, height: 40 };
+  const sec = { left: 0, top: 0, width: 800, height: 600 };
+  assert.deepEqual(canvas.alignRect(el, sec, 'left', null), { left: 0, top: 50 });
+  assert.deepEqual(canvas.alignRect(el, sec, 'center', null), { left: 300, top: 50 });
+  assert.deepEqual(canvas.alignRect(el, sec, 'right', null), { left: 600, top: 50 });
+  assert.deepEqual(canvas.alignRect(el, sec, null, 'top'), { left: 100, top: 0 });
+  assert.deepEqual(canvas.alignRect(el, sec, null, 'middle'), { left: 100, top: 280 });
+  assert.deepEqual(canvas.alignRect(el, sec, null, 'bottom'), { left: 100, top: 560 });
+  assert.deepEqual(canvas.alignRect(el, sec, 'center', 'middle'), { left: 300, top: 280 });
+  assert.deepEqual(canvas.alignRect(el, sec, null, null), { left: 100, top: 50 });
+});
+
+test('canvas: renderer draws one hero dot per visible slide (preview shows them too)', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      title: 'HERO',
+      data: {
+        title: 'HERO',
+        slides: [
+          { src: 'hero-1.jpg', alt: 'Uno' },
+          { src: '', alt: 'Vacía' },
+          { src: 'hero-2.jpg', alt: 'Dos' }
+        ]
+      }
+    }]
+  });
+  const { mount } = renderContent(content, {});
+  const dots = mount.querySelector('#dots');
+  assert.ok(dots);
+  const buttons = dots.querySelectorAll('button');
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].getAttribute('aria-label'), 'Slide 1');
+  assert.equal(buttons[1].getAttribute('aria-label'), 'Slide 2');
+  assert.ok(buttons[0].className.split(/\s+/).includes('on'));
+  assert.ok(!buttons[1].className.split(/\s+/).includes('on'));
+
+  const hidden = schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'hero',
+      kind: 'hero',
+      title: 'HERO',
+      data: { title: 'HERO', showDots: false, slides: [{ src: 'hero-1.jpg', alt: 'Uno' }] }
+    }]
+  });
+  assert.equal(renderContent(hidden, {}).mount.querySelector('#dots'), null);
+});

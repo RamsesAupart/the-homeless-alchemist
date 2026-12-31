@@ -80,7 +80,12 @@
   // ---------------------------------------------------------------------------
 
   function createDraft(content) {
-    return { version: 1, baseHash: computeContentHash(content), content: clone(content) };
+    return {
+      version: 1,
+      baseHash: computeContentHash(content),
+      baseContent: clone(content),
+      content: clone(content)
+    };
   }
 
   function loadDraft(storage, baseContent) {
@@ -97,17 +102,30 @@
       parsed = JSON.parse(raw);
     } catch (_) {}
     if (!parsed || !isObject(parsed) || !isObject(parsed.content)) {
+      // Clear the damaged value so the warning does not come back on every open.
+      try { storage.removeItem(CANVAS_DRAFT_KEY); } catch (_) {}
       return {
         draft: createDraft(baseContent),
         status: 'corrupt',
         message: 'El borrador del lienzo estaba dañado y se volvió a copiar desde el sitio.'
       };
     }
+    const hasBaseHash = typeof parsed.baseHash === 'string';
     const draft = {
       version: 1,
-      baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : baseHash,
+      baseHash: hasBaseHash ? parsed.baseHash : baseHash,
+      baseContent: isObject(parsed.baseContent) ? schema.normalizeContentV2(parsed.baseContent) : null,
       content: schema.normalizeContentV2(parsed.content)
     };
+    if (!hasBaseHash) {
+      // A draft without a base marker cannot be trusted: warn instead of
+      // assuming it is up to date.
+      return {
+        draft,
+        status: 'stale',
+        message: 'El borrador del lienzo es de una versión anterior y no tiene marca de base. Revisa los cambios con cuidado antes de aplicarlos.'
+      };
+    }
     if (draft.baseHash !== baseHash) {
       return {
         draft,
@@ -118,10 +136,15 @@
     return { draft, status: 'ok', message: '' };
   }
 
+  // Returns false when the browser storage refuses the write (e.g. full),
+  // so the caller can warn instead of failing silently.
   function saveDraft(storage, draft) {
     try {
       storage.setItem(CANVAS_DRAFT_KEY, JSON.stringify(draft));
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function discardDraft(storage, baseContent) {
@@ -343,6 +366,69 @@
     return schema.normalizeContentV2(out);
   }
 
+  // Remove one device's fields from a layout entry (desktop or mobile).
+  // Returns the pruned entry, or null when nothing is left.
+  function removeLayoutDevice(rawEntry, device) {
+    const entry = schema.normalizeLayoutEntry(rawEntry);
+    if (!entry) return null;
+    if (device === 'mobile') {
+      delete entry.mobile;
+    } else {
+      delete entry.dx;
+      delete entry.dy;
+      delete entry.w;
+      delete entry.h;
+      delete entry.zIndex;
+      delete entry.fontFamily;
+    }
+    return Object.keys(entry).length ? entry : null;
+  }
+
+  // Stagger for new extras so they don't all stack at (40,40).
+  function staggerExtraPosition(index) {
+    const slot = Math.max(0, index || 0);
+    return { x: 40 + (slot % 4) * 56, y: 40 + Math.floor(slot / 4) * 56 };
+  }
+
+  // Next free layer for a new extra: above the highest existing one,
+  // at least 10 (so a deleted layer number is never reused).
+  function nextExtraZ(extras) {
+    let max = 0;
+    (extras || []).forEach(e => {
+      const g = schema.normalizeGeometry(e && e.geometry);
+      if (g && g.z > max) max = g.z;
+    });
+    return Math.max(10, max + 1);
+  }
+
+  // Re-base a canvas draft onto a newer site content, keeping only the
+  // canvas changes that don't clash with what the forms changed.
+  // A change clashes when it touches the same (section, element, field,
+  // device) as a form change. Returns { content, kept, dropped }.
+  function rebaseDraft(baseOld, baseNew, draftContent) {
+    const formChanges = getPendingChanges(baseOld, baseNew);
+    const draftChanges = getPendingChanges(baseOld, draftContent);
+    const touched = new Set(formChanges.map(c => c.id));
+    const kept = draftChanges.filter(c => !touched.has(c.id));
+    const dropped = draftChanges.filter(c => touched.has(c.id));
+    return { content: applyChanges(baseNew, kept), kept, dropped };
+  }
+
+  // Target top-left of an element rect after aligning it inside a section
+  // rect. h: 'left' | 'center' | 'right' | null; v: 'top' | 'middle' |
+  // 'bottom' | null. Null keeps that axis where it is.
+  function alignRect(elRect, sectionRect, h, v) {
+    let left = elRect.left;
+    let top = elRect.top;
+    if (h === 'left') left = sectionRect.left;
+    else if (h === 'center') left = sectionRect.left + (sectionRect.width - elRect.width) / 2;
+    else if (h === 'right') left = sectionRect.left + sectionRect.width - elRect.width;
+    if (v === 'top') top = sectionRect.top;
+    else if (v === 'middle') top = sectionRect.top + (sectionRect.height - elRect.height) / 2;
+    else if (v === 'bottom') top = sectionRect.top + sectionRect.height - elRect.height;
+    return { left: Math.round(left), top: Math.round(top) };
+  }
+
   function formatValue(field, value) {
     if (value === undefined || value === null) return '—';
     if (field === 'position') {
@@ -416,7 +502,10 @@
 
   // Injected into the canvas iframe document (fixed overlay: viewport coords).
   const IFRAME_STYLE = [
-    '[data-canvas-id] { cursor: move; touch-action: none; }',
+    // Unselected elements let a vertical finger swipe scroll the page; only
+    // the selected element grabs the touch for dragging/resizing.
+    '[data-canvas-id] { cursor: move; touch-action: pan-y; }',
+    '[data-canvas-id].canvas-selected { touch-action: none; }',
     '#canvas-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }',
     '.canvas-sel-box { position: absolute; border: 2px solid #d4a82a; box-shadow: 0 0 0 1px rgba(0,0,0,.35); box-sizing: border-box; }',
     '.canvas-handle { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; background: #d4a82a; border: 2px solid #fff; border-radius: 50%; pointer-events: auto; cursor: nwse-resize; box-sizing: border-box; }',
@@ -452,6 +541,8 @@
     let frameLoading = false;
     let listenersAttached = false;
     let saveTimer = null;
+    let saveFailedShown = false;
+    let extraSeq = 0;
     let drag = null;
     let tabRoot = null;
     let layersCard = null;
@@ -484,7 +575,66 @@
     }
     function saveNow() {
       clearTimeout(saveTimer);
-      if (draft) saveDraft(storage, draft);
+      if (!draft) return;
+      const ok = saveDraft(storage, draft);
+      if (!ok) {
+        if (!saveFailedShown) {
+          saveFailedShown = true;
+          opts.showToast('No se pudo guardar el borrador del lienzo (almacenamiento lleno).', true);
+        }
+      } else {
+        saveFailedShown = false;
+      }
+    }
+
+    // Recompute the stale-base warning from the live site content, on every
+    // return to the tab — not only the first time it opens.
+    function refreshDraftStatus() {
+      if (!draft) return;
+      const currentHash = computeContentHash(baseContent());
+      if (draft.baseHash !== currentHash) {
+        draftStatus = 'stale';
+        draftMessage = 'El sitio cambió desde que abriste el lienzo (se editó un formulario después). Revisa los cambios con cuidado: al aplicarlos podrías pisar esa edición.';
+      } else if (draftStatus === 'stale') {
+        draftStatus = 'ok';
+        draftMessage = '';
+      }
+      refreshStatus();
+    }
+
+    // Re-base the draft onto the current site content, keeping only the
+    // canvas changes that don't clash with the form edits.
+    function rebaseKeepingNonConflicting() {
+      ensureDraft();
+      if (!draft.baseContent) {
+        opts.showToast('Este borrador es de antes de la marca de base: no se puede conservar por campo. Descarta el borrador para volver a copiar desde el sitio.', true);
+        return;
+      }
+      const res = rebaseDraft(draft.baseContent, baseContent(), draft.content);
+      draft.content = res.content;
+      draft.baseContent = clone(baseContent());
+      draft.baseHash = computeContentHash(baseContent());
+      draftStatus = 'ok';
+      draftMessage = '';
+      saveNow();
+      renderCanvas();
+      if (tabRoot) renderTab(tabRoot);
+      opts.showToast('Borrador actualizado desde el sitio: se conservaron ' + res.kept.length +
+        ' cambio(s) del lienzo y se descartaron ' + res.dropped.length + ' que chocaban con el formulario.');
+    }
+
+    // Clear one device's layout fields for an element (mobile override
+    // removal, or desktop reset). Returns false when there was nothing.
+    function clearDeviceLayout(sectionId, key, targetDevice) {
+      const sec = getDraftSection(sectionId);
+      if (!sec || !sec.data || !sec.data.layout) return false;
+      const raw = sec.data.layout[key];
+      if (!isObject(raw)) return false;
+      const cleaned = removeLayoutDevice(raw, targetDevice);
+      if (cleaned) sec.data.layout[key] = cleaned;
+      else delete sec.data.layout[key];
+      if (!Object.keys(sec.data.layout).length) delete sec.data.layout;
+      return true;
     }
 
     function getDraftSection(sectionId) {
@@ -508,22 +658,31 @@
       const sec = getDraftSection(sectionId);
       if (!sec) return null;
       const extra = (sec.extras || []).find(e => 'extra-' + e.id === key);
-      if (!extra) return null;
-      return schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      if (!extra || !extra.geometry) return null;
+      return schema.normalizeGeometry(extra.geometry);
     }
 
-    function setLayoutField(sectionId, key, field, value) {
+    // Write one layout field. forceDevice 'desktop' pins the write to the
+    // shared entry (used for zIndex: the layer order is one list, not one
+    // per device, so reordering must never invent a mobile override).
+    function setLayoutField(sectionId, key, field, value, forceDevice) {
       const sec = getDraftSection(sectionId);
       if (!sec) return;
       sec.data = sec.data || {};
       sec.data.layout = sec.data.layout || {};
       let entry = sec.data.layout[key];
       if (!isObject(entry)) entry = sec.data.layout[key] = {};
-      if (device === 'mobile') {
+      const targetDevice = forceDevice || device;
+      if (targetDevice === 'mobile') {
         entry.mobile = isObject(entry.mobile) ? entry.mobile : {};
         entry.mobile[field] = value;
       } else {
         entry[field] = value;
+        if (field === 'zIndex' && isObject(entry.mobile)) {
+          // A layer change applies everywhere: drop any mobile z override
+          // so the new shared value takes effect on both devices.
+          delete entry.mobile.zIndex;
+        }
       }
       const norm = schema.normalizeLayoutEntry(entry);
       if (norm) sec.data.layout[key] = norm;
@@ -577,6 +736,10 @@
       }
       const mount = fdoc.getElementById('canvas-app');
       if (!mount) return;
+      // Keep the iframe's scroll position: re-rendering the canvas used to
+      // jump back to the top on every layer reorder.
+      const scroller = fdoc.documentElement || fdoc.body;
+      const prevScroll = scroller ? { x: scroller.scrollLeft || 0, y: scroller.scrollTop || 0 } : null;
       const content = opts.prepareContent(draft.content);
       fwin.AlchemistRenderer.renderSite(content, mount, {
         document: fdoc,
@@ -586,6 +749,10 @@
         canvasMode: true,
         device
       });
+      if (prevScroll && scroller) {
+        scroller.scrollLeft = prevScroll.x;
+        scroller.scrollTop = prevScroll.y;
+      }
       ensureOverlay(fdoc);
       positionOverlay();
     }
@@ -636,6 +803,12 @@
       const el = selectedElement();
       const box = ov.querySelector('.canvas-sel-box');
       const handles = Array.from(ov.querySelectorAll('.canvas-handle'));
+      // Mark the selected element so touch drags grab it (unselected ones
+      // keep scrolling the page on a vertical swipe).
+      Array.from(fdoc.querySelectorAll('[data-canvas-id].canvas-selected')).forEach(n => {
+        n.classList.remove('canvas-selected');
+      });
+      if (el) el.classList.add('canvas-selected');
       if (!el) {
         box.style.display = 'none';
         handles.forEach(h => { h.style.display = 'none'; });
@@ -655,11 +828,16 @@
         sw: [x, y + rect.height],
         se: [x + rect.width, y + rect.height]
       };
+      // Clamp the handles inside the iframe viewport: the bottom-right
+      // handle used to be clipped off the iframe's right edge.
+      const fwin = fdoc.defaultView;
+      const vw = fwin ? fwin.innerWidth : Infinity;
+      const vh = fwin ? fwin.innerHeight : Infinity;
       handles.forEach(h => {
         const c = corners[h.getAttribute('data-handle')];
         h.style.display = 'block';
-        h.style.left = c[0] + 'px';
-        h.style.top = c[1] + 'px';
+        h.style.left = Math.max(10, Math.min(vw - 10, c[0])) + 'px';
+        h.style.top = Math.max(10, Math.min(vh - 10, c[1])) + 'px';
       });
     }
 
@@ -718,11 +896,21 @@
         return;
       }
       const canvasId = targetEl.getAttribute('data-canvas-id');
+      // On touch, the first tap only selects: the page must keep scrolling
+      // on a swipe, and the drag starts on the next touch of the element
+      // that is already selected. Mouse/pen drag straight away.
+      if (e.pointerType === 'touch' && !handleEl && selectedId !== canvasId) {
+        select(canvasId);
+        return;
+      }
       select(canvasId);
       e.preventDefault();
       const parsed = parseCanvasId(canvasId);
       if (!parsed) return;
       const rect = targetEl.getBoundingClientRect();
+      // A flow extra (no geometry yet) drags with its real rendered size,
+      // not the assumed 280×64, so the snap guides line up with the element.
+      const geom = parsed.isExtra ? getExtraGeometry(parsed.sectionId, parsed.key) : null;
       drag = {
         canvasId,
         sectionId: parsed.sectionId,
@@ -730,12 +918,13 @@
         isExtra: parsed.isExtra,
         mode: handleEl ? 'resize' : 'move',
         handle: handleEl ? handleEl.getAttribute('data-handle') : null,
+        armed: false,
         startX: e.clientX,
         startY: e.clientY,
         el: targetEl,
         rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
         startEntry: getEffectiveEntry(parsed.sectionId, parsed.key),
-        startGeom: getExtraGeometry(parsed.sectionId, parsed.key),
+        startGeom: geom || { x: 40, y: 40, w: rect.width, h: rect.height, z: 0 },
         live: null
       };
     }
@@ -745,6 +934,12 @@
       e.preventDefault();
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
+      // Ignore tiny wiggles: a 1 px move used to count as a move and the
+      // magnet could then shift the element up to 8 px.
+      if (!drag.armed) {
+        if (Math.hypot(dx, dy) < 4) return;
+        drag.armed = true;
+      }
       if (drag.mode === 'move') moveDrag(dx, dy);
       else resizeDrag(dx, dy);
       positionOverlay();
@@ -767,6 +962,8 @@
 
     // Snap a moving edge: 8px grid, plus guides (section center, sibling
     // edges) within 6px. Coordinates are viewport (client) coords.
+    // Always returns the section center too, so the guides stay visible
+    // while dragging instead of only flashing within 6px of a snap line.
     function snapMove(newLeft, newTop, w, h, el) {
       const section = el.closest ? el.closest('section, .hero') : null;
       const sectionRect = section ? section.getBoundingClientRect() : null;
@@ -774,9 +971,11 @@
       let guideY = null;
       let x = Math.round(newLeft / 8) * 8;
       let y = Math.round(newTop / 8) * 8;
+      let centerX = null;
+      let centerY = null;
       if (sectionRect) {
-        const centerX = sectionRect.left + sectionRect.width / 2;
-        const centerY = sectionRect.top + sectionRect.height / 2;
+        centerX = sectionRect.left + sectionRect.width / 2;
+        centerY = sectionRect.top + sectionRect.height / 2;
         if (Math.abs(newLeft + w / 2 - centerX) <= 6) {
           x = Math.round(centerX - w / 2);
           guideX = centerX;
@@ -815,7 +1014,7 @@
           }
         }
       }
-      return { x, y, guideX, guideY };
+      return { x, y, guideX, guideY, centerX, centerY };
     }
 
     function moveDrag(dx, dy) {
@@ -835,7 +1034,8 @@
         el.style.left = newX + 'px';
         el.style.top = newY + 'px';
         drag.live = { x: newX, y: newY };
-        showGuides(snapped.guideX, snapped.guideY);
+        showGuides(snapped.guideX !== null && snapped.guideX !== undefined ? snapped.guideX : snapped.centerX,
+          snapped.guideY !== null && snapped.guideY !== undefined ? snapped.guideY : snapped.centerY);
       } else {
         const entry = drag.startEntry || {};
         const startDx = entry.dx || 0;
@@ -847,7 +1047,8 @@
         const newDy = snapped.y - naturalTop;
         el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
         drag.live = { dx: newDx, dy: newDy };
-        showGuides(snapped.guideX, snapped.guideY);
+        showGuides(snapped.guideX !== null && snapped.guideX !== undefined ? snapped.guideX : snapped.centerX,
+          snapped.guideY !== null && snapped.guideY !== undefined ? snapped.guideY : snapped.centerY);
       }
     }
 
@@ -940,10 +1141,15 @@
 
     function refreshStatus() {
       if (!statusNote) return;
+      statusNote.textContent = '';
       if (draftStatus === 'corrupt' || draftStatus === 'stale') {
         statusNote.hidden = false;
         statusNote.className = 'status-note warn';
-        statusNote.textContent = draftMessage;
+        statusNote.appendChild(doc.createTextNode(draftMessage));
+        if (draftStatus === 'stale' && draft && draft.baseContent) {
+          statusNote.appendChild(doc.createTextNode(' '));
+          statusNote.appendChild(cbtn('Conservar lo que no choca', 'btn small', () => rebaseKeepingNonConflicting()));
+        }
       } else {
         statusNote.hidden = true;
       }
@@ -1021,7 +1227,9 @@
       } else {
         const parsed = parseCanvasId(item.canvasId);
         const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
-        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', Math.max(0, Math.min(100, (entry.zIndex || 0) + delta)));
+        // The layer order is shared: write z to the base entry, never to a
+        // mobile override, or reordering on mobile would invent one.
+        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', Math.max(0, Math.min(100, (entry.zIndex || 0) + delta)), 'desktop');
       }
       saveSoon();
       renderCanvas();
@@ -1040,6 +1248,44 @@
       refreshLayers();
       refreshToolbar();
       refreshInspector();
+    }
+
+    // Align the selected element inside its section (Paso 8).
+    // h: 'left' | 'center' | 'right'; v: 'top' | 'middle' | 'bottom'.
+    function alignSelected(h, v) {
+      if (!selectedId) return;
+      const el = selectedElement();
+      if (!el || !frame.contentDocument) return;
+      const parsed = parseCanvasId(selectedId);
+      if (!parsed) return;
+      const sectionEl = el.closest ? el.closest('section, .hero') : null;
+      if (!sectionEl) return;
+      const sRect = sectionEl.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      const target = alignRect(
+        { left: eRect.left, top: eRect.top, width: eRect.width, height: eRect.height },
+        { left: sRect.left, top: sRect.top, width: sRect.width, height: sRect.height },
+        h, v
+      );
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        if (!ex) return;
+        ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+        ex.geometry.x = Math.round(target.left - sRect.left);
+        ex.geometry.y = Math.round(target.top - sRect.top);
+        ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      } else {
+        const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+        const naturalLeft = eRect.left - (entry.dx || 0);
+        const naturalTop = eRect.top - (entry.dy || 0);
+        if (h) setLayoutField(parsed.sectionId, parsed.key, 'dx', Math.round(target.left - naturalLeft));
+        if (v) setLayoutField(parsed.sectionId, parsed.key, 'dy', Math.round(target.top - naturalTop));
+      }
+      saveSoon();
+      renderCanvas();
+      refreshInspector();
+      refreshToolbar();
     }
 
     function numField(labelText, value, onInput, onCommit) {
@@ -1118,6 +1364,15 @@
       if (parsed.isExtra) buildExtraInspector(grid, sec, parsed);
       else buildLayoutInspector(grid, sec, parsed);
       inspectorCard.appendChild(grid);
+      const alignRow = cel('div', 'canvas-align-row');
+      alignRow.appendChild(cel('strong', '', 'Alinear:'));
+      [['left', 'Izquierda'], ['center', 'Centro'], ['right', 'Derecha']].forEach(pair => {
+        alignRow.appendChild(cbtn(pair[1], 'btn small', () => alignSelected(pair[0], null)));
+      });
+      [['top', 'Arriba'], ['middle', 'Medio'], ['bottom', 'Abajo']].forEach(pair => {
+        alignRow.appendChild(cbtn(pair[1], 'btn small', () => alignSelected(null, pair[0])));
+      });
+      inspectorCard.appendChild(alignRow);
     }
 
     function buildLayoutInspector(grid, sec, parsed) {
@@ -1129,11 +1384,11 @@
       const row1 = cel('div', 'field-row-2');
       row1.appendChild(numField('X (px, desde su lugar)', entry.dx || 0, val => {
         setLayoutField(parsed.sectionId, parsed.key, 'dx', val || 0);
-        liveApply(el => { el.style.transform = 'translate(' + (val || 0) + 'px, ' + (getEffectiveEntry(parsed.sectionId, parsed.key).dy || 0) + 'px)'; });
+        liveApply(el => { el.style.transform = 'translate(' + (val || 0) + 'px, ' + (((getEffectiveEntry(parsed.sectionId, parsed.key) || {}).dy) || 0) + 'px)'; });
       }, commit));
       row1.appendChild(numField('Y (px, desde su lugar)', entry.dy || 0, val => {
         setLayoutField(parsed.sectionId, parsed.key, 'dy', val || 0);
-        liveApply(el => { el.style.transform = 'translate(' + (getEffectiveEntry(parsed.sectionId, parsed.key).dx || 0) + 'px, ' + (val || 0) + 'px)'; });
+        liveApply(el => { el.style.transform = 'translate(' + (((getEffectiveEntry(parsed.sectionId, parsed.key) || {}).dx) || 0) + 'px, ' + (val || 0) + 'px)'; });
       }, commit));
       grid.appendChild(row1);
       const row2 = cel('div', 'field-row-2');
@@ -1155,13 +1410,38 @@
         commit();
       }));
       row3.appendChild(numField('Capa (z, más alto = encima)', entry.zIndex || 0, val => {
-        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', val || 0);
+        // The layer order is shared, not per device.
+        setLayoutField(parsed.sectionId, parsed.key, 'zIndex', val || 0, 'desktop');
         liveApply(el => {
           el.style.zIndex = val ? String(val) : '';
           if (val) el.style.position = 'relative';
         });
       }, commit));
       grid.appendChild(row3);
+      // Fine inspector: remove this device's overrides. On mobile the
+      // button drops the mobile override (back to the desktop position);
+      // on desktop it resets the element to its place on the site.
+      const rawEntry = (sec.data && sec.data.layout) ? sec.data.layout[parsed.key] : null;
+      const hasMobile = !!(rawEntry && isObject(rawEntry.mobile) && Object.keys(rawEntry.mobile).length);
+      const row4 = cel('div', 'field-row-2');
+      if (device === 'mobile' && hasMobile) {
+        row4.appendChild(cbtn('Quitar cambios de móvil', 'btn small', () => {
+          clearDeviceLayout(parsed.sectionId, parsed.key, 'mobile');
+          saveSoon();
+          renderCanvas();
+          refreshInspector();
+          refreshToolbar();
+        }));
+      } else {
+        row4.appendChild(cbtn('Restablecer posición', 'btn small', () => {
+          clearDeviceLayout(parsed.sectionId, parsed.key, 'desktop');
+          saveSoon();
+          renderCanvas();
+          refreshInspector();
+          refreshToolbar();
+        }));
+      }
+      grid.appendChild(row4);
     }
 
     function buildExtraInspector(grid, sec, parsed) {
@@ -1261,6 +1541,7 @@
 
     function renderTab(rootNode) {
       ensureDraft();
+      refreshDraftStatus();
       tabRoot = rootNode;
       rootNode.textContent = '';
       const wrap = cel('div', 'canvas-tab');
@@ -1279,6 +1560,9 @@
       });
       devBtn.id = 'canvas-device-btn';
       toolHead.appendChild(devBtn);
+      const fsBtn = cbtn(doc.body.classList.contains('canvas-fullscreen') ? 'Salir de pantalla completa' : '⛶ Pantalla completa', 'btn small', () => toggleFullscreen());
+      fsBtn.id = 'canvas-fullscreen-btn';
+      toolHead.appendChild(fsBtn);
       tool.appendChild(toolHead);
 
       const addRow = cel('div', 'topbar-actions');
@@ -1344,15 +1628,18 @@
       const sec = getDraftSection(sectionId);
       if (!sec) return;
       sec.extras = sec.extras || [];
-      const z = 10 + sec.extras.length;
-      const id = 'extra-' + Date.now().toString(36);
+      // Stagger the starting position so new extras don't all stack at
+      // (40,40), and give each a unique id and a layer above the rest.
+      const pos = staggerExtraPosition(sec.extras.length);
+      const z = nextExtraZ(sec.extras);
+      const id = 'extra-' + Date.now().toString(36) + '-' + (++extraSeq);
       let extra = null;
       if (type === 'text') {
-        extra = { id, type: 'text', name: 'Texto nuevo', content: 'Texto nuevo', src: '', link: '', visible: true, style: {}, geometry: { x: 40, y: 40, w: 280, h: 64, z } };
+        extra = { id, type: 'text', name: 'Texto nuevo', content: 'Texto nuevo', src: '', link: '', visible: true, style: {}, geometry: { x: pos.x, y: pos.y, w: 280, h: 64, z } };
       } else if (type === 'image') {
-        extra = { id, type: 'image', name: 'Imagen nueva', content: '', src: '', link: '', visible: true, style: {}, geometry: { x: 40, y: 40, w: 280, h: 180, z } };
+        extra = { id, type: 'image', name: 'Imagen nueva', content: '', src: '', link: '', visible: true, style: {}, geometry: { x: pos.x, y: pos.y, w: 280, h: 180, z } };
       } else {
-        extra = { id, type: 'button', name: 'Botón nuevo', content: 'Botón', src: '', link: '#contact', visible: true, style: {}, geometry: { x: 40, y: 40, w: 200, h: 56, z } };
+        extra = { id, type: 'button', name: 'Botón nuevo', content: 'Botón', src: '', link: '#contact', visible: true, style: {}, geometry: { x: pos.x, y: pos.y, w: 200, h: 56, z } };
       }
       sec.extras.push(extra);
       saveNow();
@@ -1371,6 +1658,20 @@
           refreshLayers();
           refreshToolbar();
           select(sectionId + ':extra-' + id);
+        }, () => {
+          // The picker was closed without choosing: remove the ghost extra
+          // instead of leaving an invisible element in the layers list.
+          const s2 = getDraftSection(sectionId);
+          const ex2 = s2 && (s2.extras || []).find(e => e.id === id);
+          if (ex2 && !ex2.src) {
+            s2.extras = (s2.extras || []).filter(e => e.id !== id);
+            if (selectedId === sectionId + ':extra-' + id) selectedId = null;
+            saveNow();
+            renderCanvas();
+            refreshLayers();
+            refreshToolbar();
+            refreshInspector();
+          }
         });
       }
     }
@@ -1384,12 +1685,15 @@
       const warning = doc.getElementById('canvas-review-warning');
       if (!modal || !list) return;
       const baseHash = computeContentHash(baseContent());
+      const rebaseBtn = doc.getElementById('btn-canvas-rebase');
       if (warning) {
         if (draft.baseHash !== baseHash) {
           warning.hidden = false;
-          warning.textContent = 'El sitio cambió desde que abriste el lienzo. Si aplicas cambios, revisa que no pisen la edición nueva de un formulario. Puedes descartar el borrador y volver a copiar desde el sitio.';
+          warning.textContent = 'El sitio cambió desde que abriste el lienzo. Si aplicas cambios, revisa que no pisen la edición nueva de un formulario. Puedes descartar el borrador y volver a copiar desde el sitio, o conservar solo los cambios que no chocan con el formulario.';
+          if (rebaseBtn) rebaseBtn.hidden = !draft.baseContent;
         } else {
           warning.hidden = true;
+          if (rebaseBtn) rebaseBtn.hidden = true;
         }
       }
       const changes = getPendingChanges(baseContent(), draft.content);
@@ -1430,6 +1734,10 @@
         modal.querySelectorAll('#canvas-review-list input[type="checkbox"]').forEach(cb => { cb.checked = false; });
       });
       doc.getElementById('btn-canvas-apply').addEventListener('click', applyReview);
+      doc.getElementById('btn-canvas-rebase')?.addEventListener('click', () => {
+        modal.hidden = true;
+        rebaseKeepingNonConflicting();
+      });
       doc.getElementById('btn-canvas-discard').addEventListener('click', () => {
         const btn = doc.getElementById('btn-canvas-discard');
         if (btn.dataset.armed === '1') {
@@ -1468,7 +1776,10 @@
       // Re-base the draft on the new site content, keeping the
       // still-pending (unchecked) changes on top of it.
       draft.content = applyChanges(newContent, pending);
+      draft.baseContent = clone(newContent);
       draft.baseHash = computeContentHash(newContent);
+      draftStatus = 'ok';
+      draftMessage = '';
       saveNow();
       modal.hidden = true;
       selectedId = null;
@@ -1478,10 +1789,24 @@
         (pending.length ? ' Quedan ' + pending.length + ' pendiente(s) en el lienzo.' : ''));
     }
 
+    function toggleFullscreen() {
+      const on = doc.body.classList.toggle('canvas-fullscreen');
+      const btn = doc.getElementById('canvas-fullscreen-btn');
+      if (btn) btn.textContent = on ? 'Salir de pantalla completa' : '⛶ Pantalla completa';
+      if (on) doc.addEventListener('keydown', onFullscreenKey);
+      else doc.removeEventListener('keydown', onFullscreenKey);
+      return on;
+    }
+
+    function onFullscreenKey(e) {
+      if (e.key === 'Escape' && doc.body.classList.contains('canvas-fullscreen')) toggleFullscreen();
+    }
+
     // --- Lifecycle -----------------------------------------------------------
 
     function activate() {
       ensureDraft();
+      refreshDraftStatus();
       renderCanvas();
       if (tabRoot) renderTab(tabRoot);
       refreshStatus();
@@ -1500,7 +1825,9 @@
       renderCanvas,
       activate,
       setDevice,
+      toggleFullscreen,
       openReview,
+      rebaseKeepingNonConflicting,
       getPendingCount() {
         ensureDraft();
         return getPendingChanges(baseContent(), draft.content).length;
@@ -1529,6 +1856,11 @@
     diffLabel,
     listCanvasElements,
     createCanvasGate,
+    removeLayoutDevice,
+    staggerExtraPosition,
+    nextExtraZ,
+    rebaseDraft,
+    alignRect,
     createController
   };
 });

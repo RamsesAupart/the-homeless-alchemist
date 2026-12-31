@@ -449,9 +449,11 @@
     hero.setAttribute('id', 'hero');
 
     const slides = Array.isArray(d.slides) ? d.slides : [];
+    let renderedSlides = 0;
     slides.forEach((slide, idx) => {
       const src = resolveAssetSrc(slide && slide.src, options.assetBase);
       if (!src) return;
+      renderedSlides++;
       const img = el(doc, 'img', idx === 0 ? 's on' : 's');
       img.setAttribute('src', src);
       img.setAttribute('alt', (slide && slide.alt) || '');
@@ -491,8 +493,19 @@
     hero.appendChild(wrap);
     appendExtras(doc, section, options, hero, wrap);
     if (d.showDots !== false) {
+      // The dot buttons are rendered here (one per visible slide), not only
+      // by public-app.js: the read-only preview never runs that script, so
+      // without them the dots simply never appeared there. public-app.js
+      // clears and rebuilds them on the live site, so there is no duplicate.
       const dots = el(doc, 'div', 'dots');
       dots.setAttribute('id', 'dots');
+      for (let i = 0; i < renderedSlides; i++) {
+        const dot = doc.createElement('button');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', 'Slide ' + (i + 1));
+        if (i === 0) dot.className = 'on';
+        dots.appendChild(dot);
+      }
       hero.appendChild(dots);
     }
     fragment.appendChild(hero);

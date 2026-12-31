@@ -25,6 +25,7 @@
     ghToken: '',
     ghStatus: null,
     modalCallback: null,
+    modalCancel: null,
     previewReady: false,
     canvasEnabled: false,
     canvasController: null
@@ -290,8 +291,9 @@
     }
   }
 
-  function openMediaModal(onPick) {
+  function openMediaModal(onPick, onCancel) {
     state.modalCallback = onPick;
+    state.modalCancel = typeof onCancel === 'function' ? onCancel : null;
     const modal = $('media-modal');
     const grid = $('media-modal-grid');
     if (!modal || !grid) return;
@@ -329,6 +331,7 @@
         pickBtn.type = 'button';
         pickBtn.onclick = () => {
           modal.hidden = true;
+          state.modalCancel = null;
           if (typeof state.modalCallback === 'function') state.modalCallback(item.src, item.alt);
         };
         body.appendChild(pickBtn);
@@ -1522,7 +1525,7 @@
         siteBaseUrl: () => siteBaseUrl(),
         prepareContent: content => buildPreviewDocumentClone(content),
         showToast: (msg, isError) => showToast(msg, isError),
-        openMediaPicker: cb => openMediaModal(cb),
+        openMediaPicker: (cb, onCancel) => openMediaModal(cb, onCancel),
         onDeviceChange: vp => setPreviewViewport(vp),
         onApplyApproved: changes => {
           state.content = root.AlchemistCanvas.applyChanges(state.content, changes);
@@ -1561,6 +1564,7 @@
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return; // Lienzo tab sleeps until the Lienzo button wakes it.
+        document.body.classList.remove('canvas-fullscreen');
         state.activeTab = btn.dataset.tab;
         updateTabsUI();
         renderActiveTab();
@@ -1569,9 +1573,24 @@
 
     $('btn-canvas')?.addEventListener('click', () => activateCanvas());
 
+    $('btn-canvas-exit-fs')?.addEventListener('click', () => {
+      if (state.canvasController && typeof state.canvasController.toggleFullscreen === 'function') {
+        state.canvasController.toggleFullscreen();
+      }
+    });
+
     $('btn-toggle-preview')?.addEventListener('click', () => {
       if (state.activeTab === 'canvas') {
-        showToast('En el lienzo la vista siempre está visible.');
+        // "Vista previa" exits the canvas: back to Secciones with the
+        // read-only preview visible again.
+        document.body.classList.remove('canvas-fullscreen');
+        state.activeTab = 'sections';
+        state.previewVisible = true;
+        $('workspace')?.classList.remove('preview-hidden');
+        $('btn-toggle-preview')?.classList.add('active');
+        updateTabsUI();
+        renderActiveTab();
+        renderPreview();
         return;
       }
       state.previewVisible = !state.previewVisible;
@@ -1649,10 +1668,22 @@
     $('btn-close-modal')?.addEventListener('click', () => {
       const modal = $('media-modal');
       if (modal) modal.hidden = true;
+      if (typeof state.modalCancel === 'function') {
+        const cancel = state.modalCancel;
+        state.modalCancel = null;
+        cancel();
+      }
     });
 
     $('media-modal')?.addEventListener('click', event => {
-      if (event.target === $('media-modal')) $('media-modal').hidden = true;
+      if (event.target === $('media-modal')) {
+        $('media-modal').hidden = true;
+        if (typeof state.modalCancel === 'function') {
+          const cancel = state.modalCancel;
+          state.modalCancel = null;
+          cancel();
+        }
+      }
     });
   }
 

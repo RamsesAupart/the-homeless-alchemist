@@ -102,3 +102,67 @@
     white-space: normal;
   }
 }
+
+/* Fullscreen canvas (Paso 10): the workspace takes the whole screen and
+   the panel header + tabs hide, so the canvas is really full screen. */
+#btn-canvas-exit-fs {
+  display: none;
+}
+
+body.canvas-fullscreen {
+  overflow: hidden;
+}
+body.canvas-fullscreen .topbar,
+body.canvas-fullscreen .tabs-bar {
+  display: none;
+}
+body.canvas-fullscreen #workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--adm-surface);
+}
+body.canvas-fullscreen #btn-canvas-exit-fs {
+  display: inline-flex;
+}
+/* The review modal and the toast sit above the fullscreen workspace. */
+body.canvas-fullscreen .modal-backdrop {
+  z-index: 1001;
+}
+body.canvas-fullscreen #toast {
+  z-index: 1002;
+}
+
+@media (max-width: 768px) {
+  body.canvas-fullscreen #workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  body.canvas-fullscreen .preview-pane {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    border-left: 0;
+    border-top: 0;
+  }
+  body.canvas-fullscreen .editor-pane {
+    flex: 0 0 auto;
+    max-height: 42%;
+    overflow-y: auto;
+    border-top: 1px solid var(--adm-border);
+  }
+  /* The inspector stays pinned at the bottom of the tools sheet. */
+  body.canvas-fullscreen .canvas-tab > .card:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+  }
+}
+
+.canvas-align-row {
+  display: flex;
+  gap: .35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
