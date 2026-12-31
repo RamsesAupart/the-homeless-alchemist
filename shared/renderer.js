@@ -192,12 +192,166 @@
   }
 
   /**
+   * Build the DOM node for one extra (text, image, button or video).
+   * Returns null when the extra has nothing renderable (empty text,
+   * unresolvable image, unparseable video). Shared by the plain flow
+   * path and the card-group path below so both render identical nodes.
+   */
+  function createExtraNode(doc, section, item, opts) {
+    let node = null;
+    if (item.type === 'text' && typeof item.content === 'string' && item.content.trim()) {
+      node = el(doc, 'p', 'extra-text', item.content);
+      if (item.style && schema.isHexColor(item.style.color)) node.style.color = item.style.color;
+    } else if (item.type === 'image') {
+      const src = resolveAssetSrc(item.src, opts.assetBase);
+      if (!src) return null;
+      node = doc.createElement('img');
+      node.setAttribute('src', src);
+      node.setAttribute('alt', item.name || 'Imagen adicional');
+      node.setAttribute('loading', 'lazy');
+    } else if (item.type === 'button') {
+      const href = safeHref(item.link, true);
+      node = doc.createElement(href ? 'a' : 'span');
+      node.className = buttonClassName({
+        style: item.style && item.style.buttonStyle,
+        size: item.style && item.style.buttonSize,
+        shadow: item.style && item.style.buttonShadow,
+        shape: item.style && item.style.buttonShape
+      });
+      node.textContent = item.content || item.name || 'Botón';
+      if (href) buildLinkAttributes(node, href);
+    } else if (item.type === 'video') {
+      const frame = buildExternalVideoFrame(doc, item.src, item.name || 'Video', opts.eagerMedia);
+      if (frame) node = frame;
+    }
+    if (!node) return null;
+    if (opts.canvasMode) node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
+    return node;
+  }
+
+  /**
+   * A card triple is three consecutive visible extras built by the v1
+   * panel's "Tarjeta" widgets: a title text named "Tarjeta N · <label>",
+   * a body text named "<same> — texto" and a button named "<same> — botón".
+   * The names are the grouping signal the migration kept from v1, where
+   * each triple was one navy widget card (background #0B1F3A) laid out in
+   * a row on desktop and stacked on mobile.
+   */
+  function matchCardTriple(items, i) {
+    const title = items[i];
+    const body = items[i + 1];
+    const button = items[i + 2];
+    if (!title || !body || !button) return null;
+    if (title.type !== 'text' || body.type !== 'text' || button.type !== 'button') return null;
+    if (typeof title.content !== 'string' || !title.content.trim()) return null;
+    if (typeof body.content !== 'string' || !body.content.trim()) return null;
+    const buttonLabel = (typeof button.content === 'string' && button.content.trim())
+      ? button.content
+      : (typeof button.name === 'string' ? button.name : '');
+    if (!buttonLabel.trim()) return null;
+    const prefix = typeof title.name === 'string' ? title.name.trim() : '';
+    if (!/^Tarjeta\s+\d+\s+·\s*\S/.test(prefix)) return null;
+    const suffixOk = (name, word) =>
+      name === prefix + ' — ' + word || name === prefix + ' - ' + word;
+    if (!suffixOk(typeof body.name === 'string' ? body.name.trim() : '', 'texto')) return null;
+    if (!suffixOk(typeof button.name === 'string' ? button.name.trim() : '', 'botón')) return null;
+    return { title, body, button };
+  }
+
+  function textAlignOf(item) {
+    const align = item && item.style && item.style.textAlign;
+    return ['left', 'center', 'right'].includes(align) ? align : '';
+  }
+
+  /**
+   * Card-group path, only for custom sections in flow mode (no geometry).
+   * Returns null when the section has no card triple, so the caller falls
+   * back to the plain flow rendering and nothing changes for other sections.
+   * When triples exist, the extras render in the order v1 renders them:
+   * standalone buttons first (the section's call-to-action), then the cards
+   * in rows of three, then everything else (photos, …) in original order.
+   * That order is also why the call-to-action does not read as a duplicate
+   * of the third card's button: in v1 it sits before the cards, after the
+   * section intro, and only the call-to-action carries a working link.
+   */
+  function groupCardExtras(doc, section, visible, opts) {
+    const cards = [];
+    const used = new Set();
+    for (let i = 0; i + 2 < visible.length; i++) {
+      if (used.has(i)) continue;
+      const triple = matchCardTriple(visible, i);
+      if (!triple) continue;
+      cards.push(triple);
+      used.add(i);
+      used.add(i + 1);
+      used.add(i + 2);
+      i += 2;
+    }
+    if (!cards.length) return null;
+
+    const ctas = [];
+    const rest = [];
+    visible.forEach((item, idx) => {
+      if (used.has(idx)) return;
+      if (item.type === 'button') ctas.push(item);
+      else rest.push(item);
+    });
+
+    const container = el(doc, 'div', 'section-extras has-cards');
+
+    ctas.forEach(item => {
+      const node = createExtraNode(doc, section, item, opts);
+      if (!node) return;
+      const wrap = el(doc, 'div', 'extra-cta');
+      wrap.appendChild(node);
+      container.appendChild(wrap);
+    });
+
+    for (let r = 0; r < cards.length; r += 3) {
+      const row = el(doc, 'div', 'extra-cards');
+      cards.slice(r, r + 3).forEach(triple => {
+        const card = el(doc, 'div', 'extra-card');
+        const align = textAlignOf(triple.title);
+        if (align) card.style.textAlign = align;
+        const titleNode = createExtraNode(doc, section, triple.title, opts);
+        if (titleNode) {
+          titleNode.className += ' extra-card-title';
+          const titleAlign = textAlignOf(triple.title);
+          if (titleAlign) titleNode.style.textAlign = titleAlign;
+          card.appendChild(titleNode);
+        }
+        const bodyNode = createExtraNode(doc, section, triple.body, opts);
+        if (bodyNode) {
+          bodyNode.className += ' extra-card-text';
+          const bodyAlign = textAlignOf(triple.body);
+          if (bodyAlign) bodyNode.style.textAlign = bodyAlign;
+          card.appendChild(bodyNode);
+        }
+        const buttonNode = createExtraNode(doc, section, triple.button, opts);
+        if (buttonNode) card.appendChild(buttonNode);
+        if (card.childNodes.length) row.appendChild(card);
+      });
+      if (row.childNodes.length) container.appendChild(row);
+    }
+
+    rest.forEach(item => {
+      const node = createExtraNode(doc, section, item, opts);
+      if (node) container.appendChild(node);
+    });
+
+    if (!container.childNodes.length) return null;
+    return { node: container, overlay: false };
+  }
+
+  /**
    * Render a section's extras. Returns { node, overlay } or null.
    * Overlay mode (at least one visible extra has geometry): the container
    * becomes an absolute overlay over the whole section (rootNode gets
    * position:relative) so x/y are canvas coordinates from the section's
    * top-left corner; each extra is positioned absolutely inside it.
-   * Flow mode (no geometry): extras render in normal flow as before.
+   * Flow mode (no geometry): extras render in normal flow as before,
+   * except that custom sections whose extras hold "Tarjeta" card triples
+   * render those triples as navy cards in a row (see groupCardExtras).
    */
   function renderExtras(doc, section, options, rootNode) {
     const extras = section && Array.isArray(section.extras) ? section.extras : [];
@@ -207,6 +361,11 @@
     if (!visible.length) return null;
 
     const hasGeometry = visible.some(item => item.geometry);
+    if (!hasGeometry && section && section.kind === 'custom') {
+      const grouped = groupCardExtras(doc, section, visible, opts);
+      if (grouped) return grouped;
+    }
+
     const container = el(doc, 'div', 'section-extras' + (hasGeometry ? ' section-extras-overlay' : ''));
     if (hasGeometry) {
       if (rootNode && rootNode.style) rootNode.style.position = 'relative';
@@ -218,35 +377,8 @@
     }
 
     visible.forEach((item, idx) => {
-      let node = null;
-      if (item.type === 'text' && typeof item.content === 'string' && item.content.trim()) {
-        node = el(doc, 'p', 'extra-text', item.content);
-        if (item.style && schema.isHexColor(item.style.color)) node.style.color = item.style.color;
-      } else if (item.type === 'image') {
-        const src = resolveAssetSrc(item.src, opts.assetBase);
-        if (!src) return;
-        node = doc.createElement('img');
-        node.setAttribute('src', src);
-        node.setAttribute('alt', item.name || 'Imagen adicional');
-        node.setAttribute('loading', 'lazy');
-      } else if (item.type === 'button') {
-        const href = safeHref(item.link, true);
-        node = doc.createElement(href ? 'a' : 'span');
-        node.className = buttonClassName({
-          style: item.style && item.style.buttonStyle,
-          size: item.style && item.style.buttonSize,
-          shadow: item.style && item.style.buttonShadow,
-          shape: item.style && item.style.buttonShape
-        });
-        node.textContent = item.content || item.name || 'Botón';
-        if (href) buildLinkAttributes(node, href);
-      } else if (item.type === 'video') {
-        const frame = buildExternalVideoFrame(doc, item.src, item.name || 'Video', opts.eagerMedia);
-        if (frame) node = frame;
-      }
+      const node = createExtraNode(doc, section, item, opts);
       if (!node) return;
-
-      if (opts.canvasMode) node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
 
       if (hasGeometry) {
         const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40 + idx * 90, w: 280, h: 64, z: 0 };

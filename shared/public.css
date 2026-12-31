@@ -400,6 +400,31 @@ h3 { font: 500 1.35rem/1.3 var(--sans); margin: 0 0 .6rem; }
 }
 .section-extras img { max-width: 24rem; border-radius: 12px; }
 
+/* Card triples ("Tarjeta" extras) in custom sections: the v1 panel's
+   navy widget cards. The extras container spans the whole section width
+   so the row is not squeezed into the split layout's left column, the
+   cards sit three in a row on desktop and stack full-width on mobile,
+   and a standalone button renders centered as the section's call-to-action. */
+.section-extras.has-cards { grid-column: 1 / -1; }
+.extra-cta { display: flex; justify-content: center; width: 100%; }
+.extra-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; width: 100%; }
+.extra-card {
+  background: #0B1F3A;
+  color: #f4e9d0;
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  text-align: center;
+}
+.extra-card .extra-card-title { font-weight: 700; font-size: 1.15rem; line-height: 1.25; margin: 0; }
+.extra-card .extra-card-text { font-size: .95rem; line-height: 1.5; opacity: .92; margin: 0; }
+.extra-card .canvas-button { align-self: center; }
+@media (max-width: 767px) {
+  .extra-cards { grid-template-columns: 1fr; }
+}
+
 footer.site-footer {
   padding: 2rem 0;
   color: var(--muted);
