@@ -140,20 +140,20 @@
             "id": "hero-btn-2",
             "label": "Contact us",
             "href": "#contact",
-            "style": "gold",
+            "style": "dark",
             "size": "medium",
             "shadow": "striped",
-            "shape": "soft",
+            "shape": "square",
             "variant": ""
           },
           {
             "id": "hero-btn-3",
             "label": "Tienda",
             "href": "#subscribe",
-            "style": "light",
+            "style": "gold",
             "size": "small",
-            "shadow": "striped",
-            "shape": "square",
+            "shadow": "soft",
+            "shape": "pill",
             "variant": ""
           }
         ],
