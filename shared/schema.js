@@ -747,6 +747,24 @@
     };
   }
 
+  // Move one section one place up (direction -1) or down (+1) in the page
+  // order. Returns a NEW array; the input is never changed. When the
+  // section is missing or already at the edge, the order comes back
+  // unchanged. The moved section travels whole — its content, canvas
+  // layout and extras move with it, because the section object itself
+  // moves (nothing is keyed by position).
+  function moveSection(sections, sectionId, direction) {
+    const list = Array.isArray(sections) ? sections.slice() : [];
+    const idx = list.findIndex(s => s && s.id === sectionId);
+    if (idx < 0) return list;
+    const target = idx + (direction > 0 ? 1 : -1);
+    if (target < 0 || target >= list.length) return list;
+    const tmp = list[target];
+    list[target] = list[idx];
+    list[idx] = tmp;
+    return list;
+  }
+
   return {
     SCHEMA_VERSION,
     SECTION_KINDS,
@@ -759,6 +777,7 @@
     normalizeGeometry,
     normalizeLayoutEntry,
     normalizeLayoutMap,
+    moveSection,
     DEFAULT_PALETTE,
     DEFAULT_FONTS,
     FONT_STACKS,

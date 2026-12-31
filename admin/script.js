@@ -1008,6 +1008,7 @@
     };
     sHead.appendChild(addBtn);
     sidebar.appendChild(sHead);
+    sidebar.appendChild(el('p', 'sections-hint', 'Toca ↑ o ↓ en cada sección para cambiar su lugar en la página.'));
 
     const list = el('div', 'section-list');
     state.content.sections.forEach((sec, idx) => {
@@ -1024,24 +1025,22 @@
       item.appendChild(pick);
 
       const acts = el('div', 'section-item-actions');
-      const up = el('button', 'btn small', '↑');
+      const up = el('button', 'btn small section-move-btn', '↑');
       up.type = 'button';
       up.title = 'Subir';
+      up.setAttribute('aria-label', 'Subir sección');
       up.disabled = idx === 0;
       up.onclick = () => {
-        const tmp = state.content.sections[idx - 1];
-        state.content.sections[idx - 1] = sec;
-        state.content.sections[idx] = tmp;
+        state.content.sections = schema.moveSection(state.content.sections, sec.id, -1);
         markDirty(true);
       };
-      const down = el('button', 'btn small', '↓');
+      const down = el('button', 'btn small section-move-btn', '↓');
       down.type = 'button';
       down.title = 'Bajar';
+      down.setAttribute('aria-label', 'Bajar sección');
       down.disabled = idx === state.content.sections.length - 1;
       down.onclick = () => {
-        const tmp = state.content.sections[idx + 1];
-        state.content.sections[idx + 1] = sec;
-        state.content.sections[idx] = tmp;
+        state.content.sections = schema.moveSection(state.content.sections, sec.id, 1);
         markDirty(true);
       };
       acts.appendChild(up);

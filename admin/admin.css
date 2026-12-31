@@ -223,6 +223,17 @@ button { cursor: pointer; }
   display: flex;
   gap: .2rem;
 }
+.sections-hint {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--adm-muted);
+}
+.section-item-actions .section-move-btn {
+  min-width: 34px;
+  min-height: 34px;
+  font-size: .95rem;
+  padding: .35rem .55rem;
+}
 
 .field-grid {
   display: grid;

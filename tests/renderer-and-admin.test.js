@@ -279,3 +279,81 @@ test('admin/github-client.js manages token isolation, UTF-8 base64, validation g
   assert.equal(res.commitUrl, 'https://github.com/RamsesAupart/the-homeless-alchemist/commit/abc');
   assert.equal(calls.filter(c => c.method === 'PUT').length, 2);
 });
+
+// ---------------------------------------------------------------------------
+// Section reorder: schema.moveSection (the ↑ / ↓ arrows in the Secciones list)
+// ---------------------------------------------------------------------------
+
+function reorderFixtures() {
+  return [
+    {
+      id: 'hero',
+      kind: 'hero',
+      title: 'Hero',
+      data: { title: 'Hero', layout: { title: { dx: 40, fontFamily: 'serif' } } },
+      extras: [{ id: 'extra-1', type: 'text', content: 'Nota', visible: true, geometry: { x: 40, y: 60, w: 200, h: 50, z: 3 } }]
+    },
+    { id: 'welcome', kind: 'welcome', title: 'Welcome', data: { title: 'Welcome' } },
+    { id: 'contact', kind: 'contact', title: 'Contact', data: { title: 'Contact' } }
+  ];
+}
+
+test('schema.moveSection moves a section one place up and down', () => {
+  const up = schema.moveSection(reorderFixtures(), 'welcome', -1);
+  assert.deepEqual(up.map(s => s.id), ['welcome', 'hero', 'contact']);
+  const down = schema.moveSection(reorderFixtures(), 'welcome', 1);
+  assert.deepEqual(down.map(s => s.id), ['hero', 'contact', 'welcome']);
+});
+
+test('schema.moveSection does nothing at the edges or for an unknown id', () => {
+  const sections = reorderFixtures();
+  assert.deepEqual(schema.moveSection(sections, 'hero', -1).map(s => s.id), ['hero', 'welcome', 'contact']);
+  assert.deepEqual(schema.moveSection(sections, 'contact', 1).map(s => s.id), ['hero', 'welcome', 'contact']);
+  assert.deepEqual(schema.moveSection(sections, 'no-such-section', 1).map(s => s.id), ['hero', 'welcome', 'contact']);
+  assert.deepEqual(schema.moveSection([], 'hero', 1), []);
+});
+
+test('schema.moveSection never mutates the input and moves the section whole', () => {
+  const sections = reorderFixtures();
+  const before = JSON.stringify(sections);
+  const moved = schema.moveSection(sections, 'hero', 1);
+  assert.equal(JSON.stringify(sections), before);
+  assert.notEqual(moved, sections);
+  assert.deepEqual(moved[1], sections[0]);
+  assert.deepEqual(moved[1].data.layout, { title: { dx: 40, fontFamily: 'serif' } });
+  assert.deepEqual(moved[1].extras, sections[0].extras);
+});
+
+test('section order survives a save/reload round-trip through the model', () => {
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  const moved = schema.moveSection(content.sections, 'hero', 1);
+  assert.equal(moved[0].id, 'welcome');
+  assert.equal(moved[1].id, 'hero');
+  // Save (as the panel draft does) and reload (as the panel does on open).
+  const reloaded = schema.normalizeContentV2(JSON.parse(JSON.stringify({ ...content, sections: moved })));
+  assert.deepEqual(reloaded.sections.map(s => s.id), moved.map(s => s.id));
+  assert.equal(schema.validateContentV2(reloaded).valid, true);
+});
+
+test('renderer renders sections in the new order after a move (live preview)', () => {
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  // The hero renders as a <div id="hero">, not a <section>, so read the
+  // order from <main>'s children that carry a section id.
+  const idsInOrder = mount => {
+    const main = mount.querySelector('#home');
+    return main.childNodes.map(n => n.getAttribute('id')).filter(Boolean);
+  };
+
+  const docBefore = createMockDocument();
+  const mountBefore = docBefore.createElement('div');
+  renderer.renderSite(content, mountBefore, { document: docBefore, assetBase: '', eagerMedia: false, showCookies: false });
+  const before = idsInOrder(mountBefore);
+  assert.ok(before.indexOf('hero') < before.indexOf('welcome'));
+
+  const movedContent = { ...content, sections: schema.moveSection(content.sections, 'hero', 1) };
+  const docAfter = createMockDocument();
+  const mountAfter = docAfter.createElement('div');
+  renderer.renderSite(movedContent, mountAfter, { document: docAfter, assetBase: '', eagerMedia: false, showCookies: false });
+  const after = idsInOrder(mountAfter);
+  assert.ok(after.indexOf('welcome') < after.indexOf('hero'));
+});

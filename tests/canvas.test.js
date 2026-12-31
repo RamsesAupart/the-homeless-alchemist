@@ -674,3 +674,52 @@ test('canvas: the header badge and the draft notification are wired in the panel
   assert.ok(!canvasSrc.includes('}, 4000);'),
     'the discard confirmation must no longer expire after 4 seconds');
 });
+
+// ---------------------------------------------------------------------------
+// Section reorder: a moved section carries its canvas layers with it
+// ---------------------------------------------------------------------------
+
+test('canvas: a reordered section keeps its canvas layout when changes apply', () => {
+  const base = baseContent();
+  const draft = JSON.parse(JSON.stringify(base));
+  draft.sections.reverse(); // [welcome, hero]
+  draft.sections[1].data.layout.title.dx = 80;
+
+  const changes = canvas.getPendingChanges(base, draft);
+  assert.equal(changes.length, 1, 'moving a section is not itself a canvas change');
+  assert.equal(changes[0].kind, 'layout');
+
+  const reordered = { ...base, sections: schema.moveSection(base.sections, 'hero', 1) };
+  assert.deepEqual(reordered.sections.map(s => s.id), ['welcome', 'hero']);
+  const applied = canvas.applyChanges(reordered, changes);
+  assert.deepEqual(applied.sections.map(s => s.id), ['welcome', 'hero']);
+  const hero = applied.sections.find(s => s.id === 'hero');
+  assert.equal(hero.data.layout.title.dx, 80);
+});
+
+test('canvas: reordering sections in the forms does not drop canvas work on rebase', () => {
+  const baseOld = baseContent();
+  const baseNew = { ...baseOld, sections: schema.moveSection(baseOld.sections, 'hero', 1) };
+  const draftContent = JSON.parse(JSON.stringify(baseOld));
+  draftContent.sections[0].data.layout.title.dx = 80;
+
+  const res = canvas.rebaseDraft(baseOld, baseNew, draftContent);
+  assert.equal(res.kept.length, 1);
+  assert.equal(res.dropped.length, 0);
+  assert.deepEqual(res.content.sections.map(s => s.id), ['welcome', 'hero']);
+  const hero = res.content.sections.find(s => s.id === 'hero');
+  assert.equal(hero.data.layout.title.dx, 80);
+});
+
+test('canvas: the section arrows are wired to moveSection and explained in the panel', () => {
+  const script = fs.readFileSync(path.join(ROOT, 'admin/script.js'), 'utf8');
+  assert.ok(script.includes('schema.moveSection(state.content.sections, sec.id, -1)'),
+    'the up arrow must move the section with schema.moveSection');
+  assert.ok(script.includes('schema.moveSection(state.content.sections, sec.id, 1)'),
+    'the down arrow must move the section with schema.moveSection');
+  assert.ok(script.includes('Toca ↑ o ↓ en cada sección para cambiar su lugar en la página.'),
+    'the Secciones list must explain the arrows in plain words');
+  const css = fs.readFileSync(path.join(ROOT, 'admin/admin.css'), 'utf8');
+  assert.ok(css.includes('.section-move-btn'), 'the move buttons must have their own style');
+  assert.ok(css.includes('.sections-hint'), 'the hint must have its own style');
+});
