@@ -101,7 +101,7 @@
         ],
         "slides": [
           {
-            "src": "",
+            "src": "assets/media/7092-56-4x40-myb9pu23.webp",
             "alt": "Colourful heart pattern"
           },
           {
@@ -374,11 +374,11 @@
             "alt": "UNMASK merchandise"
           },
           {
-            "src": "",
+            "src": "assets/media/2091-62-ktbc-myb9t7jb.webp",
             "alt": "UNMASK game box and its interior"
           },
           {
-            "src": "",
+            "src": "assets/media/2032-64-hh1k-myb9tme8.webp",
             "alt": "The Jester on a phone"
           }
         ]
@@ -451,12 +451,12 @@
             "tall": true
           },
           {
-            "src": "",
+            "src": "assets/media/6481-57-dgm2-myb9rs1x.webp",
             "alt": "The board in play with cards and voting chips",
             "tall": false
           },
           {
-            "src": "",
+            "src": "assets/media/6482-58-j1ti-myb9scy2.webp",
             "alt": "Fanning out the 72 cards",
             "tall": true
           }
@@ -1060,6 +1060,46 @@
       "section": "custom-section-1797770049881",
       "format": "jpg",
       "external": true
+    },
+    {
+      "id": "media-28-myb9pu23",
+      "src": "assets/media/7092-56-4x40-myb9pu23.webp",
+      "alt": "Colourful heart pattern",
+      "section": "hero",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-29-myb9rs1x",
+      "src": "assets/media/6481-57-dgm2-myb9rs1x.webp",
+      "alt": "The board in play with cards and voting chips",
+      "section": "play",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-30-myb9scy3",
+      "src": "assets/media/6482-58-j1ti-myb9scy2.webp",
+      "alt": "Fanning out the 72 cards",
+      "section": "play",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-31-myb9t7jb",
+      "src": "assets/media/2091-62-ktbc-myb9t7jb.webp",
+      "alt": "UNMASK game box and its interior",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-32-myb9tme8",
+      "src": "assets/media/2032-64-hh1k-myb9tme8.webp",
+      "alt": "The Jester on a phone",
+      "section": "collection",
+      "format": "webp",
+      "external": false
     }
   ]
 }
