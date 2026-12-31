@@ -111,6 +111,10 @@
         push('title', 'Título');
         push('text', 'Descripción');
         break;
+      case 'reservations':
+        push('title', 'Título');
+        push('text', 'Texto');
+        break;
       case 'contact':
         push('title', 'Título');
         push('lead', 'Texto descriptivo');
@@ -676,6 +680,53 @@
     gal.appendChild(gnav);
     wrap.appendChild(gal);
 
+    // Product grid below the carousel (GoDaddy's 11-item collection grid).
+    // Items with an empty src are skipped: they are slots to fill in later.
+    const gridItems = Array.isArray(d.grid) ? d.grid : [];
+    const grid = el(doc, 'div', 'grid');
+    let gridCount = 0;
+    gridItems.forEach(item => {
+      const src = resolveAssetSrc(item && item.src, options.assetBase);
+      if (!src) return;
+      gridCount += 1;
+      const img = doc.createElement('img');
+      img.setAttribute('src', src);
+      img.setAttribute('alt', (item && item.alt) || '');
+      img.setAttribute('loading', 'lazy');
+      grid.appendChild(img);
+    });
+    if (gridCount) wrap.appendChild(grid);
+
+    appendExtras(doc, section, options, sec, wrap);
+    sec.appendChild(wrap);
+    return sec;
+  }
+
+  function renderReservationsSection(doc, section, options) {
+    const d = section.data || {};
+    const sec = el(doc, 'section', 'site-section');
+    sec.setAttribute('id', section.id);
+    const wrap = el(doc, 'div', 'wrap ctr');
+    if (d.title) {
+      const h2 = el(doc, 'h2', '', d.title);
+      applyElementLayout(doc, h2, section, 'title', options);
+      wrap.appendChild(h2);
+    }
+    if (d.text) {
+      const lead = el(doc, 'p', 'lead', d.text);
+      applyElementLayout(doc, lead, section, 'text', options);
+      wrap.appendChild(lead);
+    }
+    const href = safeHref(d.buttonHref, true);
+    if (href && d.buttonLabel) {
+      const btns = el(doc, 'div', 'btns');
+      btns.style.justifyContent = 'center';
+      const cta = el(doc, 'a', 'btn', d.buttonLabel);
+      buildLinkAttributes(cta, href);
+      btns.appendChild(cta);
+      wrap.appendChild(btns);
+    }
+
     appendExtras(doc, section, options, sec, wrap);
     sec.appendChild(wrap);
     return sec;
@@ -951,6 +1002,8 @@
         return renderHowtoSection(doc, section, options);
       case 'subscribe':
         return renderSubscribeSection(doc, section, options);
+      case 'reservations':
+        return renderReservationsSection(doc, section, options);
       case 'contact':
         return renderContactSection(doc, section, options);
       case 'custom':

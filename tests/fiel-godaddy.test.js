@@ -1,0 +1,267 @@
+'use strict';
+
+/* Faithful-GoDaddy-copy round (2026-12-31): hero slides in GoDaddy order,
+ * collection product grid, reservations section (WhatsApp only), gold cookie
+ * banner, How to play +2 images. Empty srcs are slots the panel task fills
+ * after uploading the photos; the renderer must skip them, never break.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const schema = require('../shared/schema.js');
+const renderer = require('../shared/renderer.js');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function createMockDocument() {
+  class MockStyle {
+    constructor() {
+      this._props = {};
+    }
+    setProperty(k, v) {
+      this._props[k] = String(v);
+    }
+    getPropertyValue(k) {
+      return this._props[k] || '';
+    }
+  }
+
+  const doc = {};
+
+  class MockNode {
+    constructor(tagName) {
+      this.tagName = String(tagName || '').toUpperCase();
+      this.attrs = {};
+      this.childNodes = [];
+      this.style = new MockStyle();
+      this.ownerDocument = doc;
+      this._text = '';
+      this.className = '';
+    }
+    setAttribute(name, value) {
+      if (name === 'class') this.className = String(value);
+      this.attrs[name] = String(value);
+    }
+    getAttribute(name) {
+      if (name === 'class') return this.className;
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    }
+    appendChild(child) {
+      if (!child) return child;
+      if (child.nodeType === 11) {
+        child.childNodes.forEach(c => this.childNodes.push(c));
+        child.childNodes = [];
+        return child;
+      }
+      this.childNodes.push(child);
+      return child;
+    }
+    set textContent(val) {
+      this._text = String(val == null ? '' : val);
+      this.childNodes = [];
+    }
+    get textContent() {
+      if (!this.childNodes.length) return this._text;
+      return this._text + this.childNodes.map(c => c.textContent).join('');
+    }
+    querySelector(selector) {
+      return findAll(this, selector)[0] || null;
+    }
+    querySelectorAll(selector) {
+      return findAll(this, selector);
+    }
+  }
+
+  function matchesSelector(node, selector) {
+    if (!node || !node.tagName) return false;
+    if (selector.startsWith('#')) return node.getAttribute('id') === selector.slice(1);
+    if (selector.startsWith('.')) return node.className.split(/\s+/).includes(selector.slice(1));
+    return node.tagName.toLowerCase() === selector.toLowerCase();
+  }
+
+  function findAll(root, selector) {
+    const results = [];
+    for (const child of root.childNodes || []) {
+      if (matchesSelector(child, selector)) results.push(child);
+      results.push(...findAll(child, selector));
+    }
+    return results;
+  }
+
+  Object.assign(doc, {
+    documentElement: new MockNode('html'),
+    createElement(tag) {
+      return new MockNode(tag);
+    },
+    createDocumentFragment() {
+      const frag = new MockNode('#fragment');
+      frag.nodeType = 11;
+      return frag;
+    }
+  });
+
+  return doc;
+}
+
+function renderRealContent() {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  renderer.renderSite(content, mount, {
+    document: doc,
+    assetBase: '',
+    eagerMedia: false,
+    showCookies: true
+  });
+  return { doc, mount, content };
+}
+
+function imgSrcs(node) {
+  return (node.childNodes || [])
+    .filter(c => c.tagName === 'IMG')
+    .map(img => img.getAttribute('src'));
+}
+
+test('hero slides follow GoDaddy order; the empty first slot is skipped, never broken', () => {
+  const { mount, content } = renderRealContent();
+  const heroSection = content.sections.find(s => s.kind === 'hero');
+  assert.deepEqual(
+    heroSection.data.slides.map(s => s.src),
+    ['', 'event-2.jpg', 'event-4.jpg', 'hero-1.jpg', 'gallery-1.jpg', 'gallery-2.jpg']
+  );
+  const hero = mount.querySelector('#hero');
+  assert.ok(hero);
+  // Empty slide 1 (heart pattern, to be uploaded) is skipped at render.
+  assert.deepEqual(imgSrcs(hero), [
+    'event-2.jpg',
+    'event-4.jpg',
+    'hero-1.jpg',
+    'gallery-1.jpg',
+    'gallery-2.jpg'
+  ]);
+  // The held wings photo must not appear anywhere in the content.
+  assert.equal(JSON.stringify(content).includes('458_63'), false);
+  assert.equal(JSON.stringify(content).includes('alas-doradas'), false);
+});
+
+test('collection keeps its 1/9 carousel and renders the product grid below it', () => {
+  const { mount, content } = renderRealContent();
+  const collection = mount.querySelector('#collection');
+  assert.ok(collection);
+  assert.equal(mount.querySelector('#gc').textContent, '1/9');
+  const grid = mount.querySelector('.grid');
+  assert.ok(grid);
+  // 7 existing photos render; the 2 empty slots (box, phone) are skipped.
+  assert.equal(imgSrcs(grid).length, 7);
+  assert.deepEqual(imgSrcs(grid), [
+    'gallery-3.jpg',
+    'gallery-4.jpg',
+    'gallery-5.jpg',
+    'gallery-6.jpg',
+    'gallery-7.jpg',
+    'gallery-9.jpg',
+    'marketing.jpg'
+  ]);
+  assert.equal(content.sections.find(s => s.kind === 'collection').data.grid.length, 9);
+});
+
+test('collection grid renders nothing when every grid item is still empty', () => {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = schema.createDefaultContentV2();
+  content.sections = [{
+    id: 'collection',
+    kind: 'collection',
+    visible: true,
+    title: 'Collection',
+    data: {
+      title: 'Collection',
+      items: [{ src: 'gallery-1.jpg', alt: '' }],
+      grid: [{ src: '', alt: 'Box' }, { src: '', alt: 'Phone' }]
+    }
+  }];
+  renderer.renderSite(content, mount, { document: doc, showCookies: false });
+  assert.equal(mount.querySelector('.grid'), null);
+  assert.equal(mount.querySelector('#gc').textContent, '1/1');
+});
+
+test('reservations section renders between Subscribe and Contact with a WhatsApp button only', () => {
+  const { mount } = renderRealContent();
+  const res = mount.querySelector('#reservations');
+  assert.ok(res);
+  assert.ok(res.textContent.includes('Reservations.'));
+  const links = res.querySelectorAll('a');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].getAttribute('href'), 'https://wa.me/33786642454');
+  assert.equal(links[0].textContent, 'Book on WhatsApp');
+  assert.equal(links[0].getAttribute('target'), '_blank');
+  const order = mount.querySelector('main').querySelectorAll('section')
+    .map(s => s.getAttribute('id'));
+  assert.ok(order.indexOf('reservations') === order.indexOf('subscribe') + 1);
+  assert.ok(order.indexOf('reservations') === order.indexOf('contact') - 1);
+});
+
+test('how to play carries 5 images in data; the 2 empty slots are skipped at render', () => {
+  const { mount, content } = renderRealContent();
+  const play = content.sections.find(s => s.kind === 'howto');
+  assert.equal(play.data.images.length, 5);
+  const section = mount.querySelector('#play');
+  const ph = section.querySelector('.ph');
+  assert.ok(ph);
+  assert.equal(imgSrcs(ph).length, 3);
+  assert.deepEqual(imgSrcs(ph), ['play-2.jpg', 'play-1.jpg', 'play-3.jpg']);
+});
+
+test('cookie banner renders gold with Accept/Decline from the existing cookie data', () => {
+  const { mount, content } = renderRealContent();
+  const bar = mount.querySelector('#cookies');
+  assert.ok(bar);
+  assert.ok(bar.textContent.includes(content.site.cookies.message));
+  assert.equal(mount.querySelector('#yes').textContent, 'Accept');
+  assert.equal(mount.querySelector('#no').textContent, 'Decline');
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  assert.ok(css.includes('#cookies {'));
+  assert.ok(css.includes('background: var(--gold);'), 'cookie banner must be gold, not dark');
+  assert.ok(css.includes('#cookies #yes { background: #0b1f3a;'));
+});
+
+test('schema accepts the reservations kind and empty hero slide srcs', () => {
+  assert.ok(schema.SECTION_KINDS.includes('reservations'));
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+  const normalized = schema.normalizeContentV2(content);
+  assert.equal(normalized.sections.find(s => s.id === 'reservations').kind, 'reservations');
+  const validation = schema.validateContentV2(normalized);
+  assert.equal(validation.valid, true, validation.errors.join(' | '));
+  const bad = schema.createDefaultContentV2();
+  bad.sections = [{
+    id: 'reservations', kind: 'reservations', visible: true, title: 'R',
+    data: { title: 'R', text: 'T', buttonLabel: 'B', buttonHref: 'javascript:alert(1)' }
+  }];
+  assert.equal(schema.validateContentV2(bad).valid, false);
+});
+
+test('marketing link still points at the GoDaddy-hosted 15-page PDF', () => {
+  const { mount, content } = renderRealContent();
+  const marketing = content.sections.find(s => s.kind === 'marketing');
+  assert.equal(
+    marketing.data.linkHref,
+    'https://img1.wsimg.com/blobby/go/65c21e5d-153e-46c2-9a61-1bb898f4c4bd/documento_x5f_optimizado_x5f_30mb.pdf'
+  );
+  const section = mount.querySelector('#marketing');
+  const link = section.querySelectorAll('a')[0];
+  assert.ok(link);
+  assert.equal(link.getAttribute('href'), marketing.data.linkHref);
+  assert.equal(link.textContent, 'Marketing ›');
+});
+
+test('the other custom sections still render exactly as before', () => {
+  const { mount } = renderRealContent();
+  assert.ok(mount.querySelector('#custom-section-1797770049881'));
+  assert.ok(mount.querySelector('#custom-section-1797919111126'));
+  assert.ok(mount.querySelector('#custom-section-1798589872540'));
+  const ritual = mount.querySelector('#custom-section-1798589872540');
+  assert.ok(ritual.textContent.includes('Ritual de la semana'));
+});

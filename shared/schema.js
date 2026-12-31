@@ -20,6 +20,7 @@
     'identity',
     'howto',
     'subscribe',
+    'reservations',
     'contact',
     'custom'
   ]);
@@ -628,7 +629,9 @@
           if (Array.isArray(data.slides)) {
             data.slides.forEach((slide, sIdx) => {
               const src = isObject(slide) ? slide.src : slide;
-              if (!isSafeUrl(src, { allowEmpty: false, allowAnchor: false })) {
+              // Empty slide srcs are allowed: the renderer skips them and
+              // the panel lets you add an empty slide to fill in later.
+              if (src && !isSafeUrl(src, { allowEmpty: true, allowAnchor: false })) {
                 errors.push(prefix + '.data.slides[' + sIdx + '] has invalid URL.');
               }
             });
@@ -661,6 +664,20 @@
               errors.push(prefix + '.data.items[' + cIdx + '].video must be a valid external YouTube or Vimeo link.');
             }
           });
+        }
+
+        if (section.kind === 'collection' && Array.isArray(data.grid)) {
+          data.grid.forEach((item, gIdx) => {
+            if (isObject(item) && item.src && !isSafeUrl(item.src, { allowEmpty: true, allowAnchor: false })) {
+              errors.push(prefix + '.data.grid[' + gIdx + '].src is unsafe.');
+            }
+          });
+        }
+
+        if (section.kind === 'reservations') {
+          if (data.buttonHref && !isSafeUrl(data.buttonHref, { allowEmpty: true, allowAnchor: true, allowContact: true })) {
+            errors.push(prefix + '.data.buttonHref is unsafe.');
+          }
         }
 
         if (section.kind === 'contact') {

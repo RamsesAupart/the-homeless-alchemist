@@ -124,9 +124,9 @@ test('shared/renderer.js renders full content.json v2 safely without innerHTML',
   const main = mount.querySelector('main');
   assert.ok(main);
   const renderedSections = main.querySelectorAll('section');
-  // 9 fixed <section> elements + 3 custom sections (two "Nueva sección"
-  // + "Ritual de la semana") = 12; the hero is a div, not a section.
-  assert.equal(renderedSections.length, 12);
+  // 10 fixed <section> elements + 3 custom sections (two "Nueva sección"
+  // + "Ritual de la semana") = 13; the hero is a div, not a section.
+  assert.equal(renderedSections.length, 13);
   assert.ok(main.querySelector('#hero'));
   assert.ok(main.querySelector('#welcome'));
   assert.ok(main.querySelector('#video'));
@@ -136,6 +136,7 @@ test('shared/renderer.js renders full content.json v2 safely without innerHTML',
   assert.ok(main.querySelector('#identity'));
   assert.ok(main.querySelector('#play'));
   assert.ok(main.querySelector('#subscribe'));
+  assert.ok(main.querySelector('#reservations'));
   assert.ok(main.querySelector('#contact'));
   assert.ok(main.querySelector('#custom-section-1797770049881'));
   assert.ok(main.querySelector('#custom-section-1798589872540'));

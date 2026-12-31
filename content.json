@@ -101,28 +101,28 @@
         ],
         "slides": [
           {
-            "src": "hero-1.jpg",
-            "alt": ""
-          },
-          {
-            "src": "hero-2.jpg",
-            "alt": ""
-          },
-          {
-            "src": "hero-3.jpg",
-            "alt": ""
-          },
-          {
-            "src": "hero-4.jpg",
-            "alt": ""
+            "src": "",
+            "alt": "Colourful heart pattern"
           },
           {
             "src": "event-2.jpg",
-            "alt": ""
+            "alt": "Friends playing UNMASK"
           },
           {
-            "src": "hero-6.jpg",
-            "alt": ""
+            "src": "event-4.jpg",
+            "alt": "A woman looking in a mirror decorated with archetypes"
+          },
+          {
+            "src": "hero-1.jpg",
+            "alt": "Cracked mask face"
+          },
+          {
+            "src": "gallery-1.jpg",
+            "alt": "Archetype wall art"
+          },
+          {
+            "src": "gallery-2.jpg",
+            "alt": "The Jester and The Creator posters"
           }
         ],
         "buttons": [
@@ -343,7 +343,45 @@
           }
         ],
         "prevLabel": "‹",
-        "nextLabel": "›"
+        "nextLabel": "›",
+        "grid": [
+          {
+            "src": "gallery-3.jpg",
+            "alt": "Lover, Revolutionary and Sage t-shirts"
+          },
+          {
+            "src": "gallery-4.jpg",
+            "alt": "Merchandise on linen"
+          },
+          {
+            "src": "gallery-5.jpg",
+            "alt": "Backpack, tie, umbrella and flip-flops"
+          },
+          {
+            "src": "gallery-6.jpg",
+            "alt": "Earrings, cap, bag and necklace"
+          },
+          {
+            "src": "gallery-7.jpg",
+            "alt": "Pendants and tie"
+          },
+          {
+            "src": "gallery-9.jpg",
+            "alt": "UNMASK tote bag"
+          },
+          {
+            "src": "marketing.jpg",
+            "alt": "UNMASK merchandise"
+          },
+          {
+            "src": "",
+            "alt": "UNMASK game box and its interior"
+          },
+          {
+            "src": "",
+            "alt": "The Jester on a phone"
+          }
+        ]
       }
     },
     {
@@ -411,6 +449,16 @@
             "src": "play-3.jpg",
             "alt": "Shuffling and fanning out the 72 cards",
             "tall": true
+          },
+          {
+            "src": "",
+            "alt": "The board in play with cards and voting chips",
+            "tall": false
+          },
+          {
+            "src": "",
+            "alt": "Fanning out the 72 cards",
+            "tall": true
           }
         ],
         "steps": [
@@ -443,6 +491,25 @@
         "buttonLabel": "Register",
         "recipientEmail": "davinolivier@proton.me",
         "confirmationText": "Your email app will open to confirm the subscription."
+      }
+    },
+    {
+      "id": "reservations",
+      "kind": "reservations",
+      "visible": true,
+      "title": "Reservations.",
+      "settings": {
+        "surface": "default",
+        "layout": "default",
+        "background": "",
+        "color": "",
+        "font": ""
+      },
+      "data": {
+        "title": "Reservations.",
+        "text": "Want to join an event or book a session? Write to us on WhatsApp and we will confirm your place.",
+        "buttonLabel": "Book on WhatsApp",
+        "buttonHref": "https://wa.me/33786642454"
       }
     },
     {

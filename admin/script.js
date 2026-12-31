@@ -749,6 +749,32 @@
         ctrl.querySelector('.subcard-head').appendChild(rm);
         body.appendChild(ctrl);
       });
+
+      body.appendChild(el('strong', '', 'Cuadrícula de la colección (debajo del carrusel)'));
+      const addGrid = el('button', 'btn small', '+ Añadir foto a la cuadrícula');
+      addGrid.type = 'button';
+      addGrid.onclick = () => {
+        d.grid = Array.isArray(d.grid) ? d.grid : [];
+        d.grid.push({ src: '', alt: '' });
+        markDirty(true);
+      };
+      body.appendChild(addGrid);
+
+      (d.grid || []).forEach((item, idx) => {
+        const ctrl = buildImageControl({
+          title: 'Cuadrícula #' + (idx + 1),
+          src: item.src,
+          alt: item.alt,
+          sectionId: section.id,
+          onChangeSrc: val => { item.src = val; },
+          onChangeAlt: val => { item.alt = val; }
+        });
+        const rm = el('button', 'btn small danger', 'Quitar');
+        rm.type = 'button';
+        rm.onclick = () => { d.grid.splice(idx, 1); markDirty(true); };
+        ctrl.querySelector('.subcard-head').appendChild(rm);
+        body.appendChild(ctrl);
+      });
     } else if (section.kind === 'howto') {
       body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
         d.title = val; section.title = val; markDirty(false);
@@ -842,6 +868,15 @@
         hrsBox.appendChild(hRow);
       });
       body.appendChild(hrsBox);
+    } else if (section.kind === 'reservations') {
+      body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
+        d.title = val; section.title = val; markDirty(false);
+      })));
+      body.appendChild(makeField('Texto', makeTextarea(d.text || '', val => { d.text = val; markDirty(false); })));
+      const r = el('div', 'field-row-2');
+      r.appendChild(makeField('Texto del botón', makeInput('text', d.buttonLabel || '', val => { d.buttonLabel = val; markDirty(false); })));
+      r.appendChild(makeField('Enlace del botón', makeInput('url', d.buttonHref || '', val => { d.buttonHref = val; markDirty(false); })));
+      body.appendChild(r);
     } else if (section.kind === 'custom') {
       const s = section.settings || (section.settings = {});
       body.appendChild(makeField('Título', makeInput('text', d.title || section.title || '', val => {
