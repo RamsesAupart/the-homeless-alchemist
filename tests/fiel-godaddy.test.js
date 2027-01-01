@@ -161,15 +161,74 @@ test('the five YouTube videos sit on the cards Ramses chose; event 1 stays witho
   assert.equal(identity[1].video, 'https://www.youtube.com/watch?v=IM2QO2CEhxc');
 });
 
-test('hero keeps Ramses panel edits merged with the videos (both buttons gold/large/soft/striped)', () => {
+test('hero keeps Ramses panel edits merged with the videos (both buttons gold/large/square/striped)', () => {
   const { content } = renderRealContent();
   const hero = content.sections.find(s => s.kind === 'hero');
   assert.deepEqual(hero.data.buttons, [
-    { id: 'hero-btn-1', label: 'Who are you?', href: '#welcome', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' },
-    { id: 'hero-btn-2', label: 'Contact us', href: '#contact', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' }
+    { id: 'hero-btn-1', label: 'Who are you?', href: '#welcome', style: 'gold', size: 'large', shadow: 'striped', shape: 'square', variant: '' },
+    { id: 'hero-btn-2', label: 'Contact us', href: '#contact', style: 'gold', size: 'large', shadow: 'striped', shape: 'square', variant: '' }
   ]);
   assert.equal(hero.data.slides[2].alt, 'Introspection session');
   assert.deepEqual(hero.data.layout.title, { dx: -12, dy: -1 });
+});
+
+test('hero buttons are square with a square striped shadow, side by side on desktop and mobile', () => {
+  const { mount, content } = renderRealContent();
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  // Square means radius 0, like GoDaddy — not the old 4px, not soft (14px).
+  assert.ok(css.includes('.canvas-button-shape-square { border-radius: 0; }'),
+    'square shape must be radius 0');
+  assert.ok(css.includes('.canvas-button-shadow-striped::before {'));
+  const striped = css.match(/\.canvas-button-shadow-striped::before \{[^}]*\}/);
+  assert.ok(striped && striped[0].includes('border-radius: 0'),
+    'the striped shadow must be square too, not rounded');
+  // The rendered hero buttons carry the square shape and the striped shadow.
+  const btns = mount.querySelector('.btns');
+  assert.ok(btns);
+  assert.equal(btns.childNodes.length, 2);
+  btns.childNodes.forEach(node => {
+    assert.ok(node.className.includes('canvas-button-shape-square'),
+      'hero button must render square: ' + node.className);
+    assert.ok(node.className.includes('canvas-button-shadow-striped'),
+      'hero button must keep its striped shadow: ' + node.className);
+    assert.ok(node.className.includes('canvas-button-gold'), 'hero button stays gold');
+    assert.ok(node.className.includes('canvas-button-size-large'), 'hero button stays large');
+  });
+  // One row on mobile too: no wrap, smaller padding so both fit side by side.
+  assert.ok(css.includes('@media (max-width: 560px) {'), 'mobile button rule must exist');
+  assert.ok(css.includes('.hero .btns { flex-wrap: nowrap;'),
+    'hero buttons must not stack on mobile');
+  assert.ok(css.includes('.hero .btns .canvas-button-size-large { padding: .8rem .8rem;'),
+    'hero buttons must shrink on mobile so both fit in one row');
+});
+
+test('Subscribe button is square like GoDaddy (Register, gold fill, striped shadow)', () => {
+  const { mount } = renderRealContent();
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  const btn = css.match(/\.btn \{[^}]*\}/);
+  assert.ok(btn, 'stylesheet must have a .btn rule');
+  assert.ok(btn[0].includes('border-radius: 0'), 'Subscribe button (.btn) must be square');
+  const form = mount.querySelector('#sub');
+  assert.ok(form);
+  const submit = form.childNodes.find(c => c.tagName === 'BUTTON');
+  assert.ok(submit);
+  assert.equal(submit.className, 'btn');
+  assert.equal(submit.textContent, 'Register');
+  // .btn already carries the gold ::after fill and the striped ::before shadow.
+  assert.ok(css.includes('.btn::after {'));
+  assert.ok(css.includes('.btn::before {'));
+});
+
+test('promo is 20% in both places: gold strip and Subscribe text', () => {
+  const { mount, content } = renderRealContent();
+  assert.ok(content.site.promo.text.includes('20%'), 'gold promo strip must say 20%');
+  const subscribe = content.sections.find(s => s.id === 'subscribe');
+  assert.ok(subscribe.data.text.includes('20%'), 'Subscribe text must say 20%');
+  assert.equal(subscribe.data.text.includes('10%'), false,
+    'Subscribe must no longer say 10%');
+  const section = mount.querySelector('#subscribe');
+  assert.ok(section);
+  assert.ok(section.textContent.includes('20%'), 'rendered Subscribe must show 20%');
 });
 
 test('collection keeps its 1/9 carousel; the product grid renders after Identity, not under the carousel', () => {
@@ -394,7 +453,19 @@ test('cookie banner renders gold with Accept/Decline from the existing cookie da
   const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
   assert.ok(css.includes('#cookies {'));
   assert.ok(css.includes('background: var(--gold);'), 'cookie banner must be gold, not dark');
-  assert.ok(css.includes('#cookies #yes { background: #0b1f3a;'));
+  // Cookie buttons are identical to the dark hero button ("Contact us"):
+  // dark fill, light text, square corners, striped shadow, gold border
+  // (the banner is an offer, so the gold edge fits) — not gold fill.
+  assert.ok(css.includes('#cookies .btn::after { background: #0b1f3a; }'),
+    'cookie buttons must have the same dark fill as the "Contact us" button');
+  assert.ok(css.includes('#cookies .btn { padding: .6rem 1.3rem; background: transparent; color: #f4e9d0; border: 2px solid var(--gold-hi); border-radius: 0; }'),
+    'cookie buttons must be dark with light text, a gold border and square corners');
+  assert.ok(css.includes('#cookies .btn:hover::after { background: #0b1f3a; }'),
+    'cookie buttons must stay dark on hover');
+  assert.equal(css.includes('#cookies .btn::before, #cookies .btn::after { content: none; }'), false,
+    'cookie buttons must keep the striped shadow (no content: none)');
+  assert.equal(mount.querySelector('#yes').className, 'btn');
+  assert.equal(mount.querySelector('#no').className, 'btn');
 });
 
 test('header logo img has no CSS outline: the gold outline lives in the logo file, only around the navy MASK', () => {

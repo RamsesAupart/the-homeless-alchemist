@@ -177,6 +177,14 @@ header.site-header .wrap {
 }
 .hero p { font-size: 1.25rem; margin: 0 0 .4rem; max-width: 34rem; overflow-wrap: break-word; }
 .btns { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+/* Los dos botones del hero van en una fila también en móvil (como en
+ * GoDaddy): sin salto de línea, con menos relleno para que quepan los dos
+ * sin cortarse ni montarse. */
+@media (max-width: 560px) {
+  .hero .btns { flex-wrap: nowrap; gap: .6rem; }
+  .hero .btns .canvas-button { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+  .hero .btns .canvas-button-size-large { padding: .8rem .8rem; font-size: .92em; }
+}
 
 .btn {
   position: relative;
@@ -190,12 +198,15 @@ header.site-header .wrap {
   text-transform: uppercase;
   text-decoration: none;
   border: 0;
+  /* Cuadrados como en GoDaddy: sin esquinas redondeadas. */
+  border-radius: 0;
   cursor: pointer;
 }
 .btn::before {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: 0;
   transform: translate(-8px, 8px);
   z-index: -2;
   background: repeating-linear-gradient(-45deg, #fff 0 2px, transparent 2px 5px);
@@ -242,6 +253,7 @@ header.site-header .wrap {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: 0;
   transform: translate(-8px, 8px);
   z-index: -1;
   background: repeating-linear-gradient(-45deg, #fff 0 2px, transparent 2px 5px);
@@ -254,7 +266,8 @@ header.site-header .wrap {
 .canvas-button-shadow-striped:hover { transform: none; opacity: 1; }
 .canvas-button-shape-pill { border-radius: 999px; }
 .canvas-button-shape-soft { border-radius: 14px; }
-.canvas-button-shape-square { border-radius: 4px; }
+/* Cuadrado de verdad (0), como en GoDaddy: antes tenía 4px. */
+.canvas-button-shape-square { border-radius: 0; }
 
 .dots {
   position: absolute;
@@ -516,9 +529,15 @@ footer.site-footer {
 }
 #cookies[hidden] { display: none; }
 #cookies .cookie-actions { display: flex; gap: .75rem; }
-#cookies .btn { padding: .6rem 1.3rem; background: #fff; color: #1c1c1c; }
-#cookies .btn::before, #cookies .btn::after { content: none; }
-#cookies #yes { background: #0b1f3a; color: #f4e9d0; }
+/* Los botones de cookies son idénticos a los del inicio en su versión
+ * oscura (como "Contact us"): fondo oscuro casi negro, letras claras,
+ * esquinas cuadradas y la misma sombra rayada. El relleno va en ::after,
+ * como en .btn, para que la banda rayada (::before) asome detrás. Oscuro
+ * sobre el banner dorado: se distinguen bien. El borde es dorado, como
+ * pidió Ramses: es una oferta y el dorado va con eso. */
+#cookies .btn { padding: .6rem 1.3rem; background: transparent; color: #f4e9d0; border: 2px solid var(--gold-hi); border-radius: 0; }
+#cookies .btn::after { background: #0b1f3a; }
+#cookies .btn:hover::after { background: #0b1f3a; }
 
 .load-error {
   max-width: 40rem;

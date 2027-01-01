@@ -133,7 +133,7 @@
             "style": "gold",
             "size": "large",
             "shadow": "striped",
-            "shape": "soft",
+            "shape": "square",
             "variant": ""
           },
           {
@@ -143,7 +143,7 @@
             "style": "gold",
             "size": "large",
             "shadow": "striped",
-            "shape": "soft",
+            "shape": "square",
             "variant": ""
           }
         ],
@@ -549,7 +549,7 @@
       },
       "data": {
         "title": "Subscribe.",
-        "text": "Get a 10% discount on your first purchase when you sign up for our newsletter!",
+        "text": "Get a 20% discount on your first purchase when you sign up for our newsletter!",
         "emailPlaceholder": "Email",
         "buttonLabel": "Register",
         "recipientEmail": "davinolivier@proton.me",
