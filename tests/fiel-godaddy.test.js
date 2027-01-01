@@ -287,16 +287,17 @@ test('header logo img has no CSS outline: the gold outline lives in the logo fil
 test('menu Home link is bright gold like metal, not flat mustard gold', () => {
   const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
   assert.ok(css.includes('--gold-grad: linear-gradient(180deg, #fff0be 0%, #f2c45b 48%, #c48d28 100%);'), 'bright-gold gradient must be defined (same as the login title)');
-  const rule = css.match(/#nav a\.home-link \{[^}]*\}/);
-  assert.ok(rule, 'stylesheet must have a #nav a.home-link rule');
-  // Diagonal multi-band gradient, not the vertical one: the link has
-  // padding top and bottom, so a vertical gradient would only show its
-  // flat middle slice on the small letters (seen live on ls1te0y9h).
+  const rule = css.match(/#nav a \.home-link-text \{[^}]*\}/);
+  assert.ok(rule, 'stylesheet must have a #nav a .home-link-text rule');
+  // Diagonal multi-band gradient on a span fitted to the word, not on
+  // the whole link: the link spans the full menu row, so a gradient on
+  // it would only show a flat middle slice on the small letters (seen
+  // live on ls1te0y9h and mkz4suv2x).
   assert.ok(rule[0].includes('background: linear-gradient(115deg, #fff0be 0%, #f2c45b 30%, #c48d28 55%, #f9e08a 80%, #c48d28 100%);'), 'Home text must use the diagonal multi-band gold gradient');
   assert.ok(rule[0].includes('background-clip: text;'), 'gradient must clip to the text so it shines like metal');
   assert.ok(rule[0].includes('color: transparent;'), 'text color must be transparent for the gradient to show');
-  const hover = css.match(/#nav a\.home-link:hover \{[^}]*\}/);
-  assert.ok(hover, 'stylesheet must have a #nav a.home-link:hover rule');
+  const hover = css.match(/#nav a:hover \.home-link-text \{[^}]*\}/);
+  assert.ok(hover, 'stylesheet must have a #nav a:hover .home-link-text rule');
   assert.ok(!hover[0].includes('background:'), 'hover must not set a background: it would hide the gradient and the transparent text');
 });
 

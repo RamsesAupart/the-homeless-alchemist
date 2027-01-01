@@ -1159,10 +1159,20 @@
       const href = safeHref(item.href, true);
       if (!href) return;
       // El botón de inicio (Home) lleva oro brillante como el metal, no
-      // el dorado plano: su texto usa el mismo degradado dorado del login.
-      // La clase va por el helper el() (className), no por classList:
-      // los dobles de prueba del renderer no implementan classList.
-      const a = el(doc, 'a', item.id === 'home' ? 'home-link' : '', item.label);
+      // el dorado plano. El texto va dentro de un span ajustado a la
+      // palabra: el degradado debe cubrir solo la palabra, no toda la
+      // fila del menú. La fila es ancha y el enlace ocupa todo su ancho,
+      // así que un degradado sobre el enlace solo deja ver una franja
+      // plana del medio en las letras (así se vio en ls1te0y9h y en
+      // mkz4suv2x). La clase va por el helper el() (className), no por
+      // classList: los dobles de prueba del renderer no implementan
+      // classList.
+      const a = el(doc, 'a', '', '');
+      if (item.id === 'home') {
+        a.appendChild(el(doc, 'span', 'home-link-text', item.label));
+      } else {
+        a.textContent = item.label;
+      }
       buildLinkAttributes(a, href);
       nav.appendChild(a);
     });

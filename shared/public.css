@@ -115,20 +115,21 @@ header.site-header .wrap {
 #nav a:hover { color: var(--gold-hi); background: rgba(255, 255, 255, .04); }
 /* El botón de inicio (Home) en oro brillante: el texto lleva un
    degradado dorado DIAGONAL con varias bandas (claro, dorado, oscuro,
-   claro, oscuro), como el metal pulido. Tiene que ser diagonal y no
-   vertical: el enlace tiene relleno arriba y abajo, así que un
-   degradado vertical solo mostraría su franja del medio en las letras
-   y se vería plano y mate. Al pasar el mouse solo brilla un poco más,
-   sin cambiar el fondo (cambiarlo taparía el degradado y el texto,
-   que es transparente, se volvería invisible). */
-#nav a.home-link {
+   claro, oscuro), como el metal pulido. El degradado va sobre un span
+   ajustado a la palabra, no sobre el enlace entero: el enlace ocupa
+   todo el ancho de la fila del menú, así que el degradado sobre él
+   solo dejaba ver una franja plana del medio en las letras. Al pasar
+   el mouse solo brilla un poco más, sin cambiar el fondo (cambiarlo
+   taparía el degradado y el texto, que es transparente, se volvería
+   invisible). */
+#nav a .home-link-text {
   background: linear-gradient(115deg, #fff0be 0%, #f2c45b 30%, #c48d28 55%, #f9e08a 80%, #c48d28 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   font-weight: 700;
 }
-#nav a.home-link:hover { filter: brightness(1.12); }
+#nav a:hover .home-link-text { filter: brightness(1.12); }
 
 .hero {
   position: relative;

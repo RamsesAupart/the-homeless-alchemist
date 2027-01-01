@@ -120,11 +120,14 @@ test('shared/renderer.js renders full content.json v2 safely without innerHTML',
 
   const navLinks = mount.querySelector('#nav').querySelectorAll('a');
   assert.equal(navLinks.length, 6);
-  // El botón de inicio (Home) lleva la clase del oro brillante.
-  // (className, no classList: los dobles de prueba no la implementan.)
+  // El botón de inicio (Home) lleva la clase del oro brillante en un
+  // span ajustado a la palabra. (className, no classList: los dobles
+  // de prueba no la implementan.)
   assert.equal(navLinks[0].textContent, 'Home');
-  assert.ok(navLinks[0].className.includes('home-link'), 'Home must carry the bright-gold class');
-  assert.ok(!navLinks[1].className.includes('home-link'), 'only Home gets the bright-gold class');
+  const homeSpan = navLinks[0].querySelector('span');
+  assert.ok(homeSpan, 'Home must wrap its label in a span');
+  assert.ok(homeSpan.className.includes('home-link-text'), 'Home span must carry the bright-gold class');
+  assert.ok(!navLinks[1].querySelector('span'), 'only Home gets the bright-gold span');
 
   const main = mount.querySelector('main');
   assert.ok(main);
