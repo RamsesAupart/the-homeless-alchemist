@@ -1,14 +1,14 @@
 /* Clean, responsive admin studio styles for The Homeless Alchemist (v2).
-   Panel en azul metálico: los grises pasaron a azules metalizados y el
-   amarillo pasó a dorado. El verde (Sin cambios pendientes) queda igual
-   y la pantalla de acceso no se toca. */
+   El panel lleva exactamente el mismo azul de la pantalla de acceso:
+   fondo #080824 con el brillo morado #21145f arriba, como el login.
+   El dorado sigue siendo el dorado profundo y el verde queda igual. */
 :root {
-  --adm-bg: #0e1d31;
-  --adm-surface: #14283e;
-  --adm-panel: #1b3550;
-  --adm-border: #2e4d6e;
+  --adm-bg: #080824;
+  --adm-surface: #0e0a32;
+  --adm-panel: #141038;
+  --adm-border: #3a2f7a;
   --adm-ink: #f3f5f8;
-  --adm-muted: #a4b6ca;
+  --adm-muted: #c6c1e7;
   --adm-gold: #c9a227;
   --adm-gold-ink: #171307;
   --adm-danger: #ef5350;
@@ -23,7 +23,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(180deg, #132941 0%, #0e1d31 45%, #0b1727 100%);
+  background: radial-gradient(ellipse at 50% 0, #21145f 0, transparent 55%), #080824;
   background-attachment: fixed;
   color: var(--adm-ink);
   font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -100,7 +100,7 @@ button { cursor: pointer; }
   text-decoration: none;
   transition: border-color .15s, background .15s, opacity .15s;
 }
-.btn:hover { border-color: #4a6a92; background: #23405f; }
+.btn:hover { border-color: #5a4bb0; background: #241a55; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary {
   background: var(--adm-gold);
@@ -240,7 +240,7 @@ button { cursor: pointer; }
   padding: .35rem .55rem;
   border-color: var(--adm-gold);
   color: var(--adm-gold);
-  background: #23405f;
+  background: #241a55;
 }
 .section-item-actions .section-move-btn:hover {
   background: var(--adm-gold);
@@ -388,7 +388,7 @@ input:focus, textarea:focus, select:focus {
   top: 104px;
   height: calc(100vh - 104px);
   border-left: 1px solid var(--adm-border);
-  background: #0b1828;
+  background: #07071e;
   display: flex;
   flex-direction: column;
 }
@@ -415,7 +415,7 @@ input:focus, textarea:focus, select:focus {
   height: 100%;
   border: 1px solid var(--adm-border);
   border-radius: 10px;
-  background: #10233a;
+  background: #0b0b2c;
 }
 .preview-stage.mobile .preview-frame {
   width: 390px;
