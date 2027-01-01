@@ -289,7 +289,10 @@ test('menu Home link is bright gold like metal, not flat mustard gold', () => {
   assert.ok(css.includes('--gold-grad: linear-gradient(180deg, #fff0be 0%, #f2c45b 48%, #c48d28 100%);'), 'bright-gold gradient must be defined (same as the login title)');
   const rule = css.match(/#nav a\.home-link \{[^}]*\}/);
   assert.ok(rule, 'stylesheet must have a #nav a.home-link rule');
-  assert.ok(rule[0].includes('background: var(--gold-grad);'), 'Home text must use the gold gradient');
+  // Diagonal multi-band gradient, not the vertical one: the link has
+  // padding top and bottom, so a vertical gradient would only show its
+  // flat middle slice on the small letters (seen live on ls1te0y9h).
+  assert.ok(rule[0].includes('background: linear-gradient(115deg, #fff0be 0%, #f2c45b 30%, #c48d28 55%, #f9e08a 80%, #c48d28 100%);'), 'Home text must use the diagonal multi-band gold gradient');
   assert.ok(rule[0].includes('background-clip: text;'), 'gradient must clip to the text so it shines like metal');
   assert.ok(rule[0].includes('color: transparent;'), 'text color must be transparent for the gradient to show');
   const hover = css.match(/#nav a\.home-link:hover \{[^}]*\}/);
