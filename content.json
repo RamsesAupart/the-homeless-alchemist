@@ -85,7 +85,7 @@
       "id": "hero",
       "kind": "hero",
       "visible": true,
-      "title": "UNMASK THE GAME.",
+      "title": "The Alchemist Home",
       "settings": {
         "surface": "hero",
         "layout": "default",
@@ -94,7 +94,7 @@
         "font": ""
       },
       "data": {
-        "title": "UNMASK THE GAME.",
+        "title": "The Alchemist Home",
         "lines": [
           "YOU ARE MORE THAN YOU THINK YOU ARE",
           "THE CARDS KNOW YOU BETTER THAN YOU KNOW YOURSELF."
@@ -128,7 +128,7 @@
         "buttons": [
           {
             "id": "hero-btn-1",
-            "label": "Who are you?",
+            "label": "WHO ARE YOU ?",
             "href": "#welcome",
             "style": "gold",
             "size": "large",
@@ -328,7 +328,13 @@
               "src": "event-2.jpg",
               "alt": "Friends playing UNMASK"
             },
-            "video": "https://www.youtube.com/watch?v=lWUPPwAbsUk"
+            "video": {
+              "provider": "youtube",
+              "id": "lWUPPwAbsUk",
+              "url": "https://www.youtube.com/watch?v=lWUPPwAbsUk",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/lWUPPwAbsUk",
+              "title": "Strangers?"
+            }
           },
           {
             "title": "The opportunity to see beyond!",
@@ -337,7 +343,13 @@
               "src": "event-3.jpg",
               "alt": "UNMASK banners on a street wall"
             },
-            "video": "https://www.youtube.com/watch?v=Zn-DwGNx_4o"
+            "video": {
+              "provider": "youtube",
+              "id": "Zn-DwGNx_4o",
+              "url": "https://www.youtube.com/watch?v=Zn-DwGNx_4o",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/Zn-DwGNx_4o",
+              "title": "The opportunity to see beyond!"
+            }
           },
           {
             "title": "Seeing through the mirror!",
@@ -346,7 +358,13 @@
               "src": "event-4.jpg",
               "alt": "A woman looking in a mirror decorated with archetypes"
             },
-            "video": "https://www.youtube.com/watch?v=mwn86UC3H9A"
+            "video": {
+              "provider": "youtube",
+              "id": "mwn86UC3H9A",
+              "url": "https://www.youtube.com/watch?v=mwn86UC3H9A",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/mwn86UC3H9A",
+              "title": "Seeing through the mirror!"
+            }
           }
         ]
       }
@@ -467,7 +485,13 @@
               "src": "identity-1.jpg",
               "alt": "The UNMASK game box"
             },
-            "video": "https://www.youtube.com/watch?v=Z7hQvSE4MJQ"
+            "video": {
+              "provider": "youtube",
+              "id": "Z7hQvSE4MJQ",
+              "url": "https://www.youtube.com/watch?v=Z7hQvSE4MJQ",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/Z7hQvSE4MJQ",
+              "title": "CAROLINE MYSS"
+            }
           },
           {
             "title": "KEN BECK",
@@ -476,7 +500,13 @@
               "src": "identity-2.jpg",
               "alt": "Inside the box: cards, chips and rule book"
             },
-            "video": "https://www.youtube.com/watch?v=IM2QO2CEhxc"
+            "video": {
+              "provider": "youtube",
+              "id": "IM2QO2CEhxc",
+              "url": "https://www.youtube.com/watch?v=IM2QO2CEhxc",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/IM2QO2CEhxc",
+              "title": "KEN BECK"
+            }
           }
         ],
         "closingText": "Discover our collection: a gallery of images showing the essence of The Homeless Alchemist and our unique products."
