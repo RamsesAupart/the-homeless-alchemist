@@ -8,6 +8,9 @@
   --muted: #b5b5b5;
   --gold: #b8860b;
   --gold-hi: #d4a82a;
+  /* Oro brillante como el metal (mismo degradado del título del login):
+     claro arriba, dorado en medio, oscuro abajo. */
+  --gold-grad: linear-gradient(180deg, #fff0be 0%, #f2c45b 48%, #c48d28 100%);
   --line: #3a3a3a;
   --cream: #f7ecca;
   --type: "Special Elite", "Courier New", Courier, monospace;
@@ -110,6 +113,18 @@ header.site-header .wrap {
 }
 #nav a:last-child { border-bottom: 0; }
 #nav a:hover { color: var(--gold-hi); background: rgba(255, 255, 255, .04); }
+/* El botón de inicio (Home) en oro brillante: el texto lleva el
+   degradado dorado; al pasar el mouse solo brilla un poco más, sin
+   cambiar el fondo (cambiarlo taparía el degradado y el texto, que es
+   transparente, se volvería invisible). */
+#nav a.home-link {
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+}
+#nav a.home-link:hover { filter: brightness(1.12); }
 
 .hero {
   position: relative;

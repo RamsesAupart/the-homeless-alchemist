@@ -284,6 +284,19 @@ test('header logo img has no CSS outline: the gold outline lives in the logo fil
   assert.ok(rule[0].includes('height: 3.4rem'), 'logo size must stay 3.4rem');
 });
 
+test('menu Home link is bright gold like metal, not flat mustard gold', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  assert.ok(css.includes('--gold-grad: linear-gradient(180deg, #fff0be 0%, #f2c45b 48%, #c48d28 100%);'), 'bright-gold gradient must be defined (same as the login title)');
+  const rule = css.match(/#nav a\.home-link \{[^}]*\}/);
+  assert.ok(rule, 'stylesheet must have a #nav a.home-link rule');
+  assert.ok(rule[0].includes('background: var(--gold-grad);'), 'Home text must use the gold gradient');
+  assert.ok(rule[0].includes('background-clip: text;'), 'gradient must clip to the text so it shines like metal');
+  assert.ok(rule[0].includes('color: transparent;'), 'text color must be transparent for the gradient to show');
+  const hover = css.match(/#nav a\.home-link:hover \{[^}]*\}/);
+  assert.ok(hover, 'stylesheet must have a #nav a.home-link:hover rule');
+  assert.ok(!hover[0].includes('background:'), 'hover must not set a background: it would hide the gradient and the transparent text');
+});
+
 test('schema accepts the reservations kind and empty hero slide srcs', () => {
   assert.ok(schema.SECTION_KINDS.includes('reservations'));
   const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));

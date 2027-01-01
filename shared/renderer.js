@@ -1158,7 +1158,11 @@
       if (!item || item.visible === false) return;
       const href = safeHref(item.href, true);
       if (!href) return;
-      const a = el(doc, 'a', '', item.label);
+      // El botón de inicio (Home) lleva oro brillante como el metal, no
+      // el dorado plano: su texto usa el mismo degradado dorado del login.
+      // La clase va por el helper el() (className), no por classList:
+      // los dobles de prueba del renderer no implementan classList.
+      const a = el(doc, 'a', item.id === 'home' ? 'home-link' : '', item.label);
       buildLinkAttributes(a, href);
       nav.appendChild(a);
     });

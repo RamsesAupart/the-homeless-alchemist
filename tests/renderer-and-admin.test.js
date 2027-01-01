@@ -120,6 +120,11 @@ test('shared/renderer.js renders full content.json v2 safely without innerHTML',
 
   const navLinks = mount.querySelector('#nav').querySelectorAll('a');
   assert.equal(navLinks.length, 6);
+  // El botón de inicio (Home) lleva la clase del oro brillante.
+  // (className, no classList: los dobles de prueba no la implementan.)
+  assert.equal(navLinks[0].textContent, 'Home');
+  assert.ok(navLinks[0].className.includes('home-link'), 'Home must carry the bright-gold class');
+  assert.ok(!navLinks[1].className.includes('home-link'), 'only Home gets the bright-gold class');
 
   const main = mount.querySelector('main');
   assert.ok(main);
