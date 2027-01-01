@@ -446,6 +446,15 @@
     if (kind === 'hero') {
       data.showDots = data.showDots !== false;
     }
+    if (kind === 'marketing' && Array.isArray(data.pages)) {
+      // Marketing PDF viewer pages: [{ src, alt }]. Empty srcs are kept as
+      // slots (the renderer skips them, like the collection grid), but the
+      // shape is normalized so the panel and the renderer see clean strings.
+      data.pages = data.pages.filter(isObject).map(page => ({
+        src: cleanString(page.src, ''),
+        alt: cleanString(page.alt, '')
+      }));
+    }
 
     const normalized = {
       id,
@@ -650,6 +659,24 @@
 
         if (section.kind === 'marketing' && data.linkHref && !isSafeUrl(data.linkHref, { allowEmpty: true, allowAnchor: true })) {
           errors.push(prefix + '.data.linkHref is unsafe.');
+        }
+        if (section.kind === 'marketing' && data.pages !== undefined) {
+          if (!Array.isArray(data.pages)) {
+            errors.push(prefix + '.data.pages must be an array.');
+          } else {
+            data.pages.forEach((page, pIdx) => {
+              if (!isObject(page)) {
+                errors.push(prefix + '.data.pages[' + pIdx + '] must be an object.');
+                return;
+              }
+              if (page.src && !isSafeUrl(page.src, { allowEmpty: true, allowAnchor: false })) {
+                errors.push(prefix + '.data.pages[' + pIdx + '].src is unsafe.');
+              }
+              if (page.alt !== undefined && typeof page.alt !== 'string') {
+                errors.push(prefix + '.data.pages[' + pIdx + '].alt must be a string.');
+              }
+            });
+          }
         }
 
         if ((section.kind === 'video' || section.kind === 'custom') && data.video) {

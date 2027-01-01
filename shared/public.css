@@ -50,7 +50,9 @@ header.site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #fff;
+  /* Negro como GoDaddy y como la v1 (#161616): el blanco venía de la
+     reconstrucción v2. El logo se diseñó para fondo oscuro. */
+  background: #161616;
   border-bottom: 4px solid var(--gold);
 }
 header.site-header .wrap {
@@ -72,7 +74,7 @@ header.site-header .wrap {
 #menu {
   background: none;
   border: 0;
-  color: #1b315e;
+  color: #f2f2f2;
   font-size: 1.7rem;
   cursor: pointer;
   padding: .4rem .6rem;
@@ -87,7 +89,10 @@ header.site-header .wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #1b315e;
+  /* Oro brillante sobre el encabezado negro: el azul marino #1b315e no se
+     veía sobre negro. El icono usa currentColor (stroke), así que basta
+     con el color aquí. */
+  color: #f2c45b;
   padding: .4rem .5rem;
   line-height: 1;
   text-decoration: none;
@@ -359,6 +364,13 @@ h3 { font: 500 1.35rem/1.3 var(--sans); margin: 0 0 .6rem; }
 }
 
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+/* Marketing PDF viewer: unlike the collection carousel (cropped cover
+   photos), a PDF page must show whole — no cropping, full width. */
+.gal-marketing .track img {
+  flex: 0 0 min(100%, 46rem);
+  height: auto;
+  object-fit: contain;
+}
 .grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
 @media (max-width: 767px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 

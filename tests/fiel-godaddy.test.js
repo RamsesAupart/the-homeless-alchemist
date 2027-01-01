@@ -168,17 +168,28 @@ test('hero keeps Ramses panel edits merged with the videos (both buttons gold/la
     { id: 'hero-btn-1', label: 'Who are you?', href: '#welcome', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' },
     { id: 'hero-btn-2', label: 'Contact us', href: '#contact', style: 'gold', size: 'large', shadow: 'striped', shape: 'soft', variant: '' }
   ]);
-  assert.equal(hero.data.slides[2].alt, 'Sesión de introspección');
+  assert.equal(hero.data.slides[2].alt, 'Introspection session');
   assert.deepEqual(hero.data.layout.title, { dx: -12, dy: -1 });
 });
 
-test('collection keeps its 1/9 carousel and renders the product grid below it', () => {
+test('collection keeps its 1/9 carousel; the product grid renders after Identity, not under the carousel', () => {
   const { mount, content } = renderRealContent();
   const collection = mount.querySelector('#collection');
   assert.ok(collection);
   assert.equal(mount.querySelector('#gc').textContent, '1/9');
-  const grid = mount.querySelector('.grid');
+  // The carousel is untouched and holds no grid anymore.
+  assert.equal(collection.querySelector('.grid'), null);
+  // GoDaddy has the grid under the closing text after Identity.
+  const identity = mount.querySelector('#identity');
+  assert.ok(identity);
+  const grid = identity.querySelector('.grid');
   assert.ok(grid);
+  const closing = identity.querySelector('.identity-closing');
+  assert.ok(closing);
+  const wrap = identity.querySelector('.wrap');
+  assert.ok(wrap);
+  assert.ok(wrap.childNodes.indexOf(closing) < wrap.childNodes.indexOf(grid),
+    'the grid must come after the closing text inside Identity');
   // All 9 grid photos render, including the 2 published from the panel (box, phone).
   assert.equal(imgSrcs(grid).length, 9);
   assert.deepEqual(imgSrcs(grid), [
@@ -195,6 +206,61 @@ test('collection keeps its 1/9 carousel and renders the product grid below it', 
   assert.equal(content.sections.find(s => s.kind === 'collection').data.grid.length, 9);
 });
 
+test('collection carousel shows GoDaddy 9 distinct photos in order, no repeats', () => {
+  const { mount, content } = renderRealContent();
+  const items = content.sections.find(s => s.kind === 'collection').data.items;
+  // GoDaddy order 1/9-9/9: banners, collage, posters, banners, murals,
+  // banners, mall posters, banners, bearded man. No photo repeats.
+  assert.deepEqual(items.map(i => i.src), [
+    'assets/media/carousel-banners-fence-1.webp',
+    'assets/media/carousel-collage.webp',
+    'gallery-2.jpg',
+    'assets/media/carousel-banners-lime.webp',
+    'gallery-1.jpg',
+    'assets/media/carousel-banners-suit.webp',
+    'assets/media/carousel-mall-posters.webp',
+    'assets/media/carousel-banners-lion.webp',
+    'assets/media/carousel-banners-beard.webp'
+  ]);
+  assert.deepEqual(items.map(i => i.alt), [
+    "Outdoor banners: pink, purple, blue and a woman's face",
+    'Collage: UNMASK t-shirt, masquerade party and Instagram comments',
+    'The Jester and The Creator posters',
+    "Outdoor banners: lime green, beige and a young woman's portrait",
+    'Archetype wall art',
+    'Outdoor banners: orange, blue and purple, suited man and smiling young woman',
+    'Framed posters in a shopping mall by the escalators',
+    'Outdoor banners: blue lion, red face and green, suited man on the phone',
+    'Outdoor banners: green and blue, bearded older man'
+  ]);
+  assert.equal(new Set(items.map(i => i.src)).size, 9);
+  // The old 9th-slot repeat (gallery-2 twice) is gone.
+  assert.equal(items.filter(i => i.src === 'gallery-2.jpg').length, 1);
+  // The rendered track shows the same 9 photos and the counter reads 1/9.
+  const collection = mount.querySelector('#collection');
+  assert.ok(collection);
+  assert.equal(mount.querySelector('#gc').textContent, '1/9');
+  assert.deepEqual(imgSrcs(collection.querySelector('#track')), items.map(i => i.src));
+  // The 7 new photos are registered in the media list.
+  const mediaSrcs = content.media.map(m => m.src);
+  [
+    'assets/media/carousel-banners-fence-1.webp',
+    'assets/media/carousel-collage.webp',
+    'assets/media/carousel-banners-lime.webp',
+    'assets/media/carousel-banners-suit.webp',
+    'assets/media/carousel-mall-posters.webp',
+    'assets/media/carousel-banners-lion.webp',
+    'assets/media/carousel-banners-beard.webp'
+  ].forEach(src => assert.ok(mediaSrcs.includes(src), src + ' must be in the media list'));
+});
+
+test('the collection grid does not render after Events, only after Identity', () => {
+  const { mount } = renderRealContent();
+  const events = mount.querySelector('#events');
+  assert.ok(events);
+  assert.equal(events.querySelector('.grid'), null);
+});
+
 test('collection grid renders nothing when every grid item is still empty', () => {
   const doc = createMockDocument();
   const mount = doc.createElement('div');
@@ -208,6 +274,16 @@ test('collection grid renders nothing when every grid item is still empty', () =
       title: 'Collection',
       items: [{ src: 'gallery-1.jpg', alt: '' }],
       grid: [{ src: '', alt: 'Box' }, { src: '', alt: 'Phone' }]
+    }
+  }, {
+    id: 'identity',
+    kind: 'identity',
+    visible: true,
+    title: 'Identity Pursuit.',
+    data: {
+      title: 'Identity Pursuit.',
+      items: [],
+      closingText: 'Discover our collection.'
     }
   }];
   renderer.renderSite(content, mount, { document: doc, showCookies: false });
@@ -259,7 +335,27 @@ test('how to play carries 5 images in data; all 5 render', () => {
   const ph = section.querySelector('.ph');
   assert.ok(ph);
   assert.equal(imgSrcs(ph).length, 5);
-  assert.deepEqual(imgSrcs(ph), ['play-2.jpg', 'play-1.jpg', 'play-3.jpg', 'assets/media/6481-57-dgm2-myb9rs1x.webp', 'assets/media/6482-58-j1ti-myb9scy2.webp']);
+  // Images follow the steps as far as 5 photos can: board (step 1),
+  // shuffle+fan (step 2), voting chips (steps 4/5), board in play (step 5),
+  // plus a second fan-out shot that duplicates step 2's theme. Steps 3, 6
+  // and 7 have no photo; the numbers are baked into the photos.
+  assert.deepEqual(imgSrcs(ph), ['play-2.jpg', 'play-3.jpg', 'play-1.jpg', 'assets/media/6481-57-dgm2-myb9rs1x.webp', 'assets/media/6482-58-j1ti-myb9scy2.webp']);
+});
+
+test('orphan hero photos leave the media listing (files stay) and media-9 is relabelled in English', () => {
+  const { content } = renderRealContent();
+  const listed = content.media.map(m => m.src);
+  ['hero-2.jpg', 'hero-3.jpg', 'hero-4.jpg', 'hero-6.jpg'].forEach(src => {
+    assert.equal(listed.includes(src), false, src + ' must leave the media listing');
+    assert.ok(fs.existsSync(path.join(ROOT, src)), src + ' file stays on the branch');
+  });
+  // hero-5.jpg was never listed: it stays unlisted, as before.
+  assert.equal(listed.includes('hero-5.jpg'), false);
+  const media9 = content.media.find(m => m.id === 'media-9');
+  assert.ok(media9);
+  assert.equal(media9.src, 'identity-1.jpg');
+  assert.equal(media9.section, 'identity');
+  assert.equal(media9.alt, 'The UNMASK game box');
 });
 
 test('cookie banner renders gold with Accept/Decline from the existing cookie data', () => {
@@ -330,6 +426,76 @@ test('marketing link still points at the GoDaddy-hosted 15-page PDF', () => {
   assert.equal(link.textContent, 'Marketing ›');
 });
 
+test('marketing renders the 15-page PDF viewer gallery (1/15) instead of the single image', () => {
+  const { mount, content } = renderRealContent();
+  const marketing = content.sections.find(s => s.kind === 'marketing');
+  assert.equal(marketing.data.pages.length, 15);
+  assert.equal(marketing.data.pages[0].src, 'assets/media/marketing-p01.webp');
+  assert.equal(marketing.data.pages[14].src, 'assets/media/marketing-p15.webp');
+  assert.equal(marketing.data.pages[0].alt, 'UNMASK creative presentation, page 1 of 15');
+  const section = mount.querySelector('#marketing');
+  assert.ok(section);
+  // The gallery uses its own IDs so it never fights the collection carousel.
+  const track = section.querySelector('#mtrack');
+  assert.ok(track);
+  assert.deepEqual(imgSrcs(track), marketing.data.pages.map(p => p.src));
+  assert.equal(section.querySelector('#mc').textContent, '1/15');
+  assert.ok(section.querySelector('#mp'));
+  assert.ok(section.querySelector('#mn'));
+  assert.equal(section.querySelector('#mp').getAttribute('aria-label'), 'Previous');
+  assert.equal(section.querySelector('#mn').getAttribute('aria-label'), 'Next');
+  // The single image is replaced in the render (it stays in the data/repo).
+  const allImgs = section.querySelectorAll('img').map(img => img.getAttribute('src'));
+  assert.equal(allImgs.includes('marketing.jpg'), false);
+  assert.equal(allImgs.length, 15);
+  // The PDF download link is kept.
+  const link = section.querySelectorAll('a')[0];
+  assert.equal(link.getAttribute('href'), marketing.data.linkHref);
+});
+
+test('marketing without pages falls back to the single image', () => {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = schema.createDefaultContentV2();
+  content.sections = [{
+    id: 'marketing',
+    kind: 'marketing',
+    visible: true,
+    title: 'Marketing',
+    data: {
+      title: 'Marketing',
+      linkLabel: 'Marketing ›',
+      linkHref: 'https://example.com/doc.pdf',
+      image: { src: 'marketing.jpg', alt: 'UNMASK merchandise' }
+    }
+  }];
+  renderer.renderSite(content, mount, { document: doc, showCookies: false });
+  const section = mount.querySelector('#marketing');
+  assert.ok(section);
+  assert.equal(section.querySelector('#mtrack'), null);
+  const allImgs = section.querySelectorAll('img').map(img => img.getAttribute('src'));
+  assert.equal(allImgs.includes('marketing.jpg'), true);
+});
+
+test('schema: marketing pages are normalized and an unsafe page src is flagged', () => {
+  const good = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'marketing', kind: 'marketing', visible: true, title: 'M',
+      data: { title: 'M', pages: [{ src: 'assets/media/marketing-p01.webp', alt: 'Page 1' }] }
+    }]
+  });
+  assert.deepEqual(good.sections[0].data.pages, [{ src: 'assets/media/marketing-p01.webp', alt: 'Page 1' }]);
+  const bad = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'marketing', kind: 'marketing', visible: true, title: 'M',
+      data: { title: 'M', pages: [{ src: 'javascript:alert(1)', alt: 'Bad' }] }
+    }]
+  });
+  assert.equal(schema.validateContentV2(bad).valid, false);
+});
+
 test('the other custom sections still render exactly as before', () => {
   const { mount } = renderRealContent();
   assert.ok(mount.querySelector('#custom-section-1797770049881'));
@@ -337,6 +503,26 @@ test('the other custom sections still render exactly as before', () => {
   assert.ok(mount.querySelector('#custom-section-1798589872540'));
   const ritual = mount.querySelector('#custom-section-1798589872540');
   assert.ok(ritual.textContent.includes('Ritual de la semana'));
+});
+
+test('header is black like GoDaddy and v1, with a light hamburger and a bright-gold cart', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
+  const headerRule = css.match(/header\.site-header \{[^}]*\}/);
+  assert.ok(headerRule);
+  assert.ok(headerRule[0].includes('background: #161616;'),
+    'header must be the v1 black #161616, not white');
+  const menuRule = css.match(/#menu \{[^}]*\}/);
+  assert.ok(menuRule);
+  assert.ok(menuRule[0].includes('color: #f2f2f2;'),
+    'hamburger must be light on the black header');
+  // The gold promo strip above the header stays.
+  assert.ok(css.includes('.promo {'));
+  assert.ok(css.includes('background: var(--gold);'));
+  // The logo keeps no CSS filter or shadow fighting its baked-in gold outline.
+  const logoRule = css.match(/\.brand img \{[^}]*\}/);
+  assert.ok(logoRule);
+  assert.equal(logoRule[0].includes('filter'), false);
+  assert.equal(logoRule[0].includes('drop-shadow'), false);
 });
 
 test('hero has only two buttons; the shop is a cart icon in the header next to the menu', () => {
@@ -372,10 +558,11 @@ test('hero has only two buttons; the shop is a cart icon in the header next to t
   const nav = header.querySelector('#nav');
   assert.ok(nav.querySelectorAll('a').map(a => a.textContent).includes('Tienda'));
 
-  // The icon must be visible on the white header: navy, same as the hamburger.
+  // The icon must be visible on the black header: bright gold, and the
+  // hamburger light — the old navy #1b315e is invisible on black.
   const css = fs.readFileSync(path.join(ROOT, 'shared/public.css'), 'utf8');
   assert.ok(css.includes('.header-actions {'), 'stylesheet must lay out the header actions row');
-  assert.ok(/\.cart-btn \{[^}]*color: #1b315e;[^}]*\}/.test(css),
-    'cart icon must be navy on the white header');
+  assert.ok(/\.cart-btn \{[^}]*color: #f2c45b;[^}]*\}/.test(css),
+    'cart icon must be bright gold on the black header');
   assert.ok(css.includes('.cart-btn svg { width: 1.55rem; height: 1.55rem;'));
 });

@@ -695,6 +695,15 @@
         onChangeSrc: val => { d.image.src = val; },
         onChangeAlt: val => { d.image.alt = val; }
       }));
+      // The PDF viewer gallery (data.pages) has no editor yet: it only shows
+      // a note, so the editor never breaks on the new field and the gallery
+      // is never silently wiped by saving from the panel.
+      if (Array.isArray(d.pages) && d.pages.length) {
+        const shown = d.pages.filter(p => p && p.src).length;
+        body.appendChild(el('p', 'field-hint',
+          'Visor del PDF: ' + shown + ' de ' + d.pages.length +
+          ' páginas (se cambian en el contenido, no aquí).'));
+      }
     } else if (section.kind === 'events' || section.kind === 'identity') {
       body.appendChild(makeField('Título de sección', makeInput('text', d.title || '', val => {
         d.title = val; section.title = val; markDirty(false);

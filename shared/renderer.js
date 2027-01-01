@@ -612,7 +612,11 @@
       p.appendChild(a);
       wrap.appendChild(p);
     }
-    if (d.image && d.image.src) {
+    // Marketing PDF viewer pages (see below): when at least one page has a
+    // usable src, the gallery replaces the single image in the render.
+    const pages = Array.isArray(d.pages) ? d.pages : [];
+    const hasPages = pages.some(page => resolveAssetSrc(page && page.src, options.assetBase));
+    if (!hasPages && d.image && d.image.src) {
       const src = resolveAssetSrc(d.image.src, options.assetBase);
       if (src) {
         const img = doc.createElement('img');
@@ -625,6 +629,46 @@
         applyElementLayout(doc, img, section, 'image', options);
         wrap.appendChild(img);
       }
+    }
+
+    // Marketing PDF viewer: when the 15 rendered pages are present they
+    // replace the single image above (the image stays in the data as a
+    // fallback and in the repo). Same carousel pattern as the collection
+    // (track with scroll-snap + buttons + counter + swipe), but with its
+    // own IDs — the wiring in src/public-app.js uses fixed IDs, so a second
+    // carousel sharing #track/#gp/#gn/#gc would fight over the first one.
+    const gal = el(doc, 'div', 'gal gal-marketing');
+    const track = el(doc, 'div', 'track');
+    track.setAttribute('id', 'mtrack');
+    let pageCount = 0;
+    pages.forEach(page => {
+      const src = resolveAssetSrc(page && page.src, options.assetBase);
+      if (!src) return;
+      pageCount += 1;
+      const img = doc.createElement('img');
+      img.setAttribute('src', src);
+      img.setAttribute('alt', (page && page.alt) || '');
+      img.setAttribute('loading', 'lazy');
+      track.appendChild(img);
+    });
+    if (pageCount) {
+      gal.appendChild(track);
+      const gnav = el(doc, 'div', 'gnav');
+      const prev = el(doc, 'button', '', d.prevLabel || '‹');
+      prev.setAttribute('id', 'mp');
+      prev.setAttribute('type', 'button');
+      prev.setAttribute('aria-label', 'Previous');
+      const counter = el(doc, 'span', '', '1/' + pageCount);
+      counter.setAttribute('id', 'mc');
+      const next = el(doc, 'button', '', d.nextLabel || '›');
+      next.setAttribute('id', 'mn');
+      next.setAttribute('type', 'button');
+      next.setAttribute('aria-label', 'Next');
+      gnav.appendChild(prev);
+      gnav.appendChild(counter);
+      gnav.appendChild(next);
+      gal.appendChild(gnav);
+      wrap.appendChild(gal);
     }
 
     appendExtras(doc, section, options, sec, wrap);
@@ -680,9 +724,38 @@
       wrap.appendChild(closing);
     }
 
+    // Collection product grid: GoDaddy has it under this closing text,
+    // after Identity — not under the carousel. The data still lives in the
+    // collection section (renderSite passes it in as options.collectionGrid);
+    // it renders ONLY here, after Identity, never after Events.
+    if (isGold) {
+      const gridNode = buildCollectionGrid(doc, options && options.collectionGrid, options);
+      if (gridNode) wrap.appendChild(gridNode);
+    }
+
     appendExtras(doc, section, options, sec, wrap);
     sec.appendChild(wrap);
     return sec;
+  }
+
+  // Product grid (GoDaddy's collection grid). Items with an empty src are
+  // skipped: they are slots to fill in later. Returns null when nothing
+  // renders, so the caller adds no empty container.
+  function buildCollectionGrid(doc, gridItems, options) {
+    const items = Array.isArray(gridItems) ? gridItems : [];
+    const grid = el(doc, 'div', 'grid');
+    let gridCount = 0;
+    items.forEach(item => {
+      const src = resolveAssetSrc(item && item.src, options && options.assetBase);
+      if (!src) return;
+      gridCount += 1;
+      const img = doc.createElement('img');
+      img.setAttribute('src', src);
+      img.setAttribute('alt', (item && item.alt) || '');
+      img.setAttribute('loading', 'lazy');
+      grid.appendChild(img);
+    });
+    return gridCount ? grid : null;
   }
 
   function renderCollectionSection(doc, section, options) {
@@ -731,23 +804,6 @@
     gnav.appendChild(next);
     gal.appendChild(gnav);
     wrap.appendChild(gal);
-
-    // Product grid below the carousel (GoDaddy's 11-item collection grid).
-    // Items with an empty src are skipped: they are slots to fill in later.
-    const gridItems = Array.isArray(d.grid) ? d.grid : [];
-    const grid = el(doc, 'div', 'grid');
-    let gridCount = 0;
-    gridItems.forEach(item => {
-      const src = resolveAssetSrc(item && item.src, options.assetBase);
-      if (!src) return;
-      gridCount += 1;
-      const img = doc.createElement('img');
-      img.setAttribute('src', src);
-      img.setAttribute('alt', (item && item.alt) || '');
-      img.setAttribute('loading', 'lazy');
-      grid.appendChild(img);
-    });
-    if (gridCount) wrap.appendChild(grid);
 
     appendExtras(doc, section, options, sec, wrap);
     sec.appendChild(wrap);
@@ -1183,9 +1239,15 @@
     // 3. Main Sections
     const main = doc.createElement('main');
     main.setAttribute('id', 'home');
+    // The collection grid's data lives in the collection section, but it
+    // renders after Identity's closing text (see renderEventsOrIdentitySection).
+    const collectionSection = (data.sections || []).find(s => s.kind === 'collection');
+    const renderOpts = Object.assign({}, opts, {
+      collectionGrid: collectionSection && collectionSection.data ? collectionSection.data.grid : []
+    });
     (data.sections || []).forEach(section => {
       if (opts.onlySectionId && section.id !== opts.onlySectionId) return;
-      const rendered = renderSection(doc, section, opts);
+      const rendered = renderSection(doc, section, renderOpts);
       if (rendered) main.appendChild(rendered);
     });
     fragment.appendChild(main);

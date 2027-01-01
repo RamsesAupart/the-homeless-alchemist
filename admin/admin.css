@@ -319,6 +319,11 @@ label.field {
   font-size: .82rem;
   color: var(--adm-muted);
 }
+.field-hint {
+  font-size: .82rem;
+  color: var(--adm-muted);
+  margin: .2rem 0 0;
+}
 label.field.inline {
   display: flex;
   align-items: center;

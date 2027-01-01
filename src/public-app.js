@@ -83,12 +83,16 @@
       reset();
     }
 
-    // 3. Collection gallery carousel
-    const track = byId('track');
-    const counter = byId('gc');
-    const prevBtn = byId('gp');
-    const nextBtn = byId('gn');
-    if (track && counter && track.children.length) {
+    // Carousel wiring, shared by the collection gallery (#track) and the
+    // marketing PDF viewer (#mtrack): same pattern (track + prev/next +
+    // counter, swipe via native scroll-snap), different IDs so the two
+    // carousels never fight over each other's buttons or counter.
+    const wireCarousel = (trackId, counterId, prevId, nextId) => {
+      const track = byId(trackId);
+      const counter = byId(counterId);
+      const prevBtn = byId(prevId);
+      const nextBtn = byId(nextId);
+      if (!track || !counter || !track.children.length) return;
       const items = track.children;
       const stepWidth = () => (items[0] ? items[0].getBoundingClientRect().width + 16 : 300);
       const step = dir => track.scrollBy({ left: dir * stepWidth(), behavior: 'smooth' });
@@ -99,7 +103,9 @@
         const idx = Math.max(1, Math.min(items.length, Math.round(track.scrollLeft / w) + 1));
         counter.textContent = idx + '/' + items.length;
       });
-    }
+    };
+    wireCarousel('track', 'gc', 'gp', 'gn');
+    wireCarousel('mtrack', 'mc', 'mp', 'mn');
 
     // 4. Lazy external video embed (YouTube / Vimeo)
     const vid = byId('vid');

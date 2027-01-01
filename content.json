@@ -110,7 +110,7 @@
           },
           {
             "src": "event-4.jpg",
-            "alt": "Sesión de introspección"
+            "alt": "Introspection session"
           },
           {
             "src": "hero-1.jpg",
@@ -233,7 +233,69 @@
         "image": {
           "src": "marketing.jpg",
           "alt": "UNMASK merchandise"
-        }
+        },
+        "pages": [
+          {
+            "src": "assets/media/marketing-p01.webp",
+            "alt": "UNMASK creative presentation, page 1 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p02.webp",
+            "alt": "UNMASK creative presentation, page 2 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p03.webp",
+            "alt": "UNMASK creative presentation, page 3 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p04.webp",
+            "alt": "UNMASK creative presentation, page 4 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p05.webp",
+            "alt": "UNMASK creative presentation, page 5 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p06.webp",
+            "alt": "UNMASK creative presentation, page 6 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p07.webp",
+            "alt": "UNMASK creative presentation, page 7 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p08.webp",
+            "alt": "UNMASK creative presentation, page 8 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p09.webp",
+            "alt": "UNMASK creative presentation, page 9 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p10.webp",
+            "alt": "UNMASK creative presentation, page 10 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p11.webp",
+            "alt": "UNMASK creative presentation, page 11 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p12.webp",
+            "alt": "UNMASK creative presentation, page 12 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p13.webp",
+            "alt": "UNMASK creative presentation, page 13 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p14.webp",
+            "alt": "UNMASK creative presentation, page 14 of 15"
+          },
+          {
+            "src": "assets/media/marketing-p15.webp",
+            "alt": "UNMASK creative presentation, page 15 of 15"
+          }
+        ]
       }
     },
     {
@@ -305,40 +367,40 @@
         "title": "Discover our collection of The Homeless Alchemist",
         "items": [
           {
+            "src": "assets/media/carousel-banners-fence-1.webp",
+            "alt": "Outdoor banners: pink, purple, blue and a woman's face"
+          },
+          {
+            "src": "assets/media/carousel-collage.webp",
+            "alt": "Collage: UNMASK t-shirt, masquerade party and Instagram comments"
+          },
+          {
+            "src": "gallery-2.jpg",
+            "alt": "The Jester and The Creator posters"
+          },
+          {
+            "src": "assets/media/carousel-banners-lime.webp",
+            "alt": "Outdoor banners: lime green, beige and a young woman's portrait"
+          },
+          {
             "src": "gallery-1.jpg",
             "alt": "Archetype wall art"
           },
           {
-            "src": "gallery-2.jpg",
-            "alt": "The Jester and The Creator posters"
+            "src": "assets/media/carousel-banners-suit.webp",
+            "alt": "Outdoor banners: orange, blue and purple, suited man and smiling young woman"
           },
           {
-            "src": "gallery-3.jpg",
-            "alt": "Lover, Revolutionary and Sage t-shirts"
+            "src": "assets/media/carousel-mall-posters.webp",
+            "alt": "Framed posters in a shopping mall by the escalators"
           },
           {
-            "src": "gallery-4.jpg",
-            "alt": "Merchandise on linen"
+            "src": "assets/media/carousel-banners-lion.webp",
+            "alt": "Outdoor banners: blue lion, red face and green, suited man on the phone"
           },
           {
-            "src": "gallery-5.jpg",
-            "alt": "Backpack, tie, umbrella and flip-flops"
-          },
-          {
-            "src": "gallery-6.jpg",
-            "alt": "Earrings, cap, bag and necklace"
-          },
-          {
-            "src": "gallery-7.jpg",
-            "alt": "Pendants and tie"
-          },
-          {
-            "src": "gallery-9.jpg",
-            "alt": "UNMASK tote bag"
-          },
-          {
-            "src": "gallery-2.jpg",
-            "alt": "The Jester and The Creator posters"
+            "src": "assets/media/carousel-banners-beard.webp",
+            "alt": "Outdoor banners: green and blue, bearded older man"
           }
         ],
         "prevLabel": "‹",
@@ -442,14 +504,14 @@
             "tall": false
           },
           {
-            "src": "play-1.jpg",
-            "alt": "Players place voting chips on the board",
-            "tall": false
-          },
-          {
             "src": "play-3.jpg",
             "alt": "Shuffling and fanning out the 72 cards",
             "tall": true
+          },
+          {
+            "src": "play-1.jpg",
+            "alt": "Players place voting chips on the board",
+            "tall": false
           },
           {
             "src": "assets/media/6481-57-dgm2-myb9rs1x.webp",
@@ -863,40 +925,8 @@
       "external": false
     },
     {
-      "id": "media-3",
-      "src": "hero-2.jpg",
-      "alt": "",
-      "section": "hero",
-      "format": "jpg",
-      "external": false
-    },
-    {
-      "id": "media-4",
-      "src": "hero-3.jpg",
-      "alt": "",
-      "section": "hero",
-      "format": "jpg",
-      "external": false
-    },
-    {
-      "id": "media-5",
-      "src": "hero-4.jpg",
-      "alt": "",
-      "section": "hero",
-      "format": "jpg",
-      "external": false
-    },
-    {
       "id": "media-6",
       "src": "event-2.jpg",
-      "alt": "",
-      "section": "hero",
-      "format": "jpg",
-      "external": false
-    },
-    {
-      "id": "media-7",
-      "src": "hero-6.jpg",
       "alt": "",
       "section": "hero",
       "format": "jpg",
@@ -913,8 +943,8 @@
     {
       "id": "media-9",
       "src": "identity-1.jpg",
-      "alt": "Imagen nueva",
-      "section": "hero",
+      "alt": "The UNMASK game box",
+      "section": "identity",
       "format": "jpg",
       "external": false
     },
@@ -1098,6 +1128,62 @@
       "id": "media-32-myb9tme8",
       "src": "assets/media/2032-64-hh1k-myb9tme8.webp",
       "alt": "The Jester on a phone",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-33",
+      "src": "assets/media/carousel-banners-fence-1.webp",
+      "alt": "Outdoor banners: pink, purple, blue and a woman's face",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-34",
+      "src": "assets/media/carousel-collage.webp",
+      "alt": "Collage: UNMASK t-shirt, masquerade party and Instagram comments",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-35",
+      "src": "assets/media/carousel-banners-lime.webp",
+      "alt": "Outdoor banners: lime green, beige and a young woman's portrait",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-36",
+      "src": "assets/media/carousel-banners-suit.webp",
+      "alt": "Outdoor banners: orange, blue and purple, suited man and smiling young woman",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-37",
+      "src": "assets/media/carousel-mall-posters.webp",
+      "alt": "Framed posters in a shopping mall by the escalators",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-38",
+      "src": "assets/media/carousel-banners-lion.webp",
+      "alt": "Outdoor banners: blue lion, red face and green, suited man on the phone",
+      "section": "collection",
+      "format": "webp",
+      "external": false
+    },
+    {
+      "id": "media-39",
+      "src": "assets/media/carousel-banners-beard.webp",
+      "alt": "Outdoor banners: green and blue, bearded older man",
       "section": "collection",
       "format": "webp",
       "external": false
