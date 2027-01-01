@@ -254,6 +254,32 @@ test('collection carousel shows GoDaddy 9 distinct photos in order, no repeats',
   ].forEach(src => assert.ok(mediaSrcs.includes(src), src + ' must be in the media list'));
 });
 
+test('carousel counter reaches the total at the end (desktop stopped at 8/9)', () => {
+  // Found live on desktop 2027-01-01 (Preview 6vc3n1bb9, 1920 px): the
+  // collection counter started at 1/9, photos in order, no repeats, but
+  // pressing Next stopped at 8/9 — photos 8 and 9 fully visible side by
+  // side. On a wide screen the last photo never becomes the first visible
+  // one, so round(scrollLeft / step) + 1 stops one short. The counter must
+  // read the total once the track is scrolled to the end.
+  require('../src/public-app.js');
+  const { carouselCounterIndex } = globalThis.AlchemistPublicApp;
+  // Desktop geometry from the live check: 9 photos, 480 px + 16 px gap
+  // (step 496), track 4448 px wide, ~1100 px visible, max scroll 3348.
+  // The old formula reads 8 there (round(3348 / 496) + 1); the counter
+  // must read 9.
+  assert.equal(carouselCounterIndex(3348, 1100, 4448, 9, 496), 9);
+  assert.equal(carouselCounterIndex(3346, 1100, 4448, 9, 496), 9); // 2 px of slack
+  assert.equal(carouselCounterIndex(0, 1100, 4448, 9, 496), 1);
+  assert.equal(carouselCounterIndex(496, 1100, 4448, 9, 496), 2);
+  assert.equal(carouselCounterIndex(99999, 1100, 4448, 9, 496), 9); // never past the total
+  // Marketing gallery shares the same wiring: 15 pages, 736 px + 16 px gap.
+  assert.equal(carouselCounterIndex(10164, 1100, 11264, 15, 752), 15);
+  assert.equal(carouselCounterIndex(0, 1100, 11264, 15, 752), 1);
+  // The scroll handler actually uses the helper.
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'public-app.js'), 'utf8');
+  assert.ok(appSrc.includes('carouselCounterIndex(track.scrollLeft'), 'scroll handler uses the counter helper');
+});
+
 test('the collection grid does not render after Events, only after Identity', () => {
   const { mount } = renderRealContent();
   const events = mount.querySelector('#events');

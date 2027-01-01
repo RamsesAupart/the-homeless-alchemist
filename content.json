@@ -440,7 +440,7 @@
           },
           {
             "src": "assets/media/2032-64-hh1k-myb9tme8.webp",
-            "alt": "The Jester on a phone"
+            "alt": "The Jester"
           }
         ]
       }
@@ -1127,7 +1127,7 @@
     {
       "id": "media-32-myb9tme8",
       "src": "assets/media/2032-64-hh1k-myb9tme8.webp",
-      "alt": "The Jester on a phone",
+      "alt": "The Jester",
       "section": "collection",
       "format": "webp",
       "external": false

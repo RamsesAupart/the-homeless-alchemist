@@ -24,6 +24,19 @@
     document.head.appendChild(link);
   }
 
+  // Which photo a carousel counter shows. On wide screens two photos sit
+  // side by side, so the last one never becomes the "first visible" photo
+  // and the old round(scrollLeft / step) formula stopped one short (found
+  // live on desktop 2027-01-01: the collection counter stuck at 8/9 with
+  // photos 8 and 9 fully visible). Once the track is scrolled to the end
+  // the counter reads the total. Pure, so the tests can pin it without a DOM.
+  function carouselCounterIndex(scrollLeft, clientWidth, scrollWidth, itemCount, stepWidth) {
+    if (!itemCount) return 1;
+    if (scrollLeft + clientWidth >= scrollWidth - 2) return itemCount;
+    const w = Math.max(1, stepWidth || 300);
+    return Math.max(1, Math.min(itemCount, Math.round(scrollLeft / w) + 1));
+  }
+
   function hydrateInteractions(rootNode) {
     const byId = id => (rootNode.ownerDocument || document).getElementById(id);
 
@@ -99,9 +112,7 @@
       if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
       if (nextBtn) nextBtn.addEventListener('click', () => step(1));
       track.addEventListener('scroll', () => {
-        const w = Math.max(1, stepWidth());
-        const idx = Math.max(1, Math.min(items.length, Math.round(track.scrollLeft / w) + 1));
-        counter.textContent = idx + '/' + items.length;
+        counter.textContent = carouselCounterIndex(track.scrollLeft, track.clientWidth, track.scrollWidth, items.length, stepWidth()) + '/' + items.length;
       });
     };
     wireCarousel('track', 'gc', 'gp', 'gn');
@@ -251,6 +262,7 @@
 
   root.AlchemistPublicApp = {
     hydrateInteractions,
-    initPublicSite
+    initPublicSite,
+    carouselCounterIndex
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
