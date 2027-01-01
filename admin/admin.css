@@ -1,7 +1,9 @@
 /* Clean, responsive admin studio styles for The Homeless Alchemist (v2).
    El panel lleva exactamente el mismo azul de la pantalla de acceso:
    fondo #080824 con el brillo morado #21145f arriba, como el login.
-   El dorado sigue siendo el dorado profundo y el verde queda igual. */
+   El oro NO es un dorado plano color mostaza: es oro brillante, como
+   el metal, con el mismo degradado dorado del título del login
+   (claro arriba, dorado en medio, oscuro abajo). El verde queda igual. */
 :root {
   --adm-bg: #080824;
   --adm-surface: #0e0a32;
@@ -9,7 +11,10 @@
   --adm-border: #3a2f7a;
   --adm-ink: #f3f5f8;
   --adm-muted: #c6c1e7;
-  --adm-gold: #c9a227;
+  --adm-gold: #f2c45b;
+  --adm-gold-hi: #fff0be;
+  --adm-gold-deep: #c48d28;
+  --adm-gold-grad: linear-gradient(180deg, #fff0be 0%, #f2c45b 48%, #c48d28 100%);
   --adm-gold-ink: #171307;
   --adm-danger: #ef5350;
   --adm-ok: #34c77b;
@@ -54,7 +59,10 @@ button { cursor: pointer; }
 }
 .brand-area strong {
   font-size: 1rem;
-  color: var(--adm-gold);
+  background: var(--adm-gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   letter-spacing: -.01em;
 }
 .brand-area small {
@@ -75,7 +83,7 @@ button { cursor: pointer; }
   color: var(--adm-muted);
 }
 .badge.ok { border-color: rgba(52, 199, 123, .45); color: var(--adm-ok); }
-.badge.warn { border-color: rgba(201, 162, 39, .5); color: var(--adm-gold); }
+.badge.warn { border-color: rgba(242, 196, 91, .5); color: var(--adm-gold); }
 .badge.err { border-color: rgba(239, 83, 80, .5); color: var(--adm-danger); }
 
 .topbar-actions {
@@ -103,7 +111,7 @@ button { cursor: pointer; }
 .btn:hover { border-color: #5a4bb0; background: #241a55; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary {
-  background: var(--adm-gold);
+  background: var(--adm-gold-grad);
   border-color: var(--adm-gold);
   color: var(--adm-gold-ink);
 }
@@ -201,7 +209,7 @@ button { cursor: pointer; }
 }
 .section-item.active {
   border-color: var(--adm-gold);
-  background: rgba(201, 162, 39, .12);
+  background: rgba(242, 196, 91, .12);
 }
 .section-item-btn {
   text-align: left;
@@ -243,7 +251,7 @@ button { cursor: pointer; }
   background: #241a55;
 }
 .section-item-actions .section-move-btn:hover {
-  background: var(--adm-gold);
+  background: var(--adm-gold-grad);
   border-color: var(--adm-gold);
   color: var(--adm-gold-ink);
 }
@@ -431,7 +439,7 @@ input:focus, textarea:focus, select:focus {
 }
 .status-note.ok { border-color: rgba(52, 199, 123, .45); color: #8ef0bb; }
 .status-note.err { border-color: rgba(239, 83, 80, .5); color: #ffb3b1; }
-.status-note.warn { border-color: rgba(201, 162, 39, .5); color: #e8c65c; }
+.status-note.warn { border-color: rgba(242, 196, 91, .5); color: #f6d365; }
 
 .password-row {
   display: grid;
