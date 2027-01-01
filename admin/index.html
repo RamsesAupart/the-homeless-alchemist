@@ -34,25 +34,31 @@
   <div id="app" hidden>
   <header class="topbar">
     <div class="brand-area">
+      <div class="hearts-emblem" role="img" aria-label="Emblema de cuatro corazones de The Homeless Alchemist"><img src="../hearts-emblem.png" alt=""></div>
       <div>
         <strong>The Homeless Alchemist · Panel v2</strong>
         <small>Editor estático ($0) · Sin servidor · WebP + GitHub API</small>
       </div>
-      <span id="dirty-badge" class="badge ok">Sin cambios pendientes</span>
-      <span id="gh-badge" class="badge">GitHub: sin token</span>
     </div>
 
     <div class="topbar-actions">
-      <button type="button" id="btn-toggle-preview" class="btn active">Vista previa</button>
-      <button type="button" id="btn-canvas" class="btn">Lienzo</button>
-      <button type="button" id="btn-export-json" class="btn">Exportar JSON</button>
-      <label class="btn file-label">
-        Importar JSON
-        <input type="file" id="input-import-json" accept="application/json,.json">
-      </label>
+      <span id="dirty-badge" class="badge ok">Sin cambios pendientes</span>
+      <span id="gh-badge" class="badge">GitHub: sin token</span>
       <button type="button" id="btn-publish-top" class="btn primary">Publicar en GitHub</button>
-      <a href="../" class="btn" target="_blank" rel="noopener noreferrer">Ver sitio</a>
-      <button type="button" id="btn-logout" class="btn ghost" title="Salir del panel">Salir</button>
+      <div class="topbar-menu">
+        <button type="button" id="btn-topbar-menu" class="btn menu-btn" aria-expanded="false" aria-controls="topbar-menu-list" aria-label="Menú">☰</button>
+        <div id="topbar-menu-list" class="topbar-menu-list" hidden>
+          <button type="button" id="btn-toggle-preview" class="btn active">Vista previa</button>
+          <button type="button" id="btn-canvas" class="btn">Lienzo</button>
+          <button type="button" id="btn-export-json" class="btn">Exportar JSON</button>
+          <label class="btn file-label">
+            Importar JSON
+            <input type="file" id="input-import-json" accept="application/json,.json">
+          </label>
+          <a href="../" class="btn" target="_blank" rel="noopener noreferrer">Ver sitio</a>
+          <button type="button" id="btn-logout" class="btn ghost" title="Salir del panel">Salir</button>
+        </div>
+      </div>
     </div>
   </header>
 

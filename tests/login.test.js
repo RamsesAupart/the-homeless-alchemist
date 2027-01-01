@@ -221,6 +221,37 @@ test('panel: la pantalla de acceso trae los textos del v1 y el botón Entrar', (
   assert.ok(js.includes('alchemist_admin_session_v2'));
   // El texto "Contraseña incorrecta." llega del servidor; el panel solo muestra
   // el error que el servidor devuelve.
-  assert.ok(js.includes('login-error'));
-  assert.ok(js.includes('result.error'));
+  assert.ok(js.includes('login-error'));  assert.ok(js.includes('result.error'));
+});
+
+test('panel: el encabezado es como el de la página pública (corazones a la izquierda, verde y dorado a la derecha, resto en el menú hamburguesa)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'admin', 'index.html'), 'utf8');
+  const topbar = html.match(/<header class="topbar">[\s\S]*?<\/header>/);
+  assert.ok(topbar, 'the panel must have a topbar header');
+  const bar = topbar[0];
+  // A la izquierda, el logotipo de corazones de colores (el mismo de acceso).
+  assert.ok(bar.includes('hearts-emblem.png'), 'topbar must show the colourful hearts emblem');
+  // A la derecha, visibles: el letrero verde y el botón dorado Publicar.
+  assert.ok(bar.includes('id="dirty-badge"'), 'green status badge must be in the topbar');
+  assert.ok(bar.includes('id="btn-publish-top"'), 'gold publish button must be in the topbar');
+  // El botón hamburguesa y su lista.
+  assert.ok(bar.includes('id="btn-topbar-menu"'), 'topbar must have a hamburger button');
+  assert.ok(bar.includes('aria-controls="topbar-menu-list"'), 'hamburger must control the menu list');
+  const menu = bar.match(/id="topbar-menu-list"[\s\S]*?<\/div>/);
+  assert.ok(menu, 'topbar must have a menu list');
+  // Los demás controles viven DENTRO del menú, no sueltos en la barra.
+  for (const id of ['btn-toggle-preview', 'btn-canvas', 'btn-export-json', 'input-import-json', 'btn-logout']) {
+    assert.ok(menu[0].includes(`id="${id}"`), `${id} must live inside the hamburger menu`);
+    assert.ok(bar.indexOf(`id="${id}"`) > bar.indexOf('id="topbar-menu-list"'), `${id} must come after the menu list opens`);
+  }
+  assert.ok(menu[0].includes('Ver sitio'), 'Ver sitio must live inside the hamburger menu');
+  assert.ok(!bar.slice(0, bar.indexOf('id="topbar-menu-list"')).includes('id="btn-toggle-preview"'), 'Vista previa must not sit loose in the topbar');
+
+  const css = fs.readFileSync(path.join(ROOT, 'admin', 'admin.css'), 'utf8');
+  assert.ok(css.includes('.topbar .hearts-emblem'), 'stylesheet must size the topbar hearts emblem');
+  assert.ok(css.includes('.topbar-menu-list'), 'stylesheet must style the hamburger menu list');
+
+  const js = fs.readFileSync(path.join(ROOT, 'admin', 'script.js'), 'utf8');
+  assert.ok(js.includes("btn-topbar-menu"), 'script must wire the hamburger button');
+  assert.ok(js.includes('topbar-menu-list'), 'script must wire the menu list');
 });

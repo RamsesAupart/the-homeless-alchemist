@@ -1621,6 +1621,33 @@
       if (state.previewVisible) renderPreview();
     });
 
+    // Menú hamburguesa del encabezado, como el de la página pública:
+    // abre la lista con los demás controles y se cierra al elegir uno,
+    // al pulsar fuera o con Escape.
+    const menuBtn = $('btn-topbar-menu');
+    const menuList = $('topbar-menu-list');
+    if (menuBtn && menuList) {
+      const closeMenu = () => {
+        menuList.hidden = true;
+        menuBtn.setAttribute('aria-expanded', 'false');
+      };
+      menuBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        const open = menuList.hidden;
+        menuList.hidden = !open;
+        menuBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', event => {
+        if (!menuList.hidden && !menuList.contains(event.target) && event.target !== menuBtn) closeMenu();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeMenu();
+      });
+      menuList.addEventListener('click', event => {
+        if (event.target.closest('button, a, label')) closeMenu();
+      });
+    }
+
     $('btn-vp-desktop')?.addEventListener('click', () => setPreviewViewport('desktop'));
 
     $('btn-vp-mobile')?.addEventListener('click', () => setPreviewViewport('mobile'));
