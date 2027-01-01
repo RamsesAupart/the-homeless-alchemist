@@ -1,12 +1,15 @@
-/* Clean, responsive admin studio styles for The Homeless Alchemist (v2). */
+/* Clean, responsive admin studio styles for The Homeless Alchemist (v2).
+   Panel en azul metálico: los grises pasaron a azules metalizados y el
+   amarillo pasó a dorado. El verde (Sin cambios pendientes) queda igual
+   y la pantalla de acceso no se toca. */
 :root {
-  --adm-bg: #111318;
-  --adm-surface: #181c23;
-  --adm-panel: #1f242e;
-  --adm-border: #2e3545;
+  --adm-bg: #0e1d31;
+  --adm-surface: #14283e;
+  --adm-panel: #1b3550;
+  --adm-border: #2e4d6e;
   --adm-ink: #f3f5f8;
-  --adm-muted: #9aa4b8;
-  --adm-gold: #d4a82a;
+  --adm-muted: #a4b6ca;
+  --adm-gold: #c9a227;
   --adm-gold-ink: #171307;
   --adm-danger: #ef5350;
   --adm-ok: #34c77b;
@@ -20,7 +23,8 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--adm-bg);
+  background: linear-gradient(180deg, #132941 0%, #0e1d31 45%, #0b1727 100%);
+  background-attachment: fixed;
   color: var(--adm-ink);
   font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -71,7 +75,7 @@ button { cursor: pointer; }
   color: var(--adm-muted);
 }
 .badge.ok { border-color: rgba(52, 199, 123, .45); color: var(--adm-ok); }
-.badge.warn { border-color: rgba(212, 168, 42, .5); color: var(--adm-gold); }
+.badge.warn { border-color: rgba(201, 162, 39, .5); color: var(--adm-gold); }
 .badge.err { border-color: rgba(239, 83, 80, .5); color: var(--adm-danger); }
 
 .topbar-actions {
@@ -96,7 +100,7 @@ button { cursor: pointer; }
   text-decoration: none;
   transition: border-color .15s, background .15s, opacity .15s;
 }
-.btn:hover { border-color: #4f5b75; background: #262d3a; }
+.btn:hover { border-color: #4a6a92; background: #23405f; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primary {
   background: var(--adm-gold);
@@ -197,7 +201,7 @@ button { cursor: pointer; }
 }
 .section-item.active {
   border-color: var(--adm-gold);
-  background: rgba(212, 168, 42, .12);
+  background: rgba(201, 162, 39, .12);
 }
 .section-item-btn {
   text-align: left;
@@ -236,7 +240,7 @@ button { cursor: pointer; }
   padding: .35rem .55rem;
   border-color: var(--adm-gold);
   color: var(--adm-gold);
-  background: #262d3a;
+  background: #23405f;
 }
 .section-item-actions .section-move-btn:hover {
   background: var(--adm-gold);
@@ -384,7 +388,7 @@ input:focus, textarea:focus, select:focus {
   top: 104px;
   height: calc(100vh - 104px);
   border-left: 1px solid var(--adm-border);
-  background: #0c0e13;
+  background: #0b1828;
   display: flex;
   flex-direction: column;
 }
@@ -411,7 +415,7 @@ input:focus, textarea:focus, select:focus {
   height: 100%;
   border: 1px solid var(--adm-border);
   border-radius: 10px;
-  background: #1c1c1c;
+  background: #10233a;
 }
 .preview-stage.mobile .preview-frame {
   width: 390px;
@@ -427,7 +431,7 @@ input:focus, textarea:focus, select:focus {
 }
 .status-note.ok { border-color: rgba(52, 199, 123, .45); color: #8ef0bb; }
 .status-note.err { border-color: rgba(239, 83, 80, .5); color: #ffb3b1; }
-.status-note.warn { border-color: rgba(212, 168, 42, .5); color: #f6dc8a; }
+.status-note.warn { border-color: rgba(201, 162, 39, .5); color: #e8c65c; }
 
 .password-row {
   display: grid;
