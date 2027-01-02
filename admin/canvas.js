@@ -704,6 +704,70 @@
     return { w, h };
   }
 
+  // Keep a dragged box inside its section: the photo must never fly
+  // off-screen while Ramses drags it with his finger (2027-01-01 21:34
+  // CST — it ended up at X -448, Y -143, half outside the hero, and he
+  // lost sight of it). Viewport coords; sectionRect is a
+  // getBoundingClientRect-like { left, top, width, height }. When the
+  // element is wider/taller than the section, it can slide but must keep
+  // covering the section — it can never leave it entirely. Without a
+  // section rect the box is returned as-is.
+  function clampBoxInSection(left, top, w, h, sectionRect) {
+    if (!sectionRect || !Number.isFinite(sectionRect.left) || !Number.isFinite(sectionRect.top) ||
+      !Number.isFinite(sectionRect.width) || !Number.isFinite(sectionRect.height)) {
+      return { x: Math.round(left), y: Math.round(top) };
+    }
+    let minX = sectionRect.left;
+    let maxX = sectionRect.left + sectionRect.width - w;
+    if (maxX < minX) { const t = minX; minX = maxX; maxX = t; }
+    let minY = sectionRect.top;
+    let maxY = sectionRect.top + sectionRect.height - h;
+    if (maxY < minY) { const t = minY; minY = maxY; maxY = t; }
+    return {
+      x: Math.min(Math.max(left, minX), maxX),
+      y: Math.min(Math.max(top, minY), maxY)
+    };
+  }
+
+  // Closest yellow handle to a press point, within maxDist px of the
+  // handle CENTER. Pure, so the touch rule is unit-testable (see
+  // handleAtPoint for why the center matters on touch).
+  function nearestHandleCenter(points, x, y, maxDist) {
+    let best = null;
+    let bestD = Infinity;
+    for (const p of points || []) {
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < bestD) { bestD = d; best = p.handle; }
+    }
+    return bestD <= maxDist ? best : null;
+  }
+
+  // A resize starts ONLY from a deliberate grab directly on a yellow
+  // handle. On touch a finger is wide: a press that lands on the photo
+  // near a corner used to catch the handle and collapse the photo to its
+  // minimum (Ramses, 21:34 CST — the mask went from 954×544 to 96×88 in
+  // one swipe). So on touch the press must land close to a handle CENTER
+  // (12 px); anything else on the element moves it. Mouse/pen are
+  // precise, so they keep the element hit test.
+  const TOUCH_HANDLE_RADIUS_PX = 12;
+
+  // Natural ("base") size for an element: what "Restablecer tamaño"
+  // restores with one tap, without moving it and without discarding the
+  // draft. Images go back to their full natural proportions at the
+  // section width; anything else goes back to the size the site was
+  // published with (baseEntry), or to automatic when the site never
+  // stored a size for it. metrics is photoMetrics(el) or null. A null
+  // width/height means "no override" (clear it).
+  function naturalSizeBox(kind, baseEntry, sectionW, metrics) {
+    if (kind === 'image' && metrics && metrics.naturalW > 0 && metrics.naturalH > 0) {
+      return imageResizeBox(sectionW, metrics.naturalW, metrics.naturalH, metrics.maxW, metrics.maxH);
+    }
+    if (baseEntry && (baseEntry.w != null || baseEntry.h != null)) {
+      return { w: baseEntry.w != null ? baseEntry.w : null, h: baseEntry.h != null ? baseEntry.h : null };
+    }
+    return { w: null, h: null };
+  }
+
   function formatValue(field, value) {
     if (value === undefined || value === null) return '—';
     if (field === 'position') {
@@ -958,7 +1022,11 @@
     // show whole and undistorted (object-fit: contain), never stretched
     // or cropped. The public page keeps its own rules.
     '.section-extras img, .ev img, .ph img { object-fit: contain; }',
-    '@media (pointer: coarse) { .canvas-handle { width: 28px; height: 28px; margin: -14px 0 0 -14px; } }'
+    // The yellow dot is the aim target on a phone (32 px), but only its
+    // inner 24 px starts a resize (see handleAtPoint): a finger landing
+    // on the photo near a corner must move the photo, not catch the
+    // handle and collapse it.
+    '@media (pointer: coarse) { .canvas-handle { width: 32px; height: 32px; margin: -16px 0 0 -16px; } }'
   ].join('\n');
 
   function parseCanvasId(canvasId) {
@@ -1351,13 +1419,41 @@
       if (typeof opts.onSelectElement === 'function') opts.onSelectElement(canvasId);
     }
 
+    // Which yellow handle (if any) a press grabs. Mouse/pen use the
+    // element hit test (precise cursor). Touch uses the distance to each
+    // visible handle's center (see TOUCH_HANDLE_RADIUS_PX): the handle
+    // dot is 32 px wide on a phone, but only its inner 24 px starts a
+    // resize — a finger landing on the photo near a corner moves the
+    // photo instead of collapsing it.
+    function handleAtPoint(e) {
+      if (!e || !e.target || !e.target.closest) return null;
+      if (e.pointerType !== 'touch') return e.target.closest('.canvas-handle');
+      const fdoc = frame.contentDocument;
+      if (!fdoc) return null;
+      const ov = fdoc.getElementById('canvas-overlay');
+      if (!ov) return null;
+      const points = Array.from(ov.querySelectorAll('.canvas-handle'))
+        .filter(h => h && h.style && h.style.display !== 'none' && typeof h.getBoundingClientRect === 'function')
+        .map(h => {
+          const r = h.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, handle: h };
+        });
+      return nearestHandleCenter(points, e.clientX, e.clientY, TOUCH_HANDLE_RADIUS_PX);
+    }
+
     function onPointerDown(e) {
-      const handleEl = e.target && e.target.closest ? e.target.closest('.canvas-handle') : null;
+      const handleEl = handleAtPoint(e);
       let targetEl = null;
       if (handleEl && selectedId) {
         targetEl = selectedElement();
       } else {
         targetEl = e.target && e.target.closest ? e.target.closest('[data-canvas-id]') : null;
+        // A touch that lands on a handle's outer ring is still a press on
+        // the photo corner: it moves the selected element, it never
+        // deselects it (the distance rule above said "not a handle").
+        if (!targetEl && selectedId && e.target && e.target.closest && e.target.closest('.canvas-handle')) {
+          targetEl = selectedElement();
+        }
       }
       if (!targetEl) {
         select(null);
@@ -1508,6 +1604,14 @@
       return { x, y, guideX, guideY, centerX, centerY };
     }
 
+    // Clamp a dragged box (viewport coords) inside its section, so the
+    // element can never be dragged off-screen.
+    function clampMoveToSection(x, y, w, h, el) {
+      const section = el && el.closest ? el.closest('section, .hero') : null;
+      const rect = section && section.getBoundingClientRect ? section.getBoundingClientRect() : null;
+      return clampBoxInSection(x, y, w, h, rect);
+    }
+
     function moveDrag(dx, dy) {
       const el = drag.el;
       if (drag.isExtra) {
@@ -1516,8 +1620,11 @@
         const section = el.closest ? el.closest('section, .hero') : null;
         const sectionRect = section ? section.getBoundingClientRect() : null;
         const snapped = snapMove(drag.rect.left + dx, drag.rect.top + dy, drag.startGeom.w, drag.startGeom.h, el);
-        let newX = snapped.x;
-        let newY = snapped.y;
+        // The box stays inside its section: a finger drag must never
+        // carry the element off-screen (Ramses lost the photo at X -448).
+        const clamped = clampBoxInSection(snapped.x, snapped.y, drag.startGeom.w, drag.startGeom.h, sectionRect);
+        let newX = clamped.x;
+        let newY = clamped.y;
         if (sectionRect) {
           newX = Math.round(snapped.x - sectionRect.left);
           newY = Math.round(snapped.y - sectionRect.top);
@@ -1534,8 +1641,9 @@
         const naturalLeft = drag.rect.left - startDx;
         const naturalTop = drag.rect.top - startDy;
         const snapped = snapMove(naturalLeft + startDx + dx, naturalTop + startDy + dy, drag.rect.width, drag.rect.height, el);
-        const newDx = snapped.x - naturalLeft;
-        const newDy = snapped.y - naturalTop;
+        const clamped = clampMoveToSection(snapped.x, snapped.y, drag.rect.width, drag.rect.height, el);
+        const newDx = clamped.x - naturalLeft;
+        const newDy = clamped.y - naturalTop;
         el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
         drag.live = { dx: newDx, dy: newDy };
         showGuides(snapped.guideX !== null && snapped.guideX !== undefined ? snapped.guideX : snapped.centerX,
@@ -1833,6 +1941,64 @@
 
     // Align the selected element inside its section (Paso 8).
     // h: 'left' | 'center' | 'right'; v: 'top' | 'middle' | 'bottom'.
+    // The size the site was published with, for one element (the draft
+    // may have moved/resized it since). Used by "Restablecer tamaño".
+    function getBaseEntry(sectionId, key) {
+      const base = baseContent();
+      if (!base || !base.sections) return null;
+      const sec = base.sections.find(s => s.id === sectionId);
+      if (!sec || !sec.data || !sec.data.layout) return null;
+      const entry = schema.normalizeLayoutEntry(sec.data.layout[key]);
+      return entry || null;
+    }
+
+    // "Restablecer tamaño": one tap puts the selected element back to its
+    // natural/base size — the mask photo to its full natural proportions
+    // at the section width — without moving it and without discarding the
+    // draft (Ramses collapsed the photo to 96×88 and had no way back).
+    // Position (dx/dy for built-ins, x/y for extras) is untouched.
+    function resetSizeSelected() {
+      if (!selectedId) return;
+      const parsed = parseCanvasId(selectedId);
+      if (!parsed) return;
+      const el = selectedElement();
+      if (!el) return;
+      const kind = elementResizeKind(parsed, el);
+      const section = el.closest ? el.closest('section, .hero') : null;
+      const sectionRect = section && section.getBoundingClientRect ? section.getBoundingClientRect() : null;
+      const fwin = frame.contentWindow;
+      const sectionW = sectionRect ? sectionRect.width
+        : (fwin && Number.isFinite(fwin.innerWidth) ? fwin.innerWidth : 280);
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        if (!ex) return;
+        // Extra images go back to the photo's natural size at the section
+        // width; other extras go back to the size they are created with
+        // (there is no published size to restore for them).
+        let box = { w: 280, h: 64 };
+        if (kind === 'image') {
+          const m = photoMetrics(el);
+          if (m) box = imageResizeBox(sectionW, m.naturalW, m.naturalH, m.maxW, m.maxH);
+        }
+        ex.geometry = ex.geometry || {};
+        ex.geometry.w = box.w;
+        ex.geometry.h = box.h;
+        ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+      } else {
+        const base = getBaseEntry(parsed.sectionId, parsed.key);
+        const box = naturalSizeBox(kind, base, sectionW, photoMetrics(el));
+        // A null size clears the override (the element goes back to
+        // automatic); dx/dy are never written here.
+        setLayoutField(parsed.sectionId, parsed.key, 'w', box.w);
+        setLayoutField(parsed.sectionId, parsed.key, 'h', box.h);
+      }
+      saveSoon();
+      renderCanvas();
+      refreshInspector();
+      refreshToolbar();
+    }
+
     function alignSelected(h, v) {
       if (!selectedId) return;
       const el = selectedElement();
@@ -2179,6 +2345,10 @@
           refreshToolbar();
         }));
       }
+      // One tap back to the natural size (see resetSizeSelected): the
+      // photo to its full proportions at the section width, anything else
+      // to the size the site was published with. Position is untouched.
+      row4.appendChild(cbtn('Restablecer tamaño', 'btn small', () => { resetSizeSelected(); }));
       grid.appendChild(row4);
     }
 
@@ -2320,6 +2490,12 @@
         srcRow.appendChild(pickBtn);
         grid.appendChild(srcRow);
       }
+      // One tap back to the natural size (see resetSizeSelected), next to
+      // where the layout Inspector keeps its reset buttons. Position is
+      // untouched, and the draft is not discarded.
+      const rowSize = cel('div', 'field-row-2');
+      rowSize.appendChild(cbtn('Restablecer tamaño', 'btn small', () => { resetSizeSelected(); }));
+      grid.appendChild(rowSize);
     }
 
     // Section-level settings (audit C7): what no single element owns —
@@ -2771,6 +2947,9 @@
     rebaseDraft,
     alignRect,
     imageResizeBox,
+    clampBoxInSection,
+    nearestHandleCenter,
+    naturalSizeBox,
     createController
   };
 });
