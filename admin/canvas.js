@@ -682,6 +682,28 @@
     return { left: Math.round(left), top: Math.round(top) };
   }
 
+  // Box for an image resized to a new width: the height always comes from
+  // the photo's own natural shape, never from the box's current size, and
+  // it honors the photo's CSS caps (max-width / max-height in px, or
+  // Infinity when there is none). The box used to take its height from the
+  // rendered box — for the mask banner that height was already the
+  // max-height crop (34rem), so every resize re-cropped the photo and it
+  // looked like a zoom into one part instead of the whole photo scaled.
+  // newW/naturalW/naturalH in px; maxW/maxH in px or Infinity.
+  function imageResizeBox(newW, naturalW, naturalH, maxW, maxH) {
+    let w = Math.max(24, Math.round(newW / 8) * 8);
+    // The cap is a maximum: round it down so the box never shows wider
+    // than the photo is allowed to render.
+    if (Number.isFinite(maxW)) w = Math.min(w, Math.max(24, Math.floor(maxW / 8) * 8));
+    let h = w;
+    if (naturalW > 0 && naturalH > 0) {
+      const uncapped = w * naturalH / naturalW;
+      const capped = Number.isFinite(maxH) ? Math.min(uncapped, maxH) : uncapped;
+      h = Math.max(24, Math.round(capped / 8) * 8);
+    }
+    return { w, h };
+  }
+
   function formatValue(field, value) {
     if (value === undefined || value === null) return '—';
     if (field === 'position') {
@@ -932,6 +954,10 @@
     '.canvas-guide { position: absolute; background: #e85d8a; pointer-events: none; }',
     '.canvas-guide.v { width: 1px; top: 0; bottom: 0; }',
     '.canvas-guide.h { height: 1px; left: 0; right: 0; }',
+    // Canvas-only safety net: a photo whose box was sized wrong must still
+    // show whole and undistorted (object-fit: contain), never stretched
+    // or cropped. The public page keeps its own rules.
+    '.section-extras img, .ev img, .ph img { object-fit: contain; }',
     '@media (pointer: coarse) { .canvas-handle { width: 28px; height: 28px; margin: -14px 0 0 -14px; } }'
   ].join('\n');
 
@@ -1307,6 +1333,10 @@
       fdoc.addEventListener('pointermove', onPointerMove, true);
       fdoc.addEventListener('pointerup', onPointerUp, true);
       fdoc.addEventListener('pointercancel', onPointerUp, true);
+      // If the press is released outside the iframe (or the iframe loses
+      // focus mid-drag), no pointerup ever reaches us: drop the drag
+      // instead of leaving the resize handle "active".
+      fwin.addEventListener('blur', cancelDrag);
       fdoc.addEventListener('click', e => e.preventDefault(), true);
       fdoc.addEventListener('scroll', () => positionOverlay(), true);
       fwin.addEventListener('resize', () => positionOverlay());
@@ -1349,6 +1379,10 @@
       // A flow extra (no geometry yet) drags with its real rendered size,
       // not the assumed 280×64, so the snap guides line up with the element.
       const geom = parsed.isExtra ? getExtraGeometry(parsed.sectionId, parsed.key) : null;
+      // A resize starts ONLY from a deliberate grab of a yellow handle;
+      // any press on the element itself moves it. The mode is decided
+      // here, from this press alone — nothing from a previous drag
+      // survives the release (see cancelDrag).
       drag = {
         canvasId,
         sectionId: parsed.sectionId,
@@ -1370,6 +1404,13 @@
 
     function onPointerMove(e) {
       if (!drag) return;
+      // The press is gone but no pointerup reached us (it happened outside
+      // the iframe): this move is not a drag. Drop it without saving, or
+      // the element keeps resizing after the release.
+      if (typeof e.buttons === 'number' && e.buttons === 0) {
+        cancelDrag();
+        return;
+      }
       e.preventDefault();
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
@@ -1381,6 +1422,17 @@
       }
       if (drag.mode === 'move') moveDrag(dx, dy);
       else resizeDrag(dx, dy);
+      positionOverlay();
+    }
+
+    // Drop an in-flight drag without saving it: used when the release was
+    // missed (pointerup outside the iframe, window blur). The drag state
+    // must never survive the release, or the next drag on the element
+    // keeps resizing it instead of moving it.
+    function cancelDrag() {
+      if (!drag) return;
+      drag = null;
+      hideGuides();
       positionOverlay();
     }
 
@@ -1491,6 +1543,29 @@
       }
     }
 
+    // The photo an element shows, with its own natural shape and CSS caps
+    // in px (max-width / max-height from the computed style, or Infinity).
+    // Used when resizing an image: the box must follow the photo, never
+    // the other way around. Returns null when the photo is not loaded yet.
+    function photoMetrics(el) {
+      if (!el) return null;
+      const img = el.tagName === 'IMG' ? el : (el.querySelector ? el.querySelector('img') : null);
+      if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+      let maxW = Infinity;
+      let maxH = Infinity;
+      try {
+        const fwin = frame.contentWindow;
+        if (fwin && typeof fwin.getComputedStyle === 'function') {
+          const cs = fwin.getComputedStyle(img);
+          const mw = parseFloat(cs.maxWidth);
+          const mh = parseFloat(cs.maxHeight);
+          if (Number.isFinite(mw)) maxW = mw;
+          if (Number.isFinite(mh)) maxH = mh;
+        }
+      } catch (e) { /* computed style unavailable: caps stay infinite */ }
+      return { naturalW: img.naturalWidth, naturalH: img.naturalHeight, maxW, maxH };
+    }
+
     // How this element resizes in the Lienzo. Text boxes resize by width
     // only: the text reflows inside the box and the height follows it, so
     // a narrower box never clips its text. Images resize by width only
@@ -1545,10 +1620,22 @@
           drag.live = { w: newW, h: null };
         }
       } else if (kind === 'image') {
-        // Width only, keeping the photo's shape: the height follows the
-        // width by the ratio it had when the drag started.
-        const aspect = drag.rect.width ? drag.rect.height / drag.rect.width : 1;
-        newH = Math.max(24, Math.round((newW * aspect) / 8) * 8);
+        // The whole photo scales: the height comes from the photo's own
+        // natural shape and its CSS caps (see photoMetrics), never from
+        // the box's current size. The old code took the aspect from the
+        // box, whose height was already the max-height crop — so the
+        // resized photo kept the cropped shape and looked like a zoom
+        // into one part. When the photo is not loaded yet, fall back to
+        // the box's aspect, as before.
+        const m = photoMetrics(el);
+        if (m) {
+          const box = imageResizeBox(newW, m.naturalW, m.naturalH, m.maxW, m.maxH);
+          newW = box.w;
+          newH = box.h;
+        } else {
+          const aspect = drag.rect.width ? drag.rect.height / drag.rect.width : 1;
+          newH = Math.max(24, Math.round((newW * aspect) / 8) * 8);
+        }
         el.style.width = newW + 'px';
         el.style.height = newH + 'px';
         drag.live = { w: newW, h: newH };
@@ -1875,6 +1962,33 @@
       positionOverlay();
     }
 
+    // Position and size as plain text, never as boxes: Ramses never types
+    // these numbers — they fill themselves in when he drags or resizes.
+    // The readout refreshes whenever the Inspector does (select, end of
+    // a drag/resize, commit), so it always shows the live box.
+    function positionReadout(parsed) {
+      const note = cel('div', 'status-note');
+      const el = selectedElement();
+      const rect = el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      let pos = '';
+      let size = '';
+      if (parsed.isExtra) {
+        const g = getExtraGeometry(parsed.sectionId, parsed.key) || { x: 40, y: 40, w: 280, h: 64 };
+        pos = 'Posición: X ' + g.x + ' · Y ' + g.y;
+        size = rect
+          ? ('Tamaño: ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px')
+          : ('Tamaño: ' + g.w + ' × ' + g.h + ' px');
+      } else {
+        const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+        pos = 'Desplazamiento: X ' + (entry.dx || 0) + ' · Y ' + (entry.dy || 0);
+        if (rect) size = 'Tamaño: ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px';
+        else if (entry.w || entry.h) size = 'Tamaño: ' + (entry.w || 'auto') + ' × ' + (entry.h || 'auto') + ' px';
+        else size = 'Tamaño: automático';
+      }
+      note.textContent = pos + ' — ' + size;
+      return note;
+    }
+
     function refreshInspector() {
       if (!inspectorCard) return;
       inspectorCard.textContent = '';
@@ -2022,26 +2136,9 @@
           applySettings();
         }));
       }
-      const row1 = cel('div', 'field-row-2');
-      row1.appendChild(numField('X (px, desde su lugar)', entry.dx || 0, val => {
-        setLayoutField(parsed.sectionId, parsed.key, 'dx', val || 0);
-        liveApply(el => { el.style.transform = 'translate(' + (val || 0) + 'px, ' + (((getEffectiveEntry(parsed.sectionId, parsed.key) || {}).dy) || 0) + 'px)'; });
-      }, commit));
-      row1.appendChild(numField('Y (px, desde su lugar)', entry.dy || 0, val => {
-        setLayoutField(parsed.sectionId, parsed.key, 'dy', val || 0);
-        liveApply(el => { el.style.transform = 'translate(' + (((getEffectiveEntry(parsed.sectionId, parsed.key) || {}).dx) || 0) + 'px, ' + (val || 0) + 'px)'; });
-      }, commit));
-      grid.appendChild(row1);
-      const row2 = cel('div', 'field-row-2');
-      row2.appendChild(numField('Ancho (px, vacío = auto)', entry.w || '', val => {
-        setLayoutField(parsed.sectionId, parsed.key, 'w', val);
-        liveApply(el => { el.style.width = val ? val + 'px' : ''; });
-      }, commit));
-      row2.appendChild(numField('Alto (px, vacío = auto)', entry.h || '', val => {
-        setLayoutField(parsed.sectionId, parsed.key, 'h', val);
-        liveApply(el => { el.style.height = val ? val + 'px' : ''; });
-      }, commit));
-      grid.appendChild(row2);
+      // No number boxes for position/size here: they fill themselves in
+      // as plain text when the element is dragged or resized.
+      grid.appendChild(positionReadout(parsed));
       const row3 = cel('div', 'field-row-2');
       row3.appendChild(selectField('Fuente', [{ value: '', label: '— (la del sitio)' }].concat(FONT_OPTIONS), entry.fontFamily || '', val => {
         setLayoutField(parsed.sectionId, parsed.key, 'fontFamily', val || null);
@@ -2101,26 +2198,9 @@
         extra.geometry[field] = val;
         extra.geometry = schema.normalizeGeometry(extra.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
       };
-      const row1 = cel('div', 'field-row-2');
-      row1.appendChild(numField('X (px, desde la esquina de la sección)', g.x, val => {
-        setGeom('x', val || 0);
-        liveApply(el => { el.style.left = (val || 0) + 'px'; });
-      }, commit));
-      row1.appendChild(numField('Y (px, desde arriba de la sección)', g.y, val => {
-        setGeom('y', val || 0);
-        liveApply(el => { el.style.top = (val || 0) + 'px'; });
-      }, commit));
-      grid.appendChild(row1);
-      const row2 = cel('div', 'field-row-2');
-      row2.appendChild(numField('Ancho (px)', g.w, val => {
-        setGeom('w', val || 280);
-        liveApply(el => { el.style.width = (val || 280) + 'px'; });
-      }, commit));
-      row2.appendChild(numField('Alto (px)', g.h, val => {
-        setGeom('h', val || 64);
-        liveApply(el => { el.style.height = (val || 64) + 'px'; });
-      }, commit));
-      grid.appendChild(row2);
+      // No number boxes for position/size here either: plain text that
+      // fills itself in when the element is dragged or resized.
+      grid.appendChild(positionReadout(parsed));
       const row3 = cel('div', 'field-row-2');
       row3.appendChild(numField('Capa (z, más alto = encima)', g.z || 0, val => {
         setGeom('z', val || 0);
@@ -2690,6 +2770,7 @@
     nextExtraZ,
     rebaseDraft,
     alignRect,
+    imageResizeBox,
     createController
   };
 });
