@@ -212,24 +212,38 @@
    * Keys are stable ids used by data.layout and data-canvas-id attributes;
    * labels are the Spanish names shown in the canvas layers list.
    */
+  // Every element Ramses can touch in the Lienzo: the keys are stable ids
+  // used by data.layout and data-canvas-id attributes. The list mirrors
+  // what the section form can edit (see auditoria-formulario-lienzo):
+  // cards, photos, slides, steps and buttons are all touchable, so
+  // touching one can open its full settings in the Inspector.
   function canvasElementKeys(section) {
     const d = (section && section.data) || {};
     const keys = [];
     const push = (key, label) => keys.push({ key, label });
+    const items = Array.isArray(d.items) ? d.items : [];
+    const grid = Array.isArray(d.grid) ? d.grid : [];
     switch (section && section.kind) {
       case 'hero':
         push('title', 'Título');
         (Array.isArray(d.lines) ? d.lines : []).forEach((_, i) => push('line-' + (i + 1), 'Línea ' + (i + 1)));
         (Array.isArray(d.buttons) ? d.buttons : []).forEach((b, i) =>
           push('button-' + (b && b.id ? b.id : 'btn-' + (i + 1)), 'Botón: ' + ((b && b.label) || ('#' + (i + 1)))));
+        (Array.isArray(d.slides) ? d.slides : []).forEach((_, i) => push('slide-' + (i + 1), 'Slide ' + (i + 1)));
+        if (d.banner && d.banner.src) push('banner', 'Imagen del banner');
         break;
       case 'welcome':
         push('title', 'Título');
+        (Array.isArray(d.columns) ? d.columns : []).forEach((_, i) => {
+          push('column-' + (i + 1) + '-heading', 'Columna ' + (i + 1) + ' · Subtítulo');
+          push('column-' + (i + 1) + '-text', 'Columna ' + (i + 1) + ' · Texto');
+        });
         push('image', 'Imagen');
         break;
       case 'video':
         push('title', 'Título');
         push('subtitle', 'Subtítulo');
+        if (d.video) push('video', 'Video');
         break;
       case 'marketing':
         push('title', 'Título');
@@ -237,46 +251,70 @@
         push('image', 'Imagen');
         break;
       case 'events':
+      case 'identity': {
         push('title', 'Título');
+        items.forEach((item, i) => {
+          if (item && item.title) push('item-' + (i + 1) + '-title', 'Tarjeta ' + (i + 1) + ' · Título');
+          if (item && item.subtitle) push('item-' + (i + 1) + '-subtitle', 'Tarjeta ' + (i + 1) + ' · Subtítulo');
+          if (item && item.image) push('item-' + (i + 1) + '-image', 'Tarjeta ' + (i + 1) + ' · Foto');
+          if (item && item.video) push('item-' + (i + 1) + '-video', 'Tarjeta ' + (i + 1) + ' · Video');
+        });
+        if (section.kind === 'identity') push('closing', 'Frase de cierre');
         break;
-      case 'identity':
-        push('title', 'Título');
-        push('closing', 'Frase de cierre');
-        break;
+      }
       case 'collection':
         push('title', 'Título');
+        push('prev', 'Botón anterior');
+        push('next', 'Botón siguiente');
+        items.forEach((_, i) => push('item-' + (i + 1), 'Foto ' + (i + 1)));
+        grid.forEach((_, i) => push('grid-' + (i + 1), 'Cuadrícula ' + (i + 1)));
         break;
       case 'gallery':
         push('title', 'Título');
         push('text', 'Texto');
+        grid.forEach((_, i) => push('grid-' + (i + 1), 'Foto ' + (i + 1)));
         break;
       case 'carousel':
         push('title', 'Título');
+        push('text', 'Texto');
+        items.forEach((_, i) => push('item-' + (i + 1), 'Foto ' + (i + 1)));
         break;
       case 'form':
         push('title', 'Título');
         push('text', 'Texto');
+        push('button', 'Botón');
         break;
       case 'howto':
         push('title', 'Título');
         push('lead', 'Introducción');
+        (Array.isArray(d.images) ? d.images : []).forEach((_, i) => push('image-' + (i + 1), 'Imagen ' + (i + 1)));
+        (Array.isArray(d.steps) ? d.steps : []).forEach((_, i) => push('step-' + (i + 1), 'Paso ' + (i + 1)));
         break;
       case 'subscribe':
         push('title', 'Título');
         push('text', 'Descripción');
+        push('button', 'Botón');
         break;
       case 'reservations':
         push('title', 'Título');
         push('text', 'Texto');
+        push('button', 'Botón');
         break;
       case 'contact':
         push('title', 'Título');
+        push('email', 'Correo mostrado');
+        push('emailLink', 'Enlace de correo');
         push('lead', 'Texto descriptivo');
+        push('cta', 'Botón');
+        push('phone', 'Teléfono');
+        push('business', 'Nombre del negocio');
+        (Array.isArray(d.hours) ? d.hours : []).forEach((_, i) => push('hours-' + (i + 1), 'Horario ' + (i + 1)));
         break;
       case 'custom':
         push('title', 'Título');
         push('text', 'Texto');
         push('image', 'Imagen');
+        if (d.video) push('video', 'Video');
         break;
       default:
         push('title', 'Título');
@@ -313,7 +351,18 @@
     const dy = Number(entry.dy) || 0;
     if (dx || dy) node.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
     if (entry.w) node.style.width = entry.w + 'px';
-    if (entry.h) node.style.height = entry.h + 'px';
+    // Text never gets a fixed height: a long text wraps and a fixed height
+    // would clip it (the shovel button did exactly that on phone width, and
+    // the same rule already applies to button/text extras below). The height
+    // is a minimum instead, so the box grows to fit its text.
+    if (entry.h) {
+      const tag = node.tagName || '';
+      if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'P' || tag === 'A' || tag === 'SPAN') {
+        node.style.minHeight = entry.h + 'px';
+      } else {
+        node.style.height = entry.h + 'px';
+      }
+    }
     if (entry.fontFamily && schema.FONT_STACKS[entry.fontFamily]) {
       node.style.fontFamily = schema.FONT_STACKS[entry.fontFamily];
     }
@@ -511,17 +560,18 @@
 
   /**
    * Position one extra with canvas geometry inside an overlay layer.
-   * Buttons keep their canvas height as a minimum, not a fixed height:
-   * a long label wraps to two lines and a fixed height clips the second
-   * line (the shovel button did exactly that on phone width). The pill
-   * grows to fit its text instead; anything else keeps its fixed height.
+   * Buttons and texts keep their canvas height as a minimum, not a fixed
+   * height: a long label wraps to two lines and a fixed height clips the
+   * second line (the shovel button did exactly that on phone width), and
+   * a text box must grow when its text reflows to a narrower width. The
+   * box grows to fit its text instead; anything else keeps its fixed height.
    */
   function applyPositionedGeometry(node, item, g) {
     node.style.position = 'absolute';
     node.style.left = g.x + 'px';
     node.style.top = g.y + 'px';
     node.style.width = g.w + 'px';
-    if (item && item.type === 'button') {
+    if (item && (item.type === 'button' || item.type === 'text')) {
       node.style.minHeight = g.h + 'px';
     } else {
       node.style.height = g.h + 'px';
@@ -635,6 +685,7 @@
       img.setAttribute('src', src);
       img.setAttribute('alt', (slide && slide.alt) || '');
       if (idx > 0) img.setAttribute('loading', 'lazy');
+      applyElementLayout(doc, img, section, 'slide-' + (idx + 1), options);
       hero.appendChild(img);
     });
 
@@ -691,6 +742,11 @@
       const bannerSrc = resolveAssetSrc(d.banner.src, options.assetBase);
       if (bannerSrc) {
         const mask = el(doc, 'div', 'mask');
+        // The banner photo is a canvas element: Ramses resizes it in the
+        // Lienzo (e.g. to half the section), so it needs its canvas id and
+        // layout like every other element. Its <img> fills the div width,
+        // so a layout width on the div resizes the photo keeping its shape.
+        applyElementLayout(doc, mask, section, 'banner', options);
         const img = doc.createElement('img');
         img.setAttribute('src', bannerSrc);
         img.setAttribute('alt', d.banner.alt || '');
@@ -715,10 +771,18 @@
     }
 
     const two = el(doc, 'div', 'two');
-    (Array.isArray(d.columns) ? d.columns : []).forEach(col => {
+    (Array.isArray(d.columns) ? d.columns : []).forEach((col, idx) => {
       const cell = doc.createElement('div');
-      if (col && col.heading) cell.appendChild(el(doc, 'h3', '', col.heading));
-      if (col && col.text) cell.appendChild(el(doc, 'p', 'lead', col.text));
+      if (col && col.heading) {
+        const h3 = el(doc, 'h3', '', col.heading);
+        applyElementLayout(doc, h3, section, 'column-' + (idx + 1) + '-heading', options);
+        cell.appendChild(h3);
+      }
+      if (col && col.text) {
+        const p = el(doc, 'p', 'lead', col.text);
+        applyElementLayout(doc, p, section, 'column-' + (idx + 1) + '-text', options);
+        cell.appendChild(p);
+      }
       two.appendChild(cell);
     });
     wrap.appendChild(two);
@@ -765,6 +829,7 @@
       const safe = String(section.id || 'video').replace(/[^A-Za-z0-9_-]/g, '') || 'video';
       videoBox.setAttribute('id', 'vbox-' + safe);
       videoBox.className = videoBox.className ? videoBox.className + ' video-main' : 'video-main';
+      applyElementLayout(doc, videoBox, section, 'video', options);
       const iframe = videoBox.querySelector ? videoBox.querySelector('iframe') : videoBox.firstChild;
       if (iframe) iframe.setAttribute('id', 'vid-' + safe);
       wrap.appendChild(videoBox);
@@ -882,7 +947,10 @@
       let hasVideo = false;
       if (item && item.video) {
         const frame = buildExternalVideoFrame(doc, item.video, item.title, options.eagerMedia);
-        if (frame) { row.appendChild(frame); hasVideo = true; }
+        if (frame) {
+          applyElementLayout(doc, frame, section, 'item-' + (idx + 1) + '-video', options);
+          row.appendChild(frame); hasVideo = true;
+        }
       }
       // A card with a video shows only the video: the photo below it does not
       // belong there once the video plays. A card without a video keeps its
@@ -894,12 +962,21 @@
           img.setAttribute('src', imgSrc);
           img.setAttribute('alt', (item.image && item.image.alt) || item.title || '');
           img.setAttribute('loading', 'lazy');
+          applyElementLayout(doc, img, section, 'item-' + (idx + 1) + '-image', options);
           row.appendChild(img);
         }
       }
       const txt = el(doc, 'div', 'txt');
-      if (item && item.title) txt.appendChild(el(doc, 'h3', '', item.title));
-      if (item && item.subtitle) txt.appendChild(el(doc, 'p', '', item.subtitle));
+      if (item && item.title) {
+        const h3 = el(doc, 'h3', '', item.title);
+        applyElementLayout(doc, h3, section, 'item-' + (idx + 1) + '-title', options);
+        txt.appendChild(h3);
+      }
+      if (item && item.subtitle) {
+        const p = el(doc, 'p', '', item.subtitle);
+        applyElementLayout(doc, p, section, 'item-' + (idx + 1) + '-subtitle', options);
+        txt.appendChild(p);
+      }
       row.appendChild(txt);
       wrap.appendChild(row);
     });
@@ -915,7 +992,7 @@
     // collection section (renderSite passes it in as options.collectionGrid);
     // it renders ONLY here, after Identity, never after Events.
     if (isGold) {
-      const gridNode = buildCollectionGrid(doc, options && options.collectionGrid, options);
+      const gridNode = buildCollectionGrid(doc, options && options.collectionGrid, options, options && options.collectionSection);
       if (gridNode) wrap.appendChild(gridNode);
     }
 
@@ -926,12 +1003,14 @@
 
   // Product grid (GoDaddy's collection grid). Items with an empty src are
   // skipped: they are slots to fill in later. Returns null when nothing
-  // renders, so the caller adds no empty container.
-  function buildCollectionGrid(doc, gridItems, options) {
+  // renders, so the caller adds no empty container. gridSection is the
+  // section the grid data belongs to (the collection section when the grid
+  // renders inside Identity), so each photo gets its canvas id there.
+  function buildCollectionGrid(doc, gridItems, options, gridSection) {
     const items = Array.isArray(gridItems) ? gridItems : [];
     const grid = el(doc, 'div', 'grid');
     let gridCount = 0;
-    items.forEach(item => {
+    items.forEach((item, idx) => {
       const src = resolveAssetSrc(item && item.src, options && options.assetBase);
       if (!src) return;
       gridCount += 1;
@@ -939,6 +1018,7 @@
       img.setAttribute('src', src);
       img.setAttribute('alt', (item && item.alt) || '');
       img.setAttribute('loading', 'lazy');
+      if (gridSection) applyElementLayout(doc, img, gridSection, 'grid-' + (idx + 1), options);
       grid.appendChild(img);
     });
     return gridCount ? grid : null;
@@ -961,7 +1041,7 @@
 
     const items = Array.isArray(d.items) ? d.items : [];
     let validCount = 0;
-    items.forEach(item => {
+    items.forEach((item, idx) => {
       const src = resolveAssetSrc(item && item.src, options.assetBase);
       if (!src) return;
       validCount += 1;
@@ -969,6 +1049,7 @@
       img.setAttribute('src', src);
       img.setAttribute('alt', (item && item.alt) || '');
       img.setAttribute('loading', 'lazy');
+      applyElementLayout(doc, img, section, 'item-' + (idx + 1), options);
       track.appendChild(img);
     });
     gal.appendChild(track);
@@ -978,12 +1059,14 @@
     prev.setAttribute('id', 'gp');
     prev.setAttribute('type', 'button');
     prev.setAttribute('aria-label', 'Previous');
+    applyElementLayout(doc, prev, section, 'prev', options);
     const counter = el(doc, 'span', '', validCount ? '1/' + validCount : '0/0');
     counter.setAttribute('id', 'gc');
     const next = el(doc, 'button', '', d.nextLabel || '›');
     next.setAttribute('id', 'gn');
     next.setAttribute('type', 'button');
     next.setAttribute('aria-label', 'Next');
+    applyElementLayout(doc, next, section, 'next', options);
 
     gnav.appendChild(prev);
     gnav.appendChild(counter);
@@ -1013,7 +1096,7 @@
       applyElementLayout(doc, lead, section, 'text', options);
       wrap.appendChild(lead);
     }
-    const gridNode = buildCollectionGrid(doc, d.grid, options);
+    const gridNode = buildCollectionGrid(doc, d.grid, options, section);
     if (gridNode) wrap.appendChild(gridNode);
 
     appendExtras(doc, section, options, sec, wrap);
@@ -1036,6 +1119,13 @@
       applyElementLayout(doc, h2, section, 'title', options);
       wrap.appendChild(h2);
     }
+    // The optional text was a dead form field: the form offered it but the
+    // site never showed it. It renders like the gallery's text now.
+    if (d.text) {
+      const lead = el(doc, 'p', 'lead ctr', d.text);
+      applyElementLayout(doc, lead, section, 'text', options);
+      wrap.appendChild(lead);
+    }
 
     const safe = String(section.id || 'gal').replace(/[^A-Za-z0-9_-]/g, '') || 'gal';
     const gal = el(doc, 'div', 'gal gal-template');
@@ -1044,7 +1134,7 @@
 
     const items = Array.isArray(d.items) ? d.items : [];
     let validCount = 0;
-    items.forEach(item => {
+    items.forEach((item, idx) => {
       const src = resolveAssetSrc(item && item.src, options.assetBase);
       if (!src) return;
       validCount += 1;
@@ -1052,6 +1142,7 @@
       img.setAttribute('src', src);
       img.setAttribute('alt', (item && item.alt) || '');
       img.setAttribute('loading', 'lazy');
+      applyElementLayout(doc, img, section, 'item-' + (idx + 1), options);
       track.appendChild(img);
     });
     gal.appendChild(track);
@@ -1114,6 +1205,7 @@
     form.appendChild(msgInput);
     const submit = el(doc, 'button', 'canvas-button canvas-button-gold canvas-button-size-medium canvas-button-shadow-soft canvas-button-shape-pill', d.buttonLabel || 'Enviar por WhatsApp');
     submit.setAttribute('type', 'submit');
+    applyElementLayout(doc, submit, section, 'button', options);
     form.appendChild(submit);
     const status = el(doc, 'p', 'form-status', '');
     status.hidden = true;
@@ -1147,6 +1239,7 @@
       btns.style.justifyContent = 'center';
       const cta = el(doc, 'a', 'btn', d.buttonLabel);
       buildLinkAttributes(cta, href);
+      applyElementLayout(doc, cta, section, 'button', options);
       btns.appendChild(cta);
       wrap.appendChild(btns);
     }
@@ -1173,13 +1266,14 @@
     }
 
     const ph = el(doc, 'div', 'ph');
-    (Array.isArray(d.images) ? d.images : []).forEach(imgRef => {
+    (Array.isArray(d.images) ? d.images : []).forEach((imgRef, idx) => {
       const src = resolveAssetSrc(imgRef && imgRef.src, options.assetBase);
       if (!src) return;
       const img = el(doc, 'img', imgRef.tall ? 'tall' : '');
       img.setAttribute('src', src);
       img.setAttribute('alt', imgRef.alt || '');
       img.setAttribute('loading', 'lazy');
+      applyElementLayout(doc, img, section, 'image-' + (idx + 1), options);
       ph.appendChild(img);
     });
     wrap.appendChild(ph);
@@ -1187,9 +1281,11 @@
     const steps = Array.isArray(d.steps) ? d.steps : [];
     if (steps.length) {
       const ol = el(doc, 'ol', 'steps');
-      steps.forEach(stepText => {
+      steps.forEach((stepText, idx) => {
         if (typeof stepText === 'string' && stepText.trim()) {
-          ol.appendChild(el(doc, 'li', '', stepText));
+          const li = el(doc, 'li', '', stepText);
+          applyElementLayout(doc, li, section, 'step-' + (idx + 1), options);
+          ol.appendChild(li);
         }
       });
       wrap.appendChild(ol);
@@ -1236,6 +1332,7 @@
 
     const submit = el(doc, 'button', 'btn', d.buttonLabel || 'Register');
     submit.setAttribute('type', 'submit');
+    applyElementLayout(doc, submit, section, 'button', options);
 
     const msg = el(doc, 'div', '');
     msg.setAttribute('id', 'msg');
@@ -1265,7 +1362,9 @@
       left.appendChild(h2);
     }
     if (d.displayEmail) {
-      left.appendChild(el(doc, 'h3', '', 'Write to us at the following email address: ' + d.displayEmail));
+      const mailH3 = el(doc, 'h3', '', 'Write to us at the following email address: ' + d.displayEmail);
+      applyElementLayout(doc, mailH3, section, 'email', options);
+      left.appendChild(mailH3);
     }
     if (d.lead) {
       const lead = el(doc, 'p', 'lead', d.lead);
@@ -1277,13 +1376,18 @@
       const btns = el(doc, 'div', 'btns');
       const cta = el(doc, 'a', 'btn', d.ctaLabel);
       buildLinkAttributes(cta, ctaHref);
+      applyElementLayout(doc, cta, section, 'cta', options);
       btns.appendChild(cta);
       left.appendChild(btns);
     }
     wrap.appendChild(left);
 
     const right = doc.createElement('div');
-    if (d.businessName) right.appendChild(el(doc, 'h3', '', d.businessName));
+    if (d.businessName) {
+      const biz = el(doc, 'h3', '', d.businessName);
+      applyElementLayout(doc, biz, section, 'business', options);
+      right.appendChild(biz);
+    }
 
     const contactP = doc.createElement('p');
     const mailTarget = d.email || d.displayEmail || '';
@@ -1292,6 +1396,7 @@
       if (mailHref) {
         const mailA = el(doc, 'a', '', mailTarget);
         mailA.setAttribute('href', mailHref);
+        applyElementLayout(doc, mailA, section, 'emailLink', options);
         contactP.appendChild(mailA);
       }
     }
@@ -1301,6 +1406,7 @@
       if (telHref) {
         const telA = el(doc, 'a', '', d.phone);
         telA.setAttribute('href', telHref);
+        applyElementLayout(doc, telA, section, 'phone', options);
         contactP.appendChild(telA);
       }
     }
@@ -1311,8 +1417,9 @@
       h3.style.marginTop = '1.5rem';
       right.appendChild(h3);
       const table = doc.createElement('table');
-      d.hours.forEach(row => {
+      d.hours.forEach((row, idx) => {
         const tr = doc.createElement('tr');
+        applyElementLayout(doc, tr, section, 'hours-' + (idx + 1), options);
         tr.appendChild(el(doc, 'td', '', (row && row.day) || ''));
         tr.appendChild(el(doc, 'td', '', (row && row.value) || ''));
         table.appendChild(tr);
@@ -1397,7 +1504,10 @@
 
     if (d.video) {
       const videoBox = buildExternalVideoFrame(doc, d.video, headingText || 'Video', true);
-      if (videoBox) wrap.appendChild(videoBox);
+      if (videoBox) {
+        applyElementLayout(doc, videoBox, section, 'video', options);
+        wrap.appendChild(videoBox);
+      }
     }
 
     appendExtras(doc, section, options, sec, wrap);
@@ -1565,7 +1675,8 @@
     // renders after Identity's closing text (see renderEventsOrIdentitySection).
     const collectionSection = (data.sections || []).find(s => s.kind === 'collection');
     const renderOpts = Object.assign({}, opts, {
-      collectionGrid: collectionSection && collectionSection.data ? collectionSection.data.grid : []
+      collectionGrid: collectionSection && collectionSection.data ? collectionSection.data.grid : [],
+      collectionSection: collectionSection || null
     });
     (data.sections || []).forEach(section => {
       if (opts.onlySectionId && section.id !== opts.onlySectionId) return;

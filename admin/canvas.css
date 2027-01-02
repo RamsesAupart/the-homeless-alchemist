@@ -113,7 +113,7 @@ body.canvas-fullscreen {
   overflow: hidden;
 }
 body.canvas-fullscreen .topbar,
-body.canvas-fullscreen .tabs-bar {
+body.canvas-fullscreen nav[aria-label="Áreas del editor"] {
   display: none;
 }
 body.canvas-fullscreen #workspace {

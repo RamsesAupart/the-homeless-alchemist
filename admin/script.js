@@ -29,7 +29,13 @@
     modalCallback: null,
     modalCancel: null,
     previewReady: false,
-    canvasEnabled: false,
+    // The Lienzo is a view inside the section editor screen, not a
+    // separate tab: canvasOn shows the canvas iframe in the preview pane,
+    // and sectionSubTab picks which part of that screen the editor shows
+    // (Formulario | Capas | Inspector) — the canvas tools are part of the
+    // form screen, at the same level as the form itself.
+    canvasOn: false,
+    sectionSubTab: 'form',
     canvasController: null
   };
 
@@ -1151,6 +1157,52 @@
     return card;
   }
 
+  // The section editor: Formulario | Capas | Inspector, three tabs of
+  // the SAME screen, at the same level — the canvas tools are part of the
+  // form ("ser parte del formulario"), not a separate window and not a
+  // box nested inside the form. The Lienzo button decides whether the
+  // preview pane shows the canvas; these tabs decide which tools the
+  // editor shows.
+  function renderSectionEditor(section) {
+    const wrap = el('div', 'section-editor');
+    const bar = el('nav', 'tabs-bar section-subtabs');
+    bar.setAttribute('aria-label', 'Herramientas de la sección');
+    [['form', 'Formulario'], ['layers', 'Capas'], ['inspector', 'Inspector']].forEach(([key, label]) => {
+      const b = el('button', 'subtab-btn' + (state.sectionSubTab === key ? ' active' : ''));
+      b.type = 'button';
+      b.textContent = label;
+      b.onclick = () => {
+        state.sectionSubTab = key;
+        if (key !== 'form') ensureCanvasController();
+        renderActiveTab();
+      };
+      bar.appendChild(b);
+    });
+    wrap.appendChild(bar);
+
+    if (state.sectionSubTab === 'form') {
+      wrap.appendChild(renderSectionForm(section));
+      return wrap;
+    }
+    // Capas / Inspector: the canvas tools, on the draft. The controller
+    // follows the section the form is showing.
+    const ctrl = ensureCanvasController();
+    if (!ctrl) {
+      wrap.appendChild(el('div', 'card', 'El lienzo no está disponible (admin/canvas.js).'));
+      return wrap;
+    }
+    const pane = el('div', 'canvas-subtab');
+    if (state.sectionSubTab === 'layers') {
+      ctrl.renderToolsInto(pane);
+      ctrl.renderLayersInto(pane);
+    } else {
+      ctrl.renderInspectorInto(pane);
+    }
+    ctrl.setActiveSection(section.id);
+    wrap.appendChild(pane);
+    return wrap;
+  }
+
   function renderSectionsTab(rootNode) {
     const layout = el('div', 'sections-layout');
     const sidebar = el('div', 'card');
@@ -1257,7 +1309,7 @@
     const active = state.content.sections.find(s => s.id === state.activeSectionId) || state.content.sections[0];
     if (active) {
       state.activeSectionId = active.id;
-      layout.appendChild(renderSectionForm(active));
+      layout.appendChild(renderSectionEditor(active));
     } else {
       layout.appendChild(el('div', 'card', 'No hay secciones en content.json.'));
     }
@@ -1703,7 +1755,6 @@
   function updateTabsUI() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
-      if (btn.dataset.tab === 'canvas') btn.disabled = !state.canvasEnabled;
     });
   }
 
@@ -1715,10 +1766,13 @@
     if (state.canvasController) state.canvasController.setDevice(state.previewViewport);
   }
 
-  // The preview pane shows the read-only preview iframe, except on the
-  // Lienzo tab, where it shows the canvas iframe instead.
+  // The preview pane shows the read-only preview iframe, except when the
+  // Lienzo is on, where it shows the canvas iframe instead. The canvas
+  // lives on the same screen as the section form (its tools are the
+  // section editor's own sub-tabs), so turning it on never leaves that
+  // screen for a separate window.
   function updatePreviewPaneMode() {
-    const canvasMode = state.activeTab === 'canvas';
+    const canvasMode = state.canvasOn;
     const previewFrame = $('preview-frame');
     const canvasFrame = $('canvas-frame');
     if (previewFrame) previewFrame.hidden = canvasMode;
@@ -1726,6 +1780,7 @@
     document.querySelector('.preview-pane')?.classList.toggle('canvas-mode', canvasMode);
     const title = $('preview-title');
     if (title) title.textContent = canvasMode ? 'Lienzo (copia editable)' : 'Vista previa (shared/renderer.js)';
+    updateCanvasButton();
     if (canvasMode) {
       // The canvas lives in the preview pane, so it cannot be hidden.
       $('workspace')?.classList.remove('preview-hidden');
@@ -1734,39 +1789,89 @@
     }
   }
 
-  function activateCanvas() {
-    if (!root.AlchemistCanvas) {
-      showToast('No se pudo cargar el módulo del lienzo (admin/canvas.js).', true);
+  // The single Lienzo button lives in the preview toolbar, next to the
+  // other preview buttons, square like them and with its title. The green
+  // dot shows while the canvas is on. Tapping it opens the canvas; tapping
+  // it again closes it back to Secciones. There is no second Lienzo control:
+  // the old hamburger-menu button and the disabled Lienzo tab are gone, so
+  // there is nothing left that only highlights without opening anything.
+  function updateCanvasButton() {
+    const btn = $('btn-canvas-toolbar');
+    if (!btn) return;
+    const on = state.canvasOn;
+    btn.classList.toggle('canvas-on', on);
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+
+  function toggleCanvas() {
+    if (state.canvasOn) {
+      // Close the canvas: back to the read-only preview and the form
+      // sub-tab, on the same screen.
+      document.body.classList.remove('canvas-fullscreen');
+      state.canvasOn = false;
+      state.sectionSubTab = 'form';
+      state.previewVisible = true;
+      $('workspace')?.classList.remove('preview-hidden');
+      $('btn-toggle-preview')?.classList.add('active');
+      updateCanvasButton();
+      updatePreviewPaneMode();
+      renderActiveTab();
+      renderPreview();
       return;
     }
-    if (!state.canvasController) {
-      state.canvasController = root.AlchemistCanvas.createController({
-        getContent: () => state.content,
-        getDevice: () => state.previewViewport,
-        getFrame: () => $('canvas-frame'),
-        siteBaseUrl: () => siteBaseUrl(),
-        prepareContent: content => buildPreviewDocumentClone(content),
-        showToast: (msg, isError) => showToast(msg, isError),
-        openMediaPicker: (cb, onCancel) => openMediaModal(cb, onCancel),
-        onDeviceChange: vp => setPreviewViewport(vp),
-        onDraftChange: () => updateStatusBadges(),
-        onApplyApproved: changes => {
-          state.content = root.AlchemistCanvas.applyChanges(state.content, changes);
-          markDirty(true);
-          return state.content;
-        }
-      });
+    activateCanvas();
+  }
+
+  // The canvas controller, created on demand (the draft loads from the
+  // live site content). Creating it does not switch screens: the tools
+  // render as the section editor's own sub-tabs, and the Lienzo button
+  // decides whether the preview pane shows the canvas iframe.
+  function ensureCanvasController() {
+    if (state.canvasController) return state.canvasController;
+    if (!root.AlchemistCanvas) {
+      showToast('No se pudo cargar el módulo del lienzo (admin/canvas.js).', true);
+      return null;
     }
-    state.canvasEnabled = true;
-    state.activeTab = 'canvas';
+    state.canvasController = root.AlchemistCanvas.createController({
+      getContent: () => state.content,
+      getDevice: () => state.previewViewport,
+      getFrame: () => $('canvas-frame'),
+      siteBaseUrl: () => siteBaseUrl(),
+      prepareContent: content => buildPreviewDocumentClone(content),
+      showToast: (msg, isError) => showToast(msg, isError),
+      openMediaPicker: (cb, onCancel) => openMediaModal(cb, onCancel),
+      onDeviceChange: vp => setPreviewViewport(vp),
+      onDraftChange: () => updateStatusBadges(),
+      onSelectElement: canvasId => {
+        // Touching an element in the Lienzo (or in Capas) opens its full
+        // settings: the Inspector sub-tab of the same section screen.
+        const cut = typeof canvasId === 'string' ? canvasId.indexOf(':') : -1;
+        if (cut > 0) state.activeSectionId = canvasId.slice(0, cut);
+        state.sectionSubTab = 'inspector';
+        renderActiveTab();
+      },
+      onApplyApproved: changes => {
+        state.content = root.AlchemistCanvas.applyChanges(state.content, changes);
+        markDirty(true);
+        return state.content;
+      }
+    });
+    return state.canvasController;
+  }
+
+  function activateCanvas() {
+    const ctrl = ensureCanvasController();
+    if (!ctrl) return;
+    // The canvas opens on the same screen: the section editor shows its
+    // Capas sub-tab and the preview pane shows the canvas iframe.
+    state.canvasOn = true;
+    state.activeTab = 'sections';
+    state.sectionSubTab = 'layers';
     updateTabsUI();
     updatePreviewPaneMode();
     renderActiveTab();
-    state.canvasController.activate();
-  }
-
-  function renderCanvasTab(rootNode) {
-    if (state.canvasController) state.canvasController.renderTab(rootNode);
+    ctrl.activate();
   }
 
   function renderActiveTab() {
@@ -1780,21 +1885,38 @@
     else if (state.activeTab === 'site') renderSiteTab(rootNode);
     else if (state.activeTab === 'media') renderMediaTab(rootNode);
     else if (state.activeTab === 'github') renderGitHubTab(rootNode);
-    else if (state.activeTab === 'canvas') renderCanvasTab(rootNode);
   }
 
   function wireGlobalEvents() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (btn.disabled) return; // Lienzo tab sleeps until the Lienzo button wakes it.
         document.body.classList.remove('canvas-fullscreen');
+        // Leaving the section editor turns the Lienzo off, like before.
+        if (btn.dataset.tab !== 'sections') {
+          state.canvasOn = false;
+          state.sectionSubTab = 'form';
+        }
         state.activeTab = btn.dataset.tab;
         updateTabsUI();
         renderActiveTab();
       });
     });
 
-    $('btn-canvas')?.addEventListener('click', () => activateCanvas());
+    $('btn-canvas-toolbar')?.addEventListener('click', () => toggleCanvas());
+
+    $('btn-preview-large')?.addEventListener('click', () => {
+      const ws = $('workspace');
+      if (!ws) return;
+      const large = ws.classList.toggle('preview-large');
+      $('btn-preview-large')?.classList.toggle('active', large);
+      $('btn-preview-large')?.setAttribute('aria-pressed', String(large));
+      if (large) {
+        state.previewVisible = true;
+        ws.classList.remove('preview-hidden');
+        $('btn-toggle-preview')?.classList.add('active');
+        renderPreview();
+      }
+    });
 
     $('btn-canvas-exit-fs')?.addEventListener('click', () => {
       if (state.canvasController && typeof state.canvasController.toggleFullscreen === 'function') {
@@ -1803,11 +1925,12 @@
     });
 
     $('btn-toggle-preview')?.addEventListener('click', () => {
-      if (state.activeTab === 'canvas') {
-        // "Vista previa" exits the canvas: back to Secciones with the
-        // read-only preview visible again.
+      if (state.canvasOn) {
+        // "Vista previa" exits the canvas: back to the form sub-tab with
+        // the read-only preview visible again.
         document.body.classList.remove('canvas-fullscreen');
-        state.activeTab = 'sections';
+        state.canvasOn = false;
+        state.sectionSubTab = 'form';
         state.previewVisible = true;
         $('workspace')?.classList.remove('preview-hidden');
         $('btn-toggle-preview')?.classList.add('active');

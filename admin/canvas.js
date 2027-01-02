@@ -66,7 +66,79 @@
     link: 'Enlace',
     icon: 'Icono',
     style: 'Estilo',
-    visible: 'Visible'
+    visible: 'Visible',
+    text: 'Texto',
+    href: 'Enlace',
+    url: 'Enlace',
+    alt: 'Texto alternativo',
+    title: 'Título',
+    subtitle: 'Subtítulo',
+    heading: 'Título',
+    video: 'Video',
+    phone: 'Teléfono',
+    email: 'Correo',
+    displayEmail: 'Correo mostrado',
+    address: 'Dirección',
+    days: 'Días',
+    day: 'Día',
+    value: 'Valor',
+    open: 'Apertura',
+    close: 'Cierre',
+    closed: 'Cerrado',
+    provider: 'Proveedor',
+    id: 'ID',
+    embedUrl: 'Enlace',
+    cover: 'Portada',
+    pdfUrl: 'PDF',
+    pdfTitle: 'Título del PDF',
+    logo: 'Logo',
+    cta: 'Botón',
+    ctaLabel: 'Texto del botón',
+    ctaHref: 'Enlace del botón',
+    whatsapp: 'WhatsApp',
+    nameLabel: 'Etiqueta del nombre',
+    messageLabel: 'Etiqueta del mensaje',
+    closingText: 'Texto de cierre',
+    businessName: 'Nombre del negocio',
+    banner: 'Banner',
+    img: 'Imagen',
+    image: 'Imagen',
+    photos: 'Fotos',
+    gallery: 'Galería',
+    items: 'Elementos',
+    steps: 'Pasos',
+    columns: 'Columnas',
+    lines: 'Líneas',
+    buttons: 'Botones',
+    icons: 'Iconos',
+    media: 'Medios',
+    tall: 'Vertical',
+    lead: 'Introducción',
+    showDots: 'Puntos del carrusel',
+    align: 'Alineación',
+    fontSize: 'Tamaño texto',
+    background: 'Fondo',
+    color: 'Color texto',
+    font: 'Fuente',
+    layout: 'Disposición',
+    surface: 'Superficie',
+    hoursHeading: 'Título de horarios',
+    linkLabel: 'Texto del enlace',
+    linkHref: 'Enlace',
+    buttonLabel: 'Texto del botón',
+    buttonHref: 'Enlace del botón',
+    recipientEmail: 'Correo destino',
+    emailPlaceholder: 'Texto del campo de correo',
+    confirmationText: 'Texto de confirmación',
+    pages: 'Páginas del PDF',
+    template: 'Plantilla',
+    buttonStyle: 'Estilo',
+    buttonSize: 'Tamaño',
+    buttonShape: 'Forma',
+    buttonShadow: 'Sombra',
+    opacity: 'Transparencia',
+    prevLabel: 'Botón anterior',
+    nextLabel: 'Botón siguiente'
   });
 
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -247,6 +319,137 @@
     };
   }
 
+  // One content change: a field of a built-in element (text, link, image,
+  // video, style...) or of the section itself (title, visible, settings).
+  // `path` is relative to data (target 'data') or to the section (target
+  // 'section'); applyChanges sets the leaf through it.
+  function contentChange(section, elementKey, field, path, target, oldValue, newValue) {
+    return {
+      id: section.id + ':' + elementKey + ':' + field,
+      kind: 'content',
+      sectionId: section.id,
+      sectionLabel: sectionLabel(section),
+      elementKey,
+      elementLabel: elementKey === 'section' ? 'Ajustes de la sección' : elementLabel(section, elementKey),
+      field,
+      device: null,
+      path: path.slice(),
+      target,
+      oldValue: clone(oldValue),
+      newValue: clone(newValue)
+    };
+  }
+
+  // Which canvas element owns one data field, so the review modal can name
+  // it ("Hero · Botón: Ir · Enlace"). Falls back to the field name itself.
+  function contentElementKey(dsec, path) {
+    const d = (dsec && dsec.data) || {};
+    const top = path[0];
+    if (top === 'title') return 'title';
+    if (top === 'subtitle') return 'subtitle';
+    if (top === 'text') return 'text';
+    if (top === 'lead') return 'lead';
+    if (top === 'lines') return 'line-' + ((path[1] || 0) + 1);
+    if (top === 'img' || top === 'image') return 'image';
+    if (top === 'banner') return 'banner';
+    if (top === 'photos') return 'photo-' + ((path[1] || 0) + 1);
+    if (top === 'gallery') return 'item-' + ((path[1] || 0) + 1);
+    if (top === 'items') {
+      const i = path[1] || 0;
+      const sub = path[2];
+      if (sub === 'image') return 'item-' + (i + 1) + '-image';
+      if (sub === 'video') return 'item-' + (i + 1) + '-video';
+      if (sub === 'title' || sub === 'subtitle') return 'item-' + (i + 1) + '-' + sub;
+      return 'item-' + (i + 1);
+    }
+    if (top === 'buttons') {
+      const btn = (Array.isArray(d.buttons) ? d.buttons : [])[path[1] || 0];
+      return 'button-' + (btn && btn.id ? btn.id : 'btn-' + ((path[1] || 0) + 1));
+    }
+    if (top === 'steps') return 'step-' + ((path[1] || 0) + 1);
+    if (top === 'columns') return 'column-' + ((path[1] || 0) + 1) + '-' + (path[2] || 'text');
+    if (top === 'hours') return 'hours-' + ((path[1] || 0) + 1);
+    if (top === 'video') return 'video';
+    if (top === 'closingText') return 'closing';
+    if (top === 'linkHref' || top === 'linkLabel') return 'link';
+    if (top === 'phone') return 'phone';
+    if (top === 'businessName') return 'business';
+    if (top === 'displayEmail') return 'email';
+    if (top === 'email') return 'emailLink';
+    if (top === 'pdfUrl') return 'pdfUrl';
+    if (top === 'pdfTitle') return 'pdfTitle';
+    if (top === 'cover') return 'cover';
+    if (top === 'logo') return 'logo';
+    if (top === 'ctaLabel' || top === 'ctaHref') return 'cta';
+    if (top === 'buttonLabel' || top === 'buttonHref') return 'button';
+    if (top === 'whatsapp') return 'button';
+    if (top === 'icons') return 'icons';
+    if (top === 'media') return 'media-' + ((path[1] || 0) + 1);
+    if (top === 'slides') return 'slide-' + ((path[1] || 0) + 1);
+    if (top === 'grid') return 'grid-' + ((path[1] || 0) + 1);
+    if (top === 'images') return 'image-' + ((path[1] || 0) + 1);
+    if (top === 'showDots') return 'section';
+    if (top === 'align' || top === 'fontSize') return 'text';
+    if (top === 'prevLabel') return 'prev';
+    if (top === 'nextLabel') return 'next';
+    if (top === 'hoursHeading') return 'section';
+    if (top === 'formTitle' || top === 'formText' || top === 'formButton' || top === 'formLink') return 'form';
+    return String(top);
+  }
+
+  // Display field name for a leaf of the content diff: an array index on
+  // its own ("0") says nothing, so lines/steps/photos name what they hold.
+  function contentFieldName(path) {
+    const last = path[path.length - 1];
+    if (typeof last === 'number') {
+      if (path[0] === 'lines' || path[0] === 'steps') return 'text';
+      if (path[0] === 'photos') return 'src';
+      return String(path[0]);
+    }
+    return String(last);
+  }
+
+  // Recursively diff two values; at a leaf push one content change.
+  function diffContentValue(dsec, changes, b, d, path, target) {
+    if (same(b, d)) return;
+    if (isObject(b) && isObject(d)) {
+      const keys = new Set([...Object.keys(b), ...Object.keys(d)]);
+      for (const k of keys) diffContentValue(dsec, changes, b[k], d[k], path.concat(k), target);
+      return;
+    }
+    if (Array.isArray(b) && Array.isArray(d)) {
+      const n = Math.max(b.length, d.length);
+      for (let i = 0; i < n; i++) diffContentValue(dsec, changes, b[i], d[i], path.concat(i), target);
+      return;
+    }
+    const elementKey = target === 'data' ? contentElementKey(dsec, path) : 'section';
+    changes.push(contentChange(dsec, elementKey, contentFieldName(path), path, target, b, d));
+  }
+
+  // Content changes of one section: every data field except the layout map
+  // (handled above), plus the section's own title, visibility and settings.
+  function diffSectionContent(bsec, dsec, changes) {
+    const bData = (bsec.data && typeof bsec.data === 'object') ? bsec.data : {};
+    const dData = (dsec.data && typeof dsec.data === 'object') ? dsec.data : {};
+    const keys = new Set([...Object.keys(bData), ...Object.keys(dData)]);
+    for (const key of keys) {
+      if (key === 'layout') continue;
+      diffContentValue(dsec, changes, bData[key], dData[key], [key], 'data');
+    }
+    if (bsec.title !== dsec.title) {
+      changes.push(contentChange(dsec, 'section', 'title', ['title'], 'section', bsec.title, dsec.title));
+    }
+    if ((bsec.visible !== false) !== (dsec.visible !== false)) {
+      changes.push(contentChange(dsec, 'section', 'visible', ['visible'], 'section', bsec.visible !== false, dsec.visible !== false));
+    }
+    const bSet = (bsec.settings && typeof bsec.settings === 'object') ? bsec.settings : {};
+    const dSet = (dsec.settings && typeof dsec.settings === 'object') ? dsec.settings : {};
+    const sKeys = new Set([...Object.keys(bSet), ...Object.keys(dSet)]);
+    for (const key of sKeys) {
+      diffContentValue(dsec, changes, bSet[key], dSet[key], ['settings', key], 'section');
+    }
+  }
+
   function getPendingChanges(baseContent, draftContent) {
     const base = schema.normalizeContentV2(baseContent);
     const draft = schema.normalizeContentV2(draftContent);
@@ -323,6 +526,13 @@
           }
         });
       }
+
+      // Built-in content (text, link, image, video, style...) + the
+      // section's own title, visibility and settings. Without this the
+      // review modal only ever saw layout and extras, so an Inspector
+      // text/image/button edit never appeared as a pending change and
+      // "Aplicar" silently dropped it.
+      diffSectionContent(bsec, dsec, changes);
     }
 
     return changes;
@@ -340,6 +550,20 @@
     } else if (field === 'fontFamily') {
       target.fontFamily = value;
     }
+  }
+
+  // Set a nested value, creating objects/arrays along the path as needed.
+  function setPath(root, path, value) {
+    let node = root;
+    for (let i = 0; i < path.length - 1; i++) {
+      const k = path[i];
+      const next = path[i + 1];
+      if (node[k] === undefined || node[k] === null || typeof node[k] !== 'object') {
+        node[k] = typeof next === 'number' ? [] : {};
+      }
+      node = node[k];
+    }
+    node[path[path.length - 1]] = value;
   }
 
   // Copy only the given changes onto a copy of baseContent.
@@ -363,6 +587,9 @@
           target = entry.mobile;
         }
         applyLayoutField(target, ch.field, ch.newValue);
+      } else if (ch.kind === 'content') {
+        const root = ch.target === 'section' ? sec : (sec.data = sec.data || {});
+        setPath(root, ch.path, clone(ch.newValue));
       } else if (ch.kind === 'extra') {
         sec.extras = sec.extras || [];
         if (ch.field === 'added') {
@@ -483,6 +710,11 @@
     if (field === 'content' || field === 'src' || field === 'link') {
       return '«' + truncate(String(value), 40) + '»';
     }
+    if (field === 'video' && isObject(value) && value.url) {
+      return '«' + truncate(String(value.url), 40) + '»';
+    }
+    if (isObject(value)) return '«' + truncate(JSON.stringify(value), 40) + '»';
+    if (Array.isArray(value)) return value.length + ' elementos';
     return String(value);
   }
 
@@ -515,6 +747,157 @@
       });
     });
     return items;
+  }
+
+  // Full settings of one built-in canvas element, in the same terms the
+  // section form edits it (see auditoria-formulario-lienzo): the text, the
+  // link destination, the image (src + alt), a hero button's style, the
+  // video URL, the vertical flag of a how-to photo, one hours row. Each
+  // group is null when the element has no such setting. Pure (it only
+  // touches the section passed in), so the panel tests can check the
+  // form↔canvas coverage without a browser.
+  function elementSettings(sec, key) {
+    const d = (sec && sec.data) || {};
+    const out = { text: null, href: null, image: null, buttonStyle: null, video: null, tall: null, hours: null, textStyle: null };
+    const T = (value, set) => ({ value, set });
+    const findHeroButton = id => {
+      const buttons = Array.isArray(d.buttons) ? d.buttons : [];
+      let found = null;
+      for (let i = 0; i < buttons.length; i++) {
+        const b = buttons[i];
+        if (b && (b.id === id || ('btn-' + (i + 1)) === id)) { found = b; break; }
+      }
+      return found;
+    };
+    const imgOf = obj => (obj && typeof obj === 'object')
+      ? {
+          src: obj.src || '', alt: obj.alt || '',
+          setSrc: v => { obj.src = String(v || '').trim(); },
+          setAlt: v => { obj.alt = String(v || ''); }
+        }
+      : null;
+    const videoOf = (get, set, title) => ({
+      url: (get() && get().url) || '',
+      set: raw => {
+        const val = String(raw || '').trim();
+        if (!val) { set(null); return true; }
+        const parsed = schema.parseExternalVideo(val, title);
+        if (!parsed) return false;
+        set(parsed);
+        return true;
+      }
+    });
+    let mm = null;
+
+    // --- text (same fields the section form edits) ---
+    if (key === 'title') out.text = T(d.title || '', v => { d.title = v; sec.title = v; });
+    else if ((mm = /^line-(\d+)$/.exec(key)) && Array.isArray(d.lines) && d.lines[+mm[1] - 1] !== undefined) {
+      const i = +mm[1] - 1;
+      out.text = T(d.lines[i] || '', v => { d.lines[i] = v; });
+    } else if (key === 'subtitle') out.text = T(d.subtitle || '', v => { d.subtitle = v; });
+    else if (key === 'text') out.text = T(d.text || '', v => { d.text = v; });
+    else if (key === 'lead') out.text = T(d.lead || '', v => { d.lead = v; });
+    // FIX (audit A5): the closing text lives in d.closingText — the old
+    // mapping wrote d.closing, a field the renderer never reads, so the
+    // Inspector edit was silently lost on re-render.
+    else if (key === 'closing') out.text = T(d.closingText || '', v => { d.closingText = v; });
+    else if (key === 'link') out.text = T(d.linkLabel || '', v => { d.linkLabel = v; });
+    else if ((mm = /^button-(.+)$/.exec(key))) {
+      const found = findHeroButton(mm[1]);
+      if (found) out.text = T(found.label || '', v => { found.label = v; });
+    } else if (key === 'button') out.text = T(d.buttonLabel || '', v => { d.buttonLabel = v; });
+    else if (key === 'cta') out.text = T(d.ctaLabel || '', v => { d.ctaLabel = v; });
+    else if (key === 'email') out.text = T(d.displayEmail || '', v => { d.displayEmail = v; });
+    else if (key === 'emailLink') out.text = T(d.email || '', v => { d.email = v; });
+    else if (key === 'phone') out.text = T(d.phone || '', v => { d.phone = v; });
+    else if (key === 'business') out.text = T(d.businessName || '', v => { d.businessName = v; });
+    else if ((mm = /^column-(\d+)-(heading|text)$/.exec(key))) {
+      const col = (Array.isArray(d.columns) ? d.columns : [])[+mm[1] - 1];
+      const field = mm[2];
+      if (col) out.text = T(col[field] || '', v => { col[field] = v; });
+    } else if ((mm = /^item-(\d+)-(title|subtitle)$/.exec(key))) {
+      const item = (Array.isArray(d.items) ? d.items : [])[+mm[1] - 1];
+      const field = mm[2];
+      if (item) out.text = T(item[field] || '', v => { item[field] = v; });
+    } else if ((mm = /^step-(\d+)$/.exec(key)) && typeof (Array.isArray(d.steps) ? d.steps : [])[+mm[1] - 1] === 'string') {
+      const i = +mm[1] - 1;
+      out.text = T(d.steps[i], v => { d.steps[i] = v; });
+    } else if (key === 'prev') out.text = T(d.prevLabel || '', v => { d.prevLabel = v; });
+    else if (key === 'next') out.text = T(d.nextLabel || '', v => { d.nextLabel = v; });
+
+    // --- link destination ---
+    if ((mm = /^button-(.+)$/.exec(key))) {
+      const found = findHeroButton(mm[1]);
+      if (found) out.href = T(found.href || '', v => { found.href = v; });
+    } else if (key === 'link') out.href = T(d.linkHref || '', v => { d.linkHref = v; });
+    else if (key === 'button' && sec.kind === 'reservations') out.href = T(d.buttonHref || '', v => { d.buttonHref = v; });
+    else if (key === 'button' && sec.kind === 'form') out.href = T(d.whatsapp || '', v => { d.whatsapp = String(v || '').replace(/\D/g, ''); });
+    else if (key === 'cta') out.href = T(d.ctaHref || '', v => { d.ctaHref = v; });
+
+    // --- image (src + alt, like the form's image control) ---
+    if (key === 'banner') out.image = imgOf(d.banner);
+    else if (key === 'image') out.image = imgOf(d.image);
+    else if ((mm = /^slide-(\d+)$/.exec(key))) out.image = imgOf((Array.isArray(d.slides) ? d.slides : [])[+mm[1] - 1]);
+    else if ((mm = /^item-(\d+)-image$/.exec(key))) {
+      const item = (Array.isArray(d.items) ? d.items : [])[+mm[1] - 1];
+      out.image = imgOf(item && item.image);
+    } else if ((mm = /^item-(\d+)$/.exec(key))) out.image = imgOf((Array.isArray(d.items) ? d.items : [])[+mm[1] - 1]);
+    else if ((mm = /^grid-(\d+)$/.exec(key))) out.image = imgOf((Array.isArray(d.grid) ? d.grid : [])[+mm[1] - 1]);
+    else if ((mm = /^image-(\d+)$/.exec(key))) {
+      const im = (Array.isArray(d.images) ? d.images : [])[+mm[1] - 1];
+      out.image = imgOf(im);
+      if (im) out.tall = { value: !!im.tall, set: v => { im.tall = !!v; } };
+    }
+
+    // --- hero button style: the form offers style/size/shape/shadow
+    // (no icon, no custom colors), so the Inspector offers the same ---
+    if ((mm = /^button-(.+)$/.exec(key))) {
+      const found = findHeroButton(mm[1]);
+      if (found) {
+        out.buttonStyle = {
+          style: found.style || 'gold', size: found.size || 'medium',
+          shape: found.shape || 'pill', shadow: found.shadow || 'soft',
+          set: (field, v) => { found[field] = v; }
+        };
+      }
+    }
+
+    // --- video (YouTube/Vimeo URL, parsed like the form does) ---
+    if (key === 'video') {
+      out.video = videoOf(() => d.video, v => { d.video = v; }, d.title || sec.title || 'Video');
+    } else if ((mm = /^item-(\d+)-video$/.exec(key))) {
+      const item = (Array.isArray(d.items) ? d.items : [])[+mm[1] - 1];
+      if (item) out.video = videoOf(() => item.video, v => { item.video = v; }, item.title || 'Video');
+    }
+
+    // --- one hours row: day + value in a single element ---
+    if ((mm = /^hours-(\d+)$/.exec(key))) {
+      const row = (Array.isArray(d.hours) ? d.hours : [])[+mm[1] - 1];
+      if (row) {
+        out.hours = {
+          day: row.day || '', value: row.value || '',
+          setDay: v => { row.day = v; }, setValue: v => { row.value = v; }
+        };
+      }
+    }
+
+    // --- custom section text style: the form offers alignment + text size
+    // for the section text, so the text element offers them too ---
+    if (key === 'text' && sec.kind === 'custom') {
+      out.textStyle = {
+        align: d.align || 'left',
+        fontSize: d.fontSize || 18,
+        setAlign: v => { d.align = v; },
+        setFontSize: v => { d.fontSize = Number(v) || 18; }
+      };
+    }
+    return out;
+  }
+
+  // Editable text of a built-in canvas element: the text group of
+  // elementSettings. Images and the banner have no text: null.
+  function layoutTextTarget(sec, key) {
+    return elementSettings(sec, key).text;
   }
 
   // The Lienzo tab starts OFF; only the Lienzo button turns it on.
@@ -664,7 +1047,7 @@
       draftMessage = '';
       saveNow();
       renderCanvas();
-      if (tabRoot) renderTab(tabRoot);
+      refreshMounted();
       opts.showToast('Borrador actualizado desde el sitio: se conservaron ' + res.kept.length +
         ' cambio(s) del lienzo y se descartaron ' + res.dropped.length + ' que chocaban con el formulario.');
     }
@@ -929,6 +1312,15 @@
       fwin.addEventListener('resize', () => positionOverlay());
     }
 
+    // Tapping an element opens its full settings: besides selecting it,
+    // tell the panel to show the Inspector sub-tab of the same screen
+    // (the "each thing matches what is touched" principle). Programmatic
+    // re-selects keep using select() and do not jump.
+    function tapSelect(canvasId) {
+      select(canvasId);
+      if (typeof opts.onSelectElement === 'function') opts.onSelectElement(canvasId);
+    }
+
     function onPointerDown(e) {
       const handleEl = e.target && e.target.closest ? e.target.closest('.canvas-handle') : null;
       let targetEl = null;
@@ -946,10 +1338,10 @@
       // on a swipe, and the drag starts on the next touch of the element
       // that is already selected. Mouse/pen drag straight away.
       if (e.pointerType === 'touch' && !handleEl && selectedId !== canvasId) {
-        select(canvasId);
+        tapSelect(canvasId);
         return;
       }
-      select(canvasId);
+      tapSelect(canvasId);
       e.preventDefault();
       const parsed = parseCanvasId(canvasId);
       if (!parsed) return;
@@ -962,6 +1354,7 @@
         sectionId: parsed.sectionId,
         key: parsed.key,
         isExtra: parsed.isExtra,
+        kind: elementResizeKind(parsed, targetEl),
         mode: handleEl ? 'resize' : 'move',
         handle: handleEl ? handleEl.getAttribute('data-handle') : null,
         armed: false,
@@ -1098,9 +1491,37 @@
       }
     }
 
+    // How this element resizes in the Lienzo. Text boxes resize by width
+    // only: the text reflows inside the box and the height follows it, so
+    // a narrower box never clips its text. Images resize by width only
+    // too, keeping their shape (the height follows the width). Anything
+    // else resizes freely in both directions, as before.
+    function elementResizeKind(parsed, el) {
+      if (!parsed) return 'other';
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        if (ex && ex.type === 'image') return 'image';
+        if (ex && (ex.type === 'text' || ex.type === 'button')) return 'text';
+        return 'other';
+      }
+      if (parsed.key === 'image' || parsed.key === 'banner') return 'image';
+      if (parsed.key === 'title' || /^line-\d+$/.test(parsed.key) || parsed.key === 'subtitle' ||
+        parsed.key === 'text' || parsed.key === 'lead' || parsed.key === 'closing' ||
+        parsed.key === 'link' || /^button-/.test(parsed.key) ||
+        /^column-\d+-(heading|text)$/.test(parsed.key) ||
+        /^item-\d+-(title|subtitle)$/.test(parsed.key) || /^step-\d+$/.test(parsed.key) ||
+        parsed.key === 'cta' || parsed.key === 'email' || parsed.key === 'emailLink' ||
+        parsed.key === 'phone' || parsed.key === 'business' ||
+        parsed.key === 'prev' || parsed.key === 'next') return 'text';
+      if (el && el.tagName === 'IMG') return 'image';
+      return 'other';
+    }
+
     function resizeDrag(dx, dy) {
       const el = drag.el;
       const handle = drag.handle || 'se';
+      const kind = drag.kind || 'other';
       const startW = drag.isExtra
         ? drag.startGeom.w
         : (drag.startEntry && drag.startEntry.w) || drag.rect.width;
@@ -1108,12 +1529,36 @@
         ? drag.startGeom.h
         : (drag.startEntry && drag.startEntry.h) || drag.rect.height;
       let newW = startW + (handle.indexOf('e') >= 0 ? dx : handle.indexOf('w') >= 0 ? -dx : 0);
-      let newH = startH + (handle.indexOf('s') >= 0 ? dy : handle.indexOf('n') >= 0 ? -dy : 0);
       newW = Math.max(24, Math.round(newW / 8) * 8);
-      newH = Math.max(24, Math.round(newH / 8) * 8);
-      el.style.width = newW + 'px';
-      el.style.height = newH + 'px';
-      drag.live = { w: newW, h: newH };
+      let newH;
+      if (kind === 'text') {
+        // Width only; the height follows the reflowed text. The live box
+        // grows as the text wraps, and the committed height is a floor
+        // (extras) or nothing at all (built-ins, so it stays automatic).
+        el.style.width = newW + 'px';
+        el.style.height = '';
+        if (drag.isExtra) {
+          const measured = (typeof el.scrollHeight === 'number' && el.scrollHeight > 0) ? el.scrollHeight : startH;
+          newH = Math.max(24, Math.round(measured / 8) * 8);
+          drag.live = { w: newW, h: newH };
+        } else {
+          drag.live = { w: newW, h: null };
+        }
+      } else if (kind === 'image') {
+        // Width only, keeping the photo's shape: the height follows the
+        // width by the ratio it had when the drag started.
+        const aspect = drag.rect.width ? drag.rect.height / drag.rect.width : 1;
+        newH = Math.max(24, Math.round((newW * aspect) / 8) * 8);
+        el.style.width = newW + 'px';
+        el.style.height = newH + 'px';
+        drag.live = { w: newW, h: newH };
+      } else {
+        newH = startH + (handle.indexOf('s') >= 0 ? dy : handle.indexOf('n') >= 0 ? -dy : 0);
+        newH = Math.max(24, Math.round(newH / 8) * 8);
+        el.style.width = newW + 'px';
+        el.style.height = newH + 'px';
+        drag.live = { w: newW, h: newH };
+      }
       if (drag.isExtra) {
         const g = drag.startGeom;
         let newX = g.x;
@@ -1147,7 +1592,10 @@
         if (d.live.x !== undefined) ex.geometry.x = d.live.x;
         if (d.live.y !== undefined) ex.geometry.y = d.live.y;
         if (d.live.w !== undefined) ex.geometry.w = d.live.w;
-        if (d.live.h !== undefined) ex.geometry.h = d.live.h;
+        // A null height means "no height" (text/image resize clears it);
+        // geometry always carries a height, so a null here is skipped and
+        // the previous height stays instead of becoming the 64px default.
+        if (d.live.h !== undefined && d.live.h !== null) ex.geometry.h = d.live.h;
         ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
       } else {
         if (d.live.dx !== undefined) setLayoutField(d.sectionId, d.key, 'dx', d.live.dx);
@@ -1232,7 +1680,7 @@
             const row = cel('div', 'canvas-layer-item' + (item.canvasId === selectedId ? ' selected' : ''));
             const pick = cel('button', 'canvas-layer-item-btn', item.label);
             pick.type = 'button';
-            pick.addEventListener('click', () => select(item.canvasId));
+            pick.addEventListener('click', () => tapSelect(item.canvasId));
             row.appendChild(pick);
             const acts = cel('div', 'canvas-layer-actions');
             const up = cbtn('↑', 'btn small', () => bumpZ(item, 1));
@@ -1435,6 +1883,8 @@
       inspectorCard.appendChild(head);
       if (!selectedId) {
         inspectorCard.appendChild(cel('div', 'status-note', 'Toca un elemento en el lienzo o en la lista de capas para ver sus medidas.'));
+        const sec = activeSectionId ? getDraftSection(activeSectionId) : null;
+        if (sec) buildSectionSettings(inspectorCard, sec);
         return;
       }
       const parsed = parseCanvasId(selectedId);
@@ -1473,6 +1923,105 @@
         saveSoon();
         refreshToolbar();
       };
+      // Apply one settings change, repaint the canvas and keep the element
+      // selected, so the Inspector stays on what was just touched.
+      const applySettings = () => {
+        commit();
+        renderCanvas();
+        select(selectedId);
+      };
+      // Full settings of the touched element (audit A1–A5): the same fields
+      // the section form offers for it, so touching the text, the photo or
+      // the button opens ITS configuration — not just position and font.
+      const settings = elementSettings(sec, parsed.key);
+      if (settings.text) {
+        grid.appendChild(textField('Texto', settings.text.value, val => {
+          settings.text.set(val);
+          applySettings();
+        }));
+      }
+      if (settings.href) {
+        grid.appendChild(textField('Enlace (ancla o URL)', settings.href.value, val => {
+          settings.href.set(val);
+          applySettings();
+        }));
+      }
+      if (settings.image) {
+        const srcRow = cel('div', 'field-grid');
+        srcRow.appendChild(textField('Ruta / URL de imagen', settings.image.src, val => {
+          settings.image.setSrc(val);
+          applySettings();
+        }));
+        const pickBtn = cbtn('Elegir de biblioteca', 'btn small', () => {
+          if (typeof opts.openMediaPicker === 'function') {
+            opts.openMediaPicker(src => {
+              settings.image.setSrc(src);
+              applySettings();
+            });
+          }
+        });
+        srcRow.appendChild(pickBtn);
+        grid.appendChild(srcRow);
+        grid.appendChild(textField('Texto alternativo (alt)', settings.image.alt, val => {
+          settings.image.setAlt(val);
+          applySettings();
+        }));
+      }
+      if (settings.buttonStyle) {
+        const bs = settings.buttonStyle;
+        const setButtonStyle = (field, val) => {
+          bs.set(field, val);
+          applySettings();
+        };
+        const rowB1 = cel('div', 'field-row-2');
+        rowB1.appendChild(selectField('Estilo del botón', labeledOptions(schema.BUTTON_STYLES, BUTTON_STYLE_LABELS), bs.style, val => setButtonStyle('style', val)));
+        rowB1.appendChild(selectField('Tamaño del botón', labeledOptions(schema.BUTTON_SIZES, BUTTON_SIZE_LABELS), bs.size, val => setButtonStyle('size', val)));
+        grid.appendChild(rowB1);
+        const rowB2 = cel('div', 'field-row-2');
+        rowB2.appendChild(selectField('Forma del botón', labeledOptions(schema.BUTTON_SHAPES, BUTTON_SHAPE_LABELS), bs.shape, val => setButtonStyle('shape', val)));
+        rowB2.appendChild(selectField('Sombra del botón', labeledOptions(schema.BUTTON_SHADOWS, BUTTON_SHADOW_LABELS), bs.shadow, val => setButtonStyle('shadow', val)));
+        grid.appendChild(rowB2);
+      }
+      if (settings.textStyle) {
+        const ts = settings.textStyle;
+        const rowT = cel('div', 'field-row-2');
+        rowT.appendChild(selectField('Alineación del texto', [
+          { value: 'left', label: 'Izquierda' }, { value: 'center', label: 'Centro' }, { value: 'right', label: 'Derecha' }
+        ], ts.align, val => { ts.setAlign(val); applySettings(); }));
+        rowT.appendChild(numField('Tamaño texto (px)', ts.fontSize, val => { ts.setFontSize(val); }, applySettings));
+        grid.appendChild(rowT);
+      }
+      if (settings.video) {
+        grid.appendChild(textField('Enlace de video (YouTube o Vimeo)', settings.video.url, val => {
+          if (!settings.video.set(val)) {
+            opts.showToast('Solo se permiten enlaces válidos de YouTube o Vimeo.', true);
+          }
+          applySettings();
+        }));
+      }
+      if (settings.tall) {
+        const tallLabel = cel('label', 'field inline');
+        const tallCb = doc.createElement('input');
+        tallCb.type = 'checkbox';
+        tallCb.checked = settings.tall.value;
+        tallCb.addEventListener('change', () => {
+          settings.tall.set(tallCb.checked);
+          applySettings();
+        });
+        tallLabel.appendChild(tallCb);
+        tallLabel.appendChild(doc.createTextNode('Formato vertical (.tall)'));
+        grid.appendChild(tallLabel);
+      }
+      if (settings.hours) {
+        grid.appendChild(textField('Día', settings.hours.day, val => {
+          settings.hours.setDay(val);
+          applySettings();
+        }));
+        grid.appendChild(textField('Horario', settings.hours.value, val => {
+          settings.hours.setValue(val);
+          applySettings();
+        }));
+      }
       const row1 = cel('div', 'field-row-2');
       row1.appendChild(numField('X (px, desde su lugar)', entry.dx || 0, val => {
         setLayoutField(parsed.sectionId, parsed.key, 'dx', val || 0);
@@ -1693,15 +2242,78 @@
       }
     }
 
-    function renderTab(rootNode) {
+    // Section-level settings (audit C7): what no single element owns —
+    // visible on the site, and for custom sections layout/font/alignment/
+    // colors/text size. They live in the Inspector when nothing is selected,
+    // so the whole section is editable from this one place too. They write
+    // to the Lienzo draft, like every other Inspector field.
+    function buildSectionSettings(parent, sec) {
+      const head = cel('div', 'card-head');
+      head.appendChild(cel('h2', '', 'Ajustes de la sección'));
+      parent.appendChild(head);
+      parent.appendChild(cel('strong', '', sectionLabel(sec)));
+      const grid = cel('div', 'field-grid');
+      const commitSection = () => { saveSoon(); refreshToolbar(); };
+      const visLabel = cel('label', 'field inline');
+      const visCb = doc.createElement('input');
+      visCb.type = 'checkbox';
+      visCb.checked = sec.visible !== false;
+      visCb.addEventListener('change', () => {
+        sec.visible = visCb.checked;
+        commitSection();
+        renderCanvas();
+      });
+      visLabel.appendChild(visCb);
+      visLabel.appendChild(doc.createTextNode('Visible en el sitio'));
+      grid.appendChild(visLabel);
+      if (sec.kind === 'hero') {
+        const dotsLabel = cel('label', 'field inline');
+        const dotsCb = doc.createElement('input');
+        dotsCb.type = 'checkbox';
+        dotsCb.checked = sec.data && sec.data.showDots !== false;
+        dotsCb.addEventListener('change', () => {
+          if (!sec.data || typeof sec.data !== 'object') sec.data = {};
+          sec.data.showDots = dotsCb.checked;
+          commitSection();
+          renderCanvas();
+        });
+        dotsLabel.appendChild(dotsCb);
+        dotsLabel.appendChild(doc.createTextNode('Mostrar puntos del carrusel (navegación del hero)'));
+        grid.appendChild(dotsLabel);
+      }
+      if (sec.kind === 'custom') {
+        const s = sec.settings && typeof sec.settings === 'object' ? sec.settings : (sec.settings = {});
+        const d = sec.data && typeof sec.data === 'object' ? sec.data : (sec.data = {});
+        const row1 = cel('div', 'field-row-2');
+        row1.appendChild(selectField('Disposición', schema.CUSTOM_LAYOUTS.map(v => ({ value: v, label: v })), s.layout || 'split', val => { s.layout = val; commitSection(); renderCanvas(); }));
+        row1.appendChild(selectField('Fuente', [
+          { value: 'sans', label: 'Work Sans' }, { value: 'type', label: 'Special Elite' }, { value: 'serif', label: 'Georgia Serif' }
+        ], s.font || 'sans', val => { s.font = val; commitSection(); renderCanvas(); }));
+        grid.appendChild(row1);
+        const row2 = cel('div', 'field-row-2');
+        row2.appendChild(selectField('Alineación', [
+          { value: 'left', label: 'Izquierda' }, { value: 'center', label: 'Centro' }, { value: 'right', label: 'Derecha' }
+        ], d.align || 'left', val => { d.align = val; commitSection(); renderCanvas(); }));
+        row2.appendChild(numField('Tamaño texto (px)', d.fontSize || 18, val => { d.fontSize = Number(val) || 18; }, commitSection));
+        grid.appendChild(row2);
+        const row3 = cel('div', 'field-row-2');
+        row3.appendChild(colorField('Fondo', s.background || '', '#262626', val => { s.background = val; saveSoon(); refreshToolbar(); }, () => { renderCanvas(); }));
+        row3.appendChild(colorField('Color texto', s.color || '', '#f2f2f2', val => { s.color = val; saveSoon(); refreshToolbar(); }, () => { renderCanvas(); }));
+        grid.appendChild(row3);
+      }
+      parent.appendChild(grid);
+      parent.appendChild(cel('div', 'status-note', 'Estos ajustes van al borrador del lienzo: revísalos con "Revisar cambios".'));
+    }
+
+    // The Lienzo tools, split so the section editor can host them as its
+    // own tabs (Formulario | Capas | Inspector): the tools card, the Capas
+    // list and the Inspector are three pieces of the same screen, not a
+    // separate window. renderTab still renders all three together.
+    function renderToolsInto(parent) {
       ensureDraft();
       refreshDraftStatus();
-      tabRoot = rootNode;
-      rootNode.textContent = '';
-      const wrap = cel('div', 'canvas-tab');
-
       statusNote = cel('div', 'status-note');
-      wrap.appendChild(statusNote);
+      parent.appendChild(statusNote);
       refreshStatus();
 
       const tool = cel('div', 'card');
@@ -1740,17 +2352,66 @@
 
       tool.appendChild(cel('div', 'status-note',
         'Los cambios se guardan solo en el borrador del lienzo, en este navegador. Nada pasa al sitio hasta que lo revises y confirmes con las casillas.'));
-      wrap.appendChild(tool);
-
-      layersCard = cel('div', 'card');
-      wrap.appendChild(layersCard);
-      refreshLayers();
-
-      inspectorCard = cel('div', 'card');
-      wrap.appendChild(inspectorCard);
-      refreshInspector();
-
+      parent.appendChild(tool);
       refreshToolbar();
+    }
+
+    function renderLayersInto(parent) {
+      ensureDraft();
+      refreshDraftStatus();
+      layersCard = cel('div', 'card');
+      parent.appendChild(layersCard);
+      refreshLayers();
+    }
+
+    function renderInspectorInto(parent) {
+      ensureDraft();
+      refreshDraftStatus();
+      statusNote = cel('div', 'status-note');
+      parent.appendChild(statusNote);
+      refreshStatus();
+      inspectorCard = cel('div', 'card');
+      parent.appendChild(inspectorCard);
+      refreshInspector();
+    }
+
+    // Refresh the mounted tool cards in place (after discarding or applying
+    // the draft, when the editor pane is showing the sub-tabs instead of
+    // the old full Lienzo tab).
+    function refreshMounted() {
+      if (layersCard) refreshLayers();
+      if (inspectorCard) refreshInspector();
+      if (toolbarCount) refreshToolbar();
+      refreshStatus();
+    }
+
+    // The section the form is showing: keep the Capas list and the empty
+    // Inspector ("Ajustes de la sección") on the same section. Switching
+    // sections clears an element selection from another section, so the
+    // Inspector never shows one section's element while the form shows
+    // another.
+    function setActiveSection(sectionId) {
+      ensureDraft();
+      if (sectionId) {
+        if (selectedId) {
+          const parsed = parseCanvasId(selectedId);
+          if (!parsed || parsed.sectionId !== sectionId) selectedId = null;
+        }
+        activeSectionId = sectionId;
+      }
+      refreshLayers();
+      refreshInspector();
+    }
+
+    function renderTab(rootNode) {
+      ensureDraft();
+      refreshDraftStatus();
+      tabRoot = rootNode;
+      rootNode.textContent = '';
+      const wrap = cel('div', 'canvas-tab');
+      renderToolsInto(wrap);
+      renderLayersInto(wrap);
+      renderInspectorInto(wrap);
       rootNode.appendChild(wrap);
     }
 
@@ -1775,7 +2436,7 @@
       selectedId = null;
       disarmDiscard();
       renderCanvas();
-      if (tabRoot) renderTab(tabRoot);
+      refreshMounted();
       opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
       notifyDraftChange();
     }
@@ -1822,7 +2483,7 @@
       renderCanvas();
       refreshLayers();
       refreshToolbar();
-      select(sectionId + ':extra-' + id);
+      tapSelect(sectionId + ':extra-' + id);
       if (type === 'image' && typeof opts.openMediaPicker === 'function') {
         opts.openMediaPicker(src => {
           const s2 = getDraftSection(sectionId);
@@ -1833,7 +2494,7 @@
           renderCanvas();
           refreshLayers();
           refreshToolbar();
-          select(sectionId + ':extra-' + id);
+          tapSelect(sectionId + ':extra-' + id);
         }, () => {
           // The picker was closed without choosing: remove the ghost extra
           // instead of leaving an invisible element in the layers list.
@@ -1943,7 +2604,7 @@
       modal.hidden = true;
       selectedId = null;
       renderCanvas();
-      if (tabRoot) renderTab(tabRoot);
+      refreshMounted();
       opts.showToast('Se aplicaron ' + approved.length + ' cambio(s) a la vista previa.' +
         (pending.length ? ' Quedan ' + pending.length + ' pendiente(s) en el lienzo.' : ''));
     }
@@ -1982,6 +2643,11 @@
 
     return {
       renderTab,
+      renderToolsInto,
+      renderLayersInto,
+      renderInspectorInto,
+      refreshMounted,
+      setActiveSection,
       renderCanvas,
       activate,
       setDevice,
@@ -2018,6 +2684,7 @@
     diffLabel,
     listCanvasElements,
     createCanvasGate,
+    elementSettings,
     removeLayoutDevice,
     staggerExtraPosition,
     nextExtraZ,

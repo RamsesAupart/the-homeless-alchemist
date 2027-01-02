@@ -49,7 +49,6 @@
         <button type="button" id="btn-topbar-menu" class="btn menu-btn" aria-expanded="false" aria-controls="topbar-menu-list" aria-label="Menú">☰</button>
         <div id="topbar-menu-list" class="topbar-menu-list" hidden>
           <button type="button" id="btn-toggle-preview" class="btn active">Vista previa</button>
-          <button type="button" id="btn-canvas" class="btn">Lienzo</button>
           <button type="button" id="btn-export-json" class="btn">Exportar JSON</button>
           <label class="btn file-label">
             Importar JSON
@@ -68,7 +67,6 @@
     <button type="button" class="tab-btn" data-tab="site">Sitio y Tema</button>
     <button type="button" class="tab-btn" data-tab="media">Medios (.webp)</button>
     <button type="button" class="tab-btn" data-tab="github">GitHub y Guardar</button>
-    <button type="button" class="tab-btn" data-tab="canvas" id="tab-canvas" disabled title="Pulsa el botón Lienzo para activar esta pestaña">Lienzo</button>
   </nav>
 
   <div id="workspace" class="workspace">
@@ -89,6 +87,8 @@
           <button type="button" id="btn-scope-section" class="btn small">Solo sección</button>
           <button type="button" id="btn-vp-desktop" class="btn small active">Escritorio</button>
           <button type="button" id="btn-vp-mobile" class="btn small">Móvil (390px)</button>
+          <button type="button" id="btn-canvas-toolbar" class="btn small" aria-pressed="false" title="Abrir el lienzo editable">Lienzo <span class="lienzo-dot" aria-hidden="true"></span></button>
+          <button type="button" id="btn-preview-large" class="btn small" aria-pressed="false" title="La vista previa cubre toda la pantalla">Vista grande</button>
           <button type="button" id="btn-canvas-exit-fs" class="btn small">Salir de pantalla completa</button>
         </div>
       </div>

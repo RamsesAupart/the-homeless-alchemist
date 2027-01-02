@@ -289,7 +289,7 @@ test('ritual: the shovel button grows instead of clipping its two-line label', (
   assert.ok(!shovel.style.height, 'no fixed height: the pill grows to fit its two lines');
 });
 
-test('ritual: any positioned button grows, a positioned text keeps its fixed height', () => {
+test('ritual: any positioned button grows, and a positioned text grows too (video feedback: text reflows, never a fixed clipping height)', () => {
   const section = customSection('custom-positioned', 'Sección con botón', [
     { id: 'el-t1', type: 'text', name: 'Nota', content: 'Un texto con posición.', src: '', link: '', visible: true, style: {}, geometry: { x: 20, y: 30, w: 200, h: 50, z: 1 } },
     { id: 'el-b1', type: 'button', name: 'Botón largo', content: 'Un botón con un texto muy largo', src: '', link: '#contact', visible: true, style: { buttonStyle: 'gold', buttonSize: 'medium', buttonShadow: 'soft', buttonShape: 'pill' }, geometry: { x: 20, y: 120, w: 160, h: 48, z: 1 } }
@@ -305,7 +305,8 @@ test('ritual: any positioned button grows, a positioned text keeps its fixed hei
   assert.ok(!button.style.height, 'button has no fixed height');
   assert.equal(button.style.width, '160px', 'button keeps its canvas width');
   const text = overlay.querySelector('.extra-text');
-  assert.equal(text.style.height, '50px', 'positioned text still keeps its fixed height');
+  assert.equal(text.style.minHeight, '50px', 'positioned text height is a minimum, so it grows when it reflows');
+  assert.ok(!text.style.height, 'positioned text has no fixed height');
 });
 
 test('ritual: the real content.json Ritual renders as a card row', () => {

@@ -181,9 +181,34 @@ button { cursor: pointer; }
   color: var(--adm-gold);
 }
 
+/* Section editor sub-tabs (Formulario | Capas | Inspector): the Lienzo
+   tools as tabs of the section screen itself, at the same level as the
+   form — one screen, no separate window, no box nested inside the form. */
+.section-subtabs {
+  padding: .4rem .6rem;
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+  margin-bottom: .85rem;
+}
+.subtab-btn {
+  white-space: nowrap;
+  padding: .45rem .85rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--adm-muted);
+  font-weight: 600;
+}
+.subtab-btn:hover { color: var(--adm-ink); background: var(--adm-panel); }
+.subtab-btn.active {
+  background: var(--adm-panel);
+  border-color: var(--adm-gold);
+  color: var(--adm-gold);
+}
+
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(420px, 1.2fr);
   min-height: calc(100vh - 108px);
 }
 .workspace.preview-hidden {
@@ -191,6 +216,17 @@ button { cursor: pointer; }
 }
 .workspace.preview-hidden .preview-pane {
   display: none;
+}
+/* Vista grande: the preview covers the whole screen and the editor hides,
+   so the preview stops being a small strip at the bottom of the form. */
+.workspace.preview-large {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.preview-large .editor-pane {
+  display: none;
+}
+.workspace.preview-large .preview-pane {
+  border-left: 0;
 }
 
 .editor-pane {
@@ -452,6 +488,20 @@ input:focus, textarea:focus, select:focus {
   background: var(--adm-surface);
   border-bottom: 1px solid var(--adm-border);
 }
+/* Green dot on the Lienzo toolbar button: it lights up while the canvas
+   is on, so it is always clear whether the Lienzo is active. */
+.lienzo-dot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34c77b;
+  margin-left: .35rem;
+  vertical-align: middle;
+}
+.btn.canvas-on .lienzo-dot {
+  display: inline-block;
+}
 .preview-stage {
   flex: 1;
   min-height: 0;
@@ -533,6 +583,12 @@ input:focus, textarea:focus, select:focus {
     height: 620px;
     border-left: 0;
     border-top: 1px solid var(--adm-border);
+  }
+  .workspace.preview-large .preview-pane {
+    position: sticky;
+    top: 104px;
+    height: calc(100vh - 104px);
+    border-top: 0;
   }
 }
 

@@ -240,10 +240,14 @@ test('panel: el encabezado es como el de la página pública (corazones a la izq
   const menu = bar.match(/id="topbar-menu-list"[\s\S]*?<\/div>/);
   assert.ok(menu, 'topbar must have a menu list');
   // Los demás controles viven DENTRO del menú, no sueltos en la barra.
-  for (const id of ['btn-toggle-preview', 'btn-canvas', 'btn-export-json', 'input-import-json', 'btn-logout']) {
+  for (const id of ['btn-toggle-preview', 'btn-export-json', 'input-import-json', 'btn-logout']) {
     assert.ok(menu[0].includes(`id="${id}"`), `${id} must live inside the hamburger menu`);
     assert.ok(bar.indexOf(`id="${id}"`) > bar.indexOf('id="topbar-menu-list"'), `${id} must come after the menu list opens`);
   }
+  // The Lienzo button does NOT live in the menu anymore: there is exactly
+  // one, in the preview toolbar (see the video-feedback tests).
+  assert.ok(!bar.includes('id="btn-canvas"'), 'no hamburger-menu Lienzo button must remain');
+  assert.ok(!html.includes('id="tab-canvas"'), 'no disabled Lienzo tab must remain');
   assert.ok(menu[0].includes('Ver sitio'), 'Ver sitio must live inside the hamburger menu');
   assert.ok(!bar.slice(0, bar.indexOf('id="topbar-menu-list"')).includes('id="btn-toggle-preview"'), 'Vista previa must not sit loose in the topbar');
 
