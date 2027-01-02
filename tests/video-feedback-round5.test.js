@@ -422,11 +422,14 @@ test('round5: a handle drag resizes the banner by the drag distance, no collapse
     assert.ok(se, 'the selection must show its four handles');
     // A ~135 px inward drag (the desktop case that collapsed 1101x544
     // to 96x88 live): the width must follow the drag, not the old cap.
+    // The height must follow the width by the box's own ratio (968x480),
+    // not stay pinned at the 34rem cap: pinning it gave 968x544 live on
+    // desktop, ratio 2.02 -> 1.78, which the checker failed (round 6).
     dragThroughFrame(fdoc, se, [1104, 1144], [969, 1009]);
     ctrl.saveNow();
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner || {};
     assert.equal(entry.w, 968, 'the width must follow the drag distance: ' + JSON.stringify(entry));
-    assert.equal(entry.h, 544, 'the height follows the photo shape under its 34rem cap: ' + JSON.stringify(entry));
+    assert.equal(entry.h, 480, 'the height must scale with the width, not stay pinned at the cap: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
@@ -711,7 +714,7 @@ test('round5: syncWithSite adopts a form edit when the canvas has no pending cha
   } finally { restore(); }
 });
 
-test('round5: syncWithSite keeps the canvas draft when it has its own changes', () => {
+test('round5: syncWithSite merges a form edit when the canvas changes do not clash with it', () => {
   const content = heroContent();
   const { fdoc, frame, h1 } = makeRealFrameDoc();
   const { ctrl, doc, restore } = makeController(content, { frame });
@@ -720,11 +723,16 @@ test('round5: syncWithSite keeps the canvas draft when it has its own changes', 
     selectInLayers(ctrl, doc, 'Título');
     dragThroughFrame(fdoc, h1, [500, 120], [580, 120]);
     ctrl.saveNow();
-    // The form edits the title meanwhile.
+    // The form edits the title meanwhile. The canvas only MOVED the
+    // title (a layout change), so the form's text edit does not clash
+    // with it: round 6 merges it in, so the new title is visible when
+    // the canvas opens, and the canvas move survives.
     content.sections[0].data.title = 'UNMASK THE GAME. PRUEBA';
-    assert.equal(ctrl.syncWithSite(), false, 'with pending canvas changes the draft must be kept');
-    assert.equal(ctrl.getDraft().content.sections[0].data.title, 'HERO', 'the canvas title must stay untouched');
-    assert.equal(ctrl.getDraftStatus().status, 'stale', 'the stale warning must stay up');
+    assert.equal(ctrl.syncWithSite(), true, 'a non-clashing form edit must merge into the canvas draft');
+    assert.equal(ctrl.getDraft().content.sections[0].data.title, 'UNMASK THE GAME. PRUEBA');
+    assert.deepEqual(ctrl.getDraft().content.sections[0].data.layout.title, { dx: 80, dy: 4 },
+      'the canvas move must survive the merge: ' + JSON.stringify(ctrl.getDraft().content.sections[0].data.layout.title));
+    assert.equal(ctrl.getDraftStatus().status, 'ok');
   } finally { restore(); }
 });
 

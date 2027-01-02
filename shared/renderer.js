@@ -760,6 +760,12 @@
         img.setAttribute('src', bannerSrc);
         img.setAttribute('alt', d.banner.alt || '');
         img.setAttribute('loading', 'lazy');
+        // When the banner has a layout height, the photo fills its frame
+        // exactly. Without this the <img> keeps its 34rem max-height cap
+        // and sticks out of a shorter frame (or leaves a gap in a taller
+        // one) — on the public page and in the canvas alike. With no
+        // layout height the photo renders as before (capped at 34rem).
+        if (mask.style.height) { img.style.height = '100%'; img.style.maxHeight = 'none'; }
         mask.appendChild(img);
         fragment.appendChild(mask);
       }

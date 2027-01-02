@@ -706,16 +706,30 @@
   // max-height crop (34rem), so every resize re-cropped the photo and it
   // looked like a zoom into one part instead of the whole photo scaled.
   // newW/naturalW/naturalH in px; maxW/maxH in px or Infinity.
-  function imageResizeBox(newW, naturalW, naturalH, maxW, maxH) {
-    let w = Math.max(24, Math.round(newW / 8) * 8);
+  // Drags snap to an 8 px grid, so a resize never lands on an odd pixel.
+  // A reset is different: it must return the EXACT size the Inspector
+  // showed before the shrink (1101x544 on desktop, 358x342 on the phone),
+  // so with `exact` the grid rounding is skipped and only whole pixels
+  // remain — 1101 rounded to the grid is 1104, which is exactly the 3 px
+  // the live reset was off by on both widths.
+  function imageResizeBox(newW, naturalW, naturalH, maxW, maxH, exact) {
+    let w = exact
+      ? Math.max(24, Math.round(newW))
+      : Math.max(24, Math.round(newW / 8) * 8);
     // The cap is a maximum: round it down so the box never shows wider
     // than the photo is allowed to render.
-    if (Number.isFinite(maxW)) w = Math.min(w, Math.max(24, Math.floor(maxW / 8) * 8));
+    if (Number.isFinite(maxW)) {
+      w = exact
+        ? Math.min(w, Math.max(24, Math.round(maxW)))
+        : Math.min(w, Math.max(24, Math.floor(maxW / 8) * 8));
+    }
     let h = w;
     if (naturalW > 0 && naturalH > 0) {
       const uncapped = w * naturalH / naturalW;
       const capped = Number.isFinite(maxH) ? Math.min(uncapped, maxH) : uncapped;
-      h = Math.max(24, Math.round(capped / 8) * 8);
+      h = exact
+        ? Math.max(24, Math.round(capped))
+        : Math.max(24, Math.round(capped / 8) * 8);
     }
     return { w, h };
   }
@@ -819,9 +833,9 @@
   // published with (baseEntry), or to automatic when the site never
   // stored a size for it. metrics is photoMetrics(el) or null. A null
   // width/height means "no override" (clear it).
-  function naturalSizeBox(kind, baseEntry, sectionW, metrics) {
+  function naturalSizeBox(kind, baseEntry, sectionW, metrics, exact) {
     if (kind === 'image' && metrics && metrics.naturalW > 0 && metrics.naturalH > 0) {
-      return imageResizeBox(sectionW, metrics.naturalW, metrics.naturalH, metrics.maxW, metrics.maxH);
+      return imageResizeBox(sectionW, metrics.naturalW, metrics.naturalH, metrics.maxW, metrics.maxH, exact);
     }
     if (baseEntry && (baseEntry.w != null || baseEntry.h != null)) {
       return { w: baseEntry.w != null ? baseEntry.w : null, h: baseEntry.h != null ? baseEntry.h : null };
@@ -1277,8 +1291,31 @@
       // site (draft vs its own base) — not the form edit itself, which
       // is exactly what this sync is adopting.
       if (draft.baseContent && getPendingChanges(draft.baseContent, draft.content).length) {
-        refreshDraftStatus();
-        return false;
+        // The canvas has its own changes: merge the form edits in when
+        // none of them clash with a canvas change. A form title edit and
+        // a canvas banner move touch different fields, so they merge
+        // cleanly and the new title is visible as soon as the canvas
+        // opens — that is the live desktop case (the form edit showed
+        // the old title plus the stale warning until "Conservar lo que
+        // no choca"). When a form edit DOES touch the same field the
+        // canvas changed, keep the draft and the stale warning: the user
+        // decides with "Conservar lo que no choca", as before.
+        const res = rebaseDraft(draft.baseContent, baseContent(), draft.content);
+        if (res.dropped.length) {
+          refreshDraftStatus();
+          return false;
+        }
+        draft.content = res.content;
+        draft.baseContent = clone(baseContent());
+        draft.baseHash = currentHash;
+        draftStatus = 'ok';
+        draftMessage = '';
+        saveNow();
+        resetUndoStack();
+        renderCanvas();
+        refreshMounted();
+        notifyDraftChange();
+        return true;
       }
       draft = createDraft(baseContent());
       draftStatus = 'ok';
@@ -1811,6 +1848,28 @@
       return clampBoxInSection(x, y, w, h, sectionRectFor(el, parsed, naturalRect));
     }
 
+    // The visible canvas: a dragged element must never leave the part of
+    // the page the user can actually see. The section clamp alone lets the
+    // banner travel the whole hero height upward — its union rect starts at
+    // the hero top, which the user has usually scrolled above the viewport
+    // by the time he grabs the photo — so live it flew off the top (Y -304,
+    // then -480/-495 on desktop, -172 on the phone) and covered the header.
+    // Keeping the element's top-left corner inside the visible viewport
+    // (with a 48 px strip so it stays grabbable) stops that on both axes,
+    // on desktop and on the phone. Viewport coords, like the drag math.
+    // Without a frame viewport the box is returned as-is.
+    function clampToVisibleViewport(x, y) {
+      if (!frame || !frame.contentWindow) return { x, y };
+      const vw = frame.contentWindow.innerWidth;
+      const vh = frame.contentWindow.innerHeight;
+      if (!vw || !vh || !Number.isFinite(vw) || !Number.isFinite(vh)) return { x, y };
+      const M = MIN_SELECTION_PX; // at least this much of the element stays visible
+      return {
+        x: Math.min(Math.max(x, 0), Math.max(0, vw - M)),
+        y: Math.min(Math.max(y, 0), Math.max(0, vh - M))
+      };
+    }
+
     function moveDrag(dx, dy) {
       const el = drag.el;
       if (drag.isExtra) {
@@ -1825,11 +1884,16 @@
         // to be converted back instead, so the clamp was computed and
         // then thrown away.
         const clamped = clampBoxInSection(snapped.x, snapped.y, drag.startGeom.w, drag.startGeom.h, sectionRect);
-        let newX = clamped.x;
-        let newY = clamped.y;
+        // Then inside the visible viewport: the section can extend above
+        // it when the user has scrolled, so the section clamp alone lets
+        // the element fly off the top of the screen (see
+        // clampToVisibleViewport).
+        const visible = clampToVisibleViewport(clamped.x, clamped.y);
+        let newX = visible.x;
+        let newY = visible.y;
         if (sectionRect) {
-          newX = Math.round(clamped.x - sectionRect.left);
-          newY = Math.round(clamped.y - sectionRect.top);
+          newX = Math.round(visible.x - sectionRect.left);
+          newY = Math.round(visible.y - sectionRect.top);
         }
         el.style.left = newX + 'px';
         el.style.top = newY + 'px';
@@ -1849,8 +1913,13 @@
         const clamped = clampMoveToSection(snapped.x, snapped.y, drag.rect.width, drag.rect.height, el,
           { sectionId: drag.sectionId },
           { left: naturalLeft, top: naturalTop, width: drag.rect.width, height: drag.rect.height });
-        const newDx = clamped.x - naturalLeft;
-        const newDy = clamped.y - naturalTop;
+        // Then inside the visible viewport: the section rect starts at the
+        // hero top, which is usually scrolled above the screen, so the
+        // section clamp alone let the banner travel to Y -495 and cover
+        // the header. The viewport clamp stops it at the screen edge.
+        const visible = clampToVisibleViewport(clamped.x, clamped.y);
+        const newDx = visible.x - naturalLeft;
+        const newDy = visible.y - naturalTop;
         el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
         drag.live = { dx: newDx, dy: newDy };
         showGuides(snapped.guideX !== null && snapped.guideX !== undefined ? snapped.guideX : snapped.centerX,
@@ -1965,16 +2034,42 @@
           newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
         }
         const m = photoMetrics(el);
+        let capped = false;
         if (m) {
-          const box = imageResizeBox(newW, m.naturalW, m.naturalH, m.maxW, m.maxH);
-          newW = box.w;
-          newH = box.h;
+          // When the proportional height would run past the photo's
+          // max-height cap, imageResizeBox pins the height at the cap
+          // while the width keeps moving — on desktop the banner went
+          // 1101x544 -> 904x544 (ratio 2.02 -> 1.66) and the checker
+          // failed it, while on the phone the cap never binds and the
+          // drag stays proportional. The banner is a cropped
+          // presentation of the photo, so when the cap binds the box
+          // scales as a whole: the height follows the width by the
+          // box's own ratio, exactly as the uncapped path does by the
+          // photo's ratio. The two agree when the box is uncapped, so
+          // there is no jump at the transition.
+          const naturalH = newW * m.naturalH / m.naturalW;
+          if (Number.isFinite(m.maxH) && naturalH > m.maxH && startW > 0 && startH > 0) {
+            capped = true;
+            newH = Math.max(24, Math.round((startH * newW / startW) / 8) * 8);
+          } else {
+            const box = imageResizeBox(newW, m.naturalW, m.naturalH, m.maxW, m.maxH);
+            newW = box.w;
+            newH = box.h;
+          }
         } else {
           const aspect = drag.rect.width ? drag.rect.height / drag.rect.width : 1;
           newH = Math.max(24, Math.round((newW * aspect) / 8) * 8);
         }
         el.style.width = newW + 'px';
         el.style.height = newH + 'px';
+        if (capped) {
+          // The photo must fill its frame while it is being resized: the
+          // <img> keeps its 34rem cap, so without this it sticks out of
+          // a shorter frame for the whole drag. The renderer pins the
+          // same rule once the size is committed (see renderHeroSection).
+          const inner = el.querySelector ? el.querySelector('img') : null;
+          if (inner && inner.style) { inner.style.height = '100%'; inner.style.maxHeight = 'none'; }
+        }
         drag.live = { w: newW, h: newH };
       } else {
         newH = startH + (handle.indexOf('s') >= 0 ? dy : handle.indexOf('n') >= 0 ? -dy : 0);
@@ -2211,7 +2306,9 @@
         let box = { w: 280, h: 64 };
         if (kind === 'image') {
           const m = photoMetrics(el);
-          if (m) box = imageResizeBox(sectionW, m.naturalW, m.naturalH, m.maxW, m.maxH);
+          // Exact: the reset must return the size the Inspector showed
+          // (1101x544 / 358x342), not the 8 px grid's 1104x544 / 360x344.
+          if (m) box = imageResizeBox(sectionW, m.naturalW, m.naturalH, m.maxW, m.maxH, true);
         }
         ex.geometry = ex.geometry || {};
         ex.geometry.w = box.w;
@@ -2219,7 +2316,10 @@
         ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
       } else {
         const base = getBaseEntry(parsed.sectionId, parsed.key);
-        const box = naturalSizeBox(kind, base, sectionW, photoMetrics(el));
+        // Exact (see above): the Inspector showed 1101x544 / 358x342
+        // before the shrink, and the reset must give that back, not the
+        // grid-rounded 1104x544 / 360x344.
+        const box = naturalSizeBox(kind, base, sectionW, photoMetrics(el), true);
         // A null size clears the override (the element goes back to
         // automatic); dx/dy are never written here.
         setLayoutField(parsed.sectionId, parsed.key, 'w', box.w);
