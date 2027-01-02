@@ -753,6 +753,7 @@
           "content": "",
           "src": "event-1.jpg",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {},
           "geometry": null
@@ -764,6 +765,7 @@
           "content": "",
           "src": "event-3.jpg",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {},
           "geometry": null
@@ -775,11 +777,12 @@
           "content": "1 · La carta",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
@@ -792,11 +795,12 @@
           "content": "Esta semana, saca tu carta y deja que hable: cada carta esconde una pista y una identidad por revelar. Juega ya y empieza tu ritual.",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
@@ -826,11 +830,12 @@
           "content": "2 · La pista",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
@@ -843,11 +848,12 @@
           "content": "Sigue la pista que la carta esconde: un símbolo, un lugar, una palabra que solo tú puedes descifrar. Solo esta semana, cada pista te acerca al premio.",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
@@ -877,11 +883,12 @@
           "content": "3 · La decisión",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
@@ -894,11 +901,12 @@
           "content": "Elige quién eres y juega ya: tu decisión desenmascara la identidad oculta. Solo esta semana, tu jugada puede ser la ganadora.",
           "src": "",
           "link": "",
+          "icon": "",
           "visible": true,
           "style": {
             "color": "#ffffff",
-            "fontFamily": "Playfair Display",
             "fontSize": 24,
+            "fontFamily": "Playfair Display",
             "fontWeight": "700",
             "textAlign": "center"
           },
