@@ -276,7 +276,7 @@ test('public-app: the card video loader turns data-src iframes on (no black boxe
   // must swap it to src when the card scrolls into view, or the frames stay
   // black forever (found live on desktop 2026-12-31: 5 iframes, no player).
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'public-app.js'), 'utf8');
-  assert.ok(app.includes(".video iframe[data-src]:not(#vid)"), 'card frame selector present');
+  assert.ok(app.includes(".video:not(.video-main) iframe[data-src]"), 'card frame selector present');
   assert.ok(app.includes("frame.setAttribute('src', frame.dataset.src)"), 'data-src to src swap present');
   assert.ok(app.includes('IntersectionObserver'), 'lazy load on scroll present');
 });

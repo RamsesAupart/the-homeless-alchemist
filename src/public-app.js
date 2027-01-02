@@ -37,6 +37,18 @@
     return Math.max(1, Math.min(itemCount, Math.round(scrollLeft / w) + 1));
   }
 
+  // WhatsApp link for the contact-form template: no backend, the message
+  // opens in WhatsApp with the name + text prefilled. Pure, so the tests
+  // can pin it without a DOM. Returns '' when there is no number.
+  function buildWhatsAppFormUrl(number, name, message) {
+    const digits = String(number || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const cleanName = String(name || '').trim();
+    const cleanMsg = String(message || '').trim();
+    const text = (cleanName ? 'Hola, soy ' + cleanName + '. ' : 'Hola. ') + cleanMsg;
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+  }
+
   function hydrateInteractions(rootNode) {
     const byId = id => (rootNode.ownerDocument || document).getElementById(id);
 
@@ -97,14 +109,13 @@
     }
 
     // Carousel wiring, shared by the collection gallery (#track) and the
-    // marketing PDF viewer (#mtrack): same pattern (track + prev/next +
+    // marketing PDF viewer (.gal-marketing): same pattern (track + prev/next +
     // counter, swipe via native scroll-snap), different IDs so the two
     // carousels never fight over each other's buttons or counter.
-    const wireCarousel = (trackId, counterId, prevId, nextId) => {
-      const track = byId(trackId);
-      const counter = byId(counterId);
-      const prevBtn = byId(prevId);
-      const nextBtn = byId(nextId);
+    // Template carousels (.gal-template, one per template section) and
+    // template Marketing sections (.gal-marketing, one per section) carry
+    // per-section IDs and are wired by scanning the gallery node itself.
+    const wireCarouselEl = (track, counter, prevBtn, nextBtn) => {
       if (!track || !counter || !track.children.length) return;
       const items = track.children;
       const stepWidth = () => (items[0] ? items[0].getBoundingClientRect().width + 16 : 300);
@@ -115,13 +126,32 @@
         counter.textContent = carouselCounterIndex(track.scrollLeft, track.clientWidth, track.scrollWidth, items.length, stepWidth()) + '/' + items.length;
       });
     };
+    const wireCarousel = (trackId, counterId, prevId, nextId) => {
+      wireCarouselEl(byId(trackId), byId(counterId), byId(prevId), byId(nextId));
+    };
     wireCarousel('track', 'gc', 'gp', 'gn');
-    wireCarousel('mtrack', 'mc', 'mp', 'mn');
+    Array.from(rootNode.querySelectorAll('.gal-marketing')).forEach(gal => {
+      const track = gal.querySelector('.track');
+      const nav = gal.querySelector('.gnav');
+      if (!track || !nav) return;
+      const buttons = nav.querySelectorAll('button');
+      wireCarouselEl(track, nav.querySelector('span'), buttons[0] || null, buttons[1] || null);
+    });
+    Array.from(rootNode.querySelectorAll('.gal-template')).forEach(gal => {
+      const track = gal.querySelector('.track');
+      const nav = gal.querySelector('.gnav');
+      if (!track || !nav) return;
+      const buttons = nav.querySelectorAll('button');
+      wireCarouselEl(track, nav.querySelector('span'), buttons[0] || null, buttons[1] || null);
+    });
 
-    // 4. Lazy external video embed (YouTube / Vimeo)
-    const vid = byId('vid');
-    const vbox = byId('vbox');
-    if (vid && vid.dataset && vid.dataset.src) {
+    // 4. Lazy external video embeds (YouTube / Vimeo) for the video
+    // sections: one per section (the built-in one + any "Plantillas"
+    // video), each autoplaying muted when it scrolls into view.
+    // Card videos (Event/Identity) load plainly in 4b instead.
+    Array.from(rootNode.querySelectorAll('.video-main iframe[data-src]')).forEach(vid => {
+      if (!vid.dataset || !vid.dataset.src) return;
+      const vbox = vid.closest ? vid.closest('.video-main') : null;
       const loadVideo = autoplay => {
         const base = vid.dataset.src;
         const provider = vid.dataset.provider || 'youtube';
@@ -142,14 +172,15 @@
       } else {
         loadVideo(false);
       }
-    }
+    });
 
     // 4b. Lazy card video embeds (Event/Identity cards). The renderer leaves
     // these iframes with data-src only, and nothing else turns them on, so
     // without this they stay black boxes. Same pattern as the main video:
     // load when 35% visible, at once when there is no IntersectionObserver.
-    // The main video (#vid) has its own loader above and is excluded.
-    const cardFrames = Array.from(rootNode.querySelectorAll('.video iframe[data-src]:not(#vid)'));
+    // Video-section frames (.video-main) have their own loader above and
+    // are excluded.
+    const cardFrames = Array.from(rootNode.querySelectorAll('.video:not(.video-main) iframe[data-src]'));
     if (cardFrames.length) {
       const loadCard = frame => {
         if (!frame.getAttribute('src') && frame.dataset && frame.dataset.src) {
@@ -191,6 +222,28 @@
         msg.textContent = confirmation;
       });
     }
+
+    // 5b. Contact-form template: submit opens WhatsApp with the message
+    // prefilled (no backend). Without a number configured in the panel
+    // the form shows a hint instead of opening anything.
+    Array.from(rootNode.querySelectorAll('.contact-form')).forEach(form => {
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const number = form.getAttribute('data-whatsapp') || '';
+        const nameInput = form.querySelector('input[name="name"]');
+        const msgInput = form.querySelector('textarea[name="message"]');
+        const status = form.querySelector('.form-status');
+        const url = buildWhatsAppFormUrl(number, nameInput && nameInput.value, msgInput && msgInput.value);
+        if (!url) {
+          if (status) {
+            status.hidden = false;
+            status.textContent = 'Falta el número de WhatsApp: configúralo en el panel.';
+          }
+          return;
+        }
+        window.open(url, '_blank', 'noopener');
+      });
+    });
 
     // 6. Cookie notice banner
     const cookiesBar = byId('cookies');
@@ -263,6 +316,7 @@
   root.AlchemistPublicApp = {
     hydrateInteractions,
     initPublicSite,
-    carouselCounterIndex
+    carouselCounterIndex,
+    buildWhatsAppFormUrl
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

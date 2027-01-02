@@ -22,6 +22,9 @@
     'subscribe',
     'reservations',
     'contact',
+    'gallery',
+    'carousel',
+    'form',
     'custom'
   ]);
 
@@ -35,8 +38,13 @@
 
   const BUTTON_STYLES = Object.freeze(['gold', 'dark', 'light', 'ghost']);
   const BUTTON_SIZES = Object.freeze(['small', 'medium', 'large']);
-  const BUTTON_SHADOWS = Object.freeze(['none', 'soft', 'strong', 'striped']);
-  const BUTTON_SHAPES = Object.freeze(['pill', 'soft', 'square']);
+  const BUTTON_SHADOWS = Object.freeze(['none', 'soft', 'strong', 'striped', 'glow', 'lift']);
+  const BUTTON_SHAPES = Object.freeze(['pill', 'soft', 'square', 'round']);
+
+  // Icons a button extra may carry. Rendered as a small inline SVG before
+  // the label by shared/renderer.js; '' means no icon. The panel offers
+  // these in the button inspector and in the section form.
+  const BUTTON_ICONS = Object.freeze(['facebook', 'youtube', 'whatsapp', 'shovel', 'cart', 'play', 'mail', 'phone', 'star', 'heart']);
 
   // Canvas (lienzo) font choices: the 3 loaded fonts plus the serif stack.
   // Values are FONT_STACKS keys; the renderer maps them to font-family CSS.
@@ -353,6 +361,39 @@
     };
   }
 
+  /**
+   * Normalize a button extra's style object. Known fields are validated
+   * (bad hex colors and out-of-range opacity are dropped, so the renderer
+   * falls back to the button's style); any other keys the panel writes
+   * are kept as-is for forward compatibility.
+   * Fields: buttonStyle/buttonSize/buttonShadow/buttonShape (schema lists),
+   * background + color (hex, custom colors picked in the panel),
+   * opacity (0-100, background transparency; text stays readable).
+   */
+  function normalizeButtonStyle(raw) {
+    if (!isObject(raw)) return {};
+    const out = {};
+    if (BUTTON_STYLES.includes(raw.buttonStyle)) out.buttonStyle = raw.buttonStyle;
+    if (BUTTON_SIZES.includes(raw.buttonSize)) out.buttonSize = raw.buttonSize;
+    if (BUTTON_SHADOWS.includes(raw.buttonShadow)) out.buttonShadow = raw.buttonShadow;
+    if (BUTTON_SHAPES.includes(raw.buttonShape)) out.buttonShape = raw.buttonShape;
+    const background = sanitizeHexColor(raw.background, '');
+    if (background) out.background = background;
+    const color = sanitizeHexColor(raw.color, '');
+    if (color) out.color = color;
+    const opacity = clampNum(raw.opacity, 0, 100);
+    if (opacity !== null) out.opacity = opacity;
+    // Unknown future fields are kept as-is; the known ones above were
+    // already validated, so an invalid known value must stay dropped
+    // instead of sneaking back in through this loop.
+    const knownKeys = ['buttonStyle', 'buttonSize', 'buttonShadow', 'buttonShape', 'background', 'color', 'opacity'];
+    Object.keys(raw).forEach(key => {
+      if (knownKeys.indexOf(key) !== -1) return;
+      if (!Object.prototype.hasOwnProperty.call(out, key)) out[key] = clone(raw[key]);
+    });
+    return out;
+  }
+
   function normalizeExtras(extras) {
     if (!Array.isArray(extras)) return [];
     return extras
@@ -364,8 +405,9 @@
         content: typeof item.content === 'string' ? item.content : '',
         src: cleanString(item.src, ''),
         link: cleanString(item.link, ''),
+        icon: BUTTON_ICONS.includes(item.icon) ? item.icon : '',
         visible: item.visible !== false,
-        style: isObject(item.style) ? clone(item.style) : {},
+        style: normalizeButtonStyle(item.style),
         geometry: normalizeGeometry(item.geometry)
       }));
   }
@@ -415,6 +457,69 @@
     };
   }
 
+  // Starter templates ("Plantillas") the panel offers with one tap.
+  // Each entry is a ready-made section with placeholder content the user
+  // edits in the panel. They reuse existing renderer patterns only: the
+  // gallery reuses the collection grid, the carousel reuses the carousel
+  // pattern, the PDF one reuses the marketing section, the video one the
+  // video section, and the form posts to WhatsApp (no backend, like the
+  // rest of the site). data.template marks template-born sections so the
+  // panel can offer to delete them.
+  const SECTION_TEMPLATES = Object.freeze([
+    { key: 'gallery', label: 'Galería de fotos', hint: 'Cuadrícula de fotos para añadir tus imágenes.' },
+    { key: 'carousel', label: 'Carrusel de fotos', hint: 'Fotos que se pasan con flechas y con el dedo.' },
+    { key: 'pdf', label: 'Archivos PDF', hint: 'Portada + enlace a un PDF, como la sección de Marketing.' },
+    { key: 'video', label: 'Video', hint: 'Un video de YouTube o Vimeo a lo ancho.' },
+    { key: 'form', label: 'Formulario de contacto', hint: 'Nombre y mensaje que llegan por WhatsApp.' }
+  ]);
+
+  function emptyImageSlot(n) {
+    return { src: '', alt: 'Foto ' + n };
+  }
+
+  function createTemplateSection(key, id) {
+    const sectionId = cleanString(id, key + '-template');
+    const base = {
+      id: sectionId,
+      visible: true,
+      settings: { surface: 'default', layout: 'default', background: '', color: '', font: '' }
+    };
+    switch (key) {
+      case 'gallery':
+        return Object.assign(base, {
+          kind: 'gallery',
+          title: 'Nueva galería',
+          data: { title: 'Nueva galería', text: '', grid: [emptyImageSlot(1), emptyImageSlot(2), emptyImageSlot(3)], template: 'gallery' }
+        });
+      case 'carousel':
+        return Object.assign(base, {
+          kind: 'carousel',
+          title: 'Nuevo carrusel',
+          data: { title: 'Nuevo carrusel', items: [emptyImageSlot(1), emptyImageSlot(2), emptyImageSlot(3)], prevLabel: '‹', nextLabel: '›', template: 'carousel' }
+        });
+      case 'pdf':
+        return Object.assign(base, {
+          kind: 'marketing',
+          title: 'Archivos PDF',
+          data: { title: 'Archivos PDF', linkLabel: 'Ver el PDF', linkHref: '', image: { src: '', alt: 'Portada del documento' }, pages: [], template: 'pdf' }
+        });
+      case 'video':
+        return Object.assign(base, {
+          kind: 'video',
+          title: 'Video',
+          data: { title: 'Video', subtitle: '', video: null, template: 'video' }
+        });
+      case 'form':
+        return Object.assign(base, {
+          kind: 'form',
+          title: 'Contacto',
+          data: { title: 'Escríbenos', text: 'Cuéntanos qué necesitas y te respondemos por WhatsApp.', whatsapp: '', buttonLabel: 'Enviar por WhatsApp', nameLabel: 'Tu nombre', messageLabel: 'Tu mensaje', template: 'form' }
+        });
+      default:
+        return null;
+    }
+  }
+
   function normalizeSection(raw, index) {
     const item = isObject(raw) ? raw : {};
     const kind = SECTION_KINDS.includes(item.kind) ? item.kind : 'custom';
@@ -454,6 +559,25 @@
         src: cleanString(page.src, ''),
         alt: cleanString(page.alt, '')
       }));
+    }
+    if (kind === 'gallery' && Array.isArray(data.grid)) {
+      // Template photo grid: same shape as the collection grid; empty
+      // srcs are kept as slots to fill in from the panel.
+      data.grid = data.grid.filter(isObject).map(item => ({
+        src: cleanString(item.src, ''),
+        alt: cleanString(item.alt, '')
+      }));
+    }
+    if (kind === 'carousel' && Array.isArray(data.items)) {
+      // Template carousel: same shape as the collection carousel items.
+      data.items = data.items.filter(isObject).map(item => ({
+        src: cleanString(item.src, ''),
+        alt: cleanString(item.alt, '')
+      }));
+    }
+    if (kind === 'form' && data.whatsapp !== undefined) {
+      // Contact-form WhatsApp number: digits only (country code + number).
+      data.whatsapp = String(data.whatsapp || '').replace(/\D/g, '');
     }
 
     const normalized = {
@@ -701,6 +825,26 @@
           });
         }
 
+        if (section.kind === 'gallery' && Array.isArray(data.grid)) {
+          data.grid.forEach((item, gIdx) => {
+            if (isObject(item) && item.src && !isSafeUrl(item.src, { allowEmpty: true, allowAnchor: false })) {
+              errors.push(prefix + '.data.grid[' + gIdx + '].src is unsafe.');
+            }
+          });
+        }
+
+        if (section.kind === 'carousel' && Array.isArray(data.items)) {
+          data.items.forEach((item, cIdx) => {
+            if (isObject(item) && item.src && !isSafeUrl(item.src, { allowEmpty: true, allowAnchor: false })) {
+              errors.push(prefix + '.data.items[' + cIdx + '].src is unsafe.');
+            }
+          });
+        }
+
+        if (section.kind === 'form' && data.whatsapp && !/^\d{7,15}$/.test(data.whatsapp)) {
+          errors.push(prefix + '.data.whatsapp must be digits only (country code + number).');
+        }
+
         if (section.kind === 'reservations') {
           if (data.buttonHref && !isSafeUrl(data.buttonHref, { allowEmpty: true, allowAnchor: true, allowContact: true })) {
             errors.push(prefix + '.data.buttonHref is unsafe.');
@@ -800,7 +944,11 @@
     BUTTON_SIZES,
     BUTTON_SHADOWS,
     BUTTON_SHAPES,
+    BUTTON_ICONS,
     FONT_FAMILIES,
+    SECTION_TEMPLATES,
+    createTemplateSection,
+    normalizeButtonStyle,
     normalizeGeometry,
     normalizeLayoutEntry,
     normalizeLayoutMap,

@@ -149,7 +149,7 @@ test('shared/renderer.js renders full content.json v2 safely without innerHTML',
   assert.ok(main.querySelector('#custom-section-1797770049881'));
   assert.ok(main.querySelector('#custom-section-1798589872540'));
 
-  const vidIframe = mount.querySelector('#vid');
+  const vidIframe = mount.querySelector('#vid-video');
   assert.ok(vidIframe);
   assert.equal(vidIframe.getAttribute('data-src'), 'https://www.youtube-nocookie.com/embed/s8nFACrLxr0');
   assert.equal(mount.querySelector('footer').textContent, content.site.footer.copyright);
@@ -364,4 +364,30 @@ test('renderer renders sections in the new order after a move (live preview)', (
   renderer.renderSite(movedContent, mountAfter, { document: docAfter, assetBase: '', eagerMedia: false, showCookies: false });
   const after = idsInOrder(mountAfter);
   assert.ok(after.indexOf('welcome') < after.indexOf('hero'));
+});
+
+// ---------------------------------------------------------------------------
+// Button extras in the custom-section form (text, link, icon)
+// ---------------------------------------------------------------------------
+
+test('admin: the custom-section form lists button extras with editable text, link and icon', () => {
+  const script = fs.readFileSync(path.join(ROOT, 'admin/script.js'), 'utf8');
+  assert.ok(script.includes("const buttonExtras = (section.extras || []).filter(ex => ex.type === 'button');"),
+    'the custom-section form must list the section\'s button extras');
+  assert.ok(script.includes("'Botones de la sección'"),
+    'the button extras must have their own subcard in the custom form');
+  assert.ok(script.includes("makeField('Texto del botón', makeInput('text', ex.content || '', val => { ex.content = val; markDirty(false); }))"),
+    'the form must edit the button text on the shared draft');
+  assert.ok(script.includes("makeField('Enlace del botón', makeInput('text', ex.link || '', val => { ex.link = val; markDirty(false); }))"),
+    'the form must edit the button link on the shared draft');
+  assert.ok(script.includes("makeField('Icono', makeSelect("),
+    'the form must offer the icon picker for each button extra');
+  assert.ok(script.includes('buttonIconOptions()'),
+    'the form icon picker must use the shared button icon options');
+  assert.ok(script.includes('(schema.BUTTON_ICONS || []).map(v => ({ value: v, label: BUTTON_ICON_LABELS[v] || v }))'),
+    'the icon options must come from schema.BUTTON_ICONS');
+  assert.ok(script.includes("const BUTTON_ICON_LABELS = { facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', shovel: 'Pala', cart: 'Carrito', play: 'Reproducir', mail: 'Correo', phone: 'Teléfono', star: 'Estrella', heart: 'Corazón' };"),
+    'the icon options must cover the ten contract icons');
+  assert.ok(script.includes("val => { ex.icon = val; markDirty(false); }"),
+    'picking an icon must write the extra and re-render the preview');
 });

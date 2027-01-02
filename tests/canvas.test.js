@@ -126,6 +126,15 @@ function createMockDocument() {
       this.ownerDocument = doc;
       this._text = '';
       this.className = '';
+      this._listeners = {};
+      // The panel only reads contains() on the body during renderTab.
+      this.classList = { contains: () => false, add: () => {}, remove: () => {}, toggle: () => false };
+    }
+    addEventListener(type, fn) {
+      (this._listeners[type] = this._listeners[type] || []).push(fn);
+    }
+    fire(type, event) {
+      (this._listeners[type] || []).forEach(fn => fn(event || {}));
     }
     setAttribute(name, value) {
       if (name === 'class') this.className = String(value);
@@ -169,7 +178,14 @@ function createMockDocument() {
   }
   Object.assign(doc, {
     documentElement: new MockNode('html'),
+    body: new MockNode('body'),
     createElement(tag) { return new MockNode(tag); },
+    createTextNode(text) {
+      const node = new MockNode('#text');
+      node._text = String(text == null ? '' : text);
+      return node;
+    },
+    getElementById() { return null; },
     createDocumentFragment() {
       const frag = new MockNode('#fragment');
       frag.nodeType = 11;
@@ -739,4 +755,183 @@ test('canvas: the section move buttons stand out on desktop (gold, not dim grey)
     'the arrow glyph must be larger than the small-button text');
   assert.ok(css.includes('.section-item-actions .section-move-btn:hover'),
     'the move buttons must have a hover state');
+});
+
+// ---------------------------------------------------------------------------
+// Button extras: icon + style in the Lienzo inspector (and in the diff)
+// ---------------------------------------------------------------------------
+
+function buttonExtraContent() {
+  return schema.normalizeContentV2({
+    schemaVersion: 2,
+    site: { title: 'T' },
+    sections: [{
+      id: 'ritual',
+      kind: 'custom',
+      title: 'Ritual de la semana',
+      data: { title: 'Ritual de la semana', text: 'Juega' },
+      extras: [{
+        id: 'extra-btn-1',
+        type: 'button',
+        name: 'Botón Facebook',
+        content: 'Síguenos',
+        link: 'https://www.facebook.com/unmaskthegame',
+        icon: 'facebook',
+        visible: true,
+        style: { buttonStyle: 'gold', buttonSize: 'large', buttonShadow: 'soft', buttonShape: 'pill' },
+        geometry: { x: 40, y: 208, w: 200, h: 56, z: 10 }
+      }]
+    }]
+  });
+}
+
+test('canvas: diff detects icon + style changes on a button extra and applies them', () => {
+  const base = buttonExtraContent();
+  const draft = buttonExtraContent();
+  const extra = draft.sections[0].extras[0];
+  extra.icon = 'whatsapp';
+  extra.style.buttonStyle = 'dark';
+  extra.style.buttonShape = 'square';
+
+  const changes = canvas.getPendingChanges(base, draft);
+  const ids = changes.map(c => c.id);
+  assert.ok(ids.includes('ritual:extra-extra-btn-1:icon'), 'the icon change must be a pending change');
+  assert.ok(ids.includes('ritual:extra-extra-btn-1:style'), 'the style change must be a pending change');
+  assert.equal(changes.length, 2, 'only the icon and the style changed');
+
+  const iconChange = changes.find(c => c.id === 'ritual:extra-extra-btn-1:icon');
+  assert.equal(canvas.diffLabel(iconChange), 'Sección: Ritual de la semana · Botón Facebook «Síguenos» · Icono: facebook → whatsapp');
+  const styleChange = changes.find(c => c.id === 'ritual:extra-extra-btn-1:style');
+  assert.equal(canvas.diffLabel(styleChange), 'Sección: Ritual de la semana · Botón Facebook «Síguenos» · Estilo: gold · large · pill · soft → dark · large · square · soft');
+
+  const applied = canvas.applyChanges(base, changes);
+  const appliedExtra = applied.sections[0].extras[0];
+  assert.equal(appliedExtra.icon, 'whatsapp');
+  assert.equal(appliedExtra.style.buttonStyle, 'dark');
+  assert.equal(appliedExtra.style.buttonShape, 'square');
+  assert.equal(appliedExtra.style.buttonSize, 'large');
+  assert.deepEqual(canvas.getPendingChanges(applied, applied), []);
+  assert.deepEqual(canvas.getPendingChanges(base, applied).map(c => c.id), ids);
+});
+
+test('canvas: the button inspector exposes icon + style controls that write the draft', () => {
+  const prevDoc = global.document;
+  const prevWindow = global.window;
+  const doc = createMockDocument();
+  global.document = doc;
+  global.window = { localStorage: fakeStorage() };
+  try {
+    const content = buttonExtraContent();
+    const frame = { contentDocument: null, contentWindow: null };
+    const ctrl = canvas.createController({
+      getContent: () => content,
+      getDevice: () => 'desktop',
+      getFrame: () => frame,
+      siteBaseUrl: () => '',
+      prepareContent: c => c,
+      showToast: () => {},
+      openMediaPicker: () => {},
+      onDeviceChange: () => {},
+      onApplyApproved: () => content
+    });
+    const root = doc.createElement('div');
+    ctrl.renderTab(root);
+
+    // Select the button extra from the layers list.
+    const layerBtn = root.querySelectorAll('button').find(b => b.textContent.includes('Botón Facebook'));
+    assert.ok(layerBtn, 'the layers list must show the button extra');
+    layerBtn.fire('click');
+
+    // The inspector now shows the icon dropdown and the four style dropdowns.
+    const fieldSelect = labelText => {
+      const label = root.querySelectorAll('label').find(l => l.textContent.startsWith(labelText));
+      assert.ok(label, 'the inspector must show a "' + labelText + '" field');
+      const sel = label.childNodes.find(n => n.tagName === 'SELECT');
+      assert.ok(sel, 'the "' + labelText + '" field must be a dropdown');
+      return sel;
+    };
+    const optionValues = sel => sel.childNodes.map(o => o.value);
+    const selectedValue = sel => {
+      const opt = sel.childNodes.find(o => o.selected);
+      return opt ? opt.value : null;
+    };
+    assert.deepEqual(optionValues(fieldSelect('Icono')), ['', 'facebook', 'youtube', 'whatsapp', 'shovel', 'cart', 'play', 'mail', 'phone', 'star', 'heart']);
+    assert.deepEqual(optionValues(fieldSelect('Estilo del botón')), ['gold', 'dark', 'light', 'ghost']);
+    assert.deepEqual(optionValues(fieldSelect('Tamaño del botón')), ['small', 'medium', 'large']);
+    assert.deepEqual(optionValues(fieldSelect('Forma del botón')), ['pill', 'soft', 'square', 'round']);
+    assert.deepEqual(optionValues(fieldSelect('Sombra del botón')), ['none', 'soft', 'strong', 'striped', 'glow', 'lift']);
+
+    // The current values are pre-selected.
+    assert.equal(selectedValue(fieldSelect('Icono')), 'facebook');
+    assert.equal(selectedValue(fieldSelect('Estilo del botón')), 'gold');
+    assert.equal(selectedValue(fieldSelect('Tamaño del botón')), 'large');
+    assert.equal(selectedValue(fieldSelect('Forma del botón')), 'pill');
+    assert.equal(selectedValue(fieldSelect('Sombra del botón')), 'soft');
+
+    // Changing each control writes the canvas draft (the same draft the
+    // review modal applies from).
+    const draftExtra = () => ctrl.getDraft().content.sections[0].extras[0];
+    const change = (labelText, value) => {
+      const sel = fieldSelect(labelText);
+      sel.value = value;
+      sel.fire('change');
+    };
+    change('Icono', 'whatsapp');
+    assert.equal(draftExtra().icon, 'whatsapp');
+    change('Estilo del botón', 'dark');
+    assert.equal(draftExtra().style.buttonStyle, 'dark');
+    change('Tamaño del botón', 'small');
+    assert.equal(draftExtra().style.buttonSize, 'small');
+    change('Forma del botón', 'square');
+    assert.equal(draftExtra().style.buttonShape, 'square');
+    change('Sombra del botón', 'striped');
+    assert.equal(draftExtra().style.buttonShadow, 'striped');
+    // The color-scale picker + transparency slider write the draft too.
+    // The inputs sit inside a wrapper div in the label, so they are found
+    // by query, not as direct children.
+    const fieldInput = labelText => {
+      const label = root.querySelectorAll('label').find(l => l.textContent.startsWith(labelText));
+      assert.ok(label, 'the inspector must show a "' + labelText + '" field');
+      const input = label.querySelector('input');
+      assert.ok(input, 'the "' + labelText + '" field must be an input');
+      return input;
+    };
+    const bgInput = fieldInput('Color de fondo');
+    assert.equal(bgInput.type, 'color', 'background color is a native color picker');
+    bgInput.value = '#ff0000';
+    bgInput.fire('input');
+    assert.equal(draftExtra().style.background, '#ff0000', 'picking a background color writes the draft');
+    bgInput.fire('change');
+    assert.equal(draftExtra().style.background, '#ff0000', 'the color survives the re-render');
+    const textInput = fieldInput('Color del texto');
+    assert.equal(textInput.type, 'color', 'text color is a native color picker');
+    textInput.value = '#abcdef';
+    textInput.fire('input');
+    assert.equal(draftExtra().style.color, '#abcdef');
+    const opacityInput = fieldInput('Transparencia del fondo');
+    assert.equal(opacityInput.type, 'range', 'opacity is a slider');
+    opacityInput.value = '50';
+    opacityInput.fire('input');
+    assert.equal(draftExtra().style.opacity, 50, 'sliding the opacity writes the draft');
+    opacityInput.fire('change');
+    assert.equal(draftExtra().style.opacity, 50, 'the opacity survives the re-render');
+    // "Quitar color" clears the custom color so the style shows again.
+    const bgLabel = root.querySelectorAll('label').find(l => l.textContent.startsWith('Color de fondo'));
+    const clearBtn = bgLabel.querySelectorAll('button').find(b => b.textContent.includes('Quitar color'));
+    assert.ok(clearBtn, 'the background color field offers to clear the color');
+    clearBtn.fire('click');
+    assert.equal(draftExtra().style.background, '', 'clearing the color falls back to the style');
+    // The earlier choices survive the later re-renders of the inspector.
+    assert.equal(draftExtra().icon, 'whatsapp');
+    assert.equal(draftExtra().style.buttonStyle, 'dark');
+    // And the diff sees them, so they can be reviewed and published.
+    const ids = canvas.getPendingChanges(content, ctrl.getDraft().content).map(c => c.id);
+    assert.ok(ids.includes('ritual:extra-extra-btn-1:icon'));
+    assert.ok(ids.includes('ritual:extra-extra-btn-1:style'));
+  } finally {
+    if (prevDoc === undefined) delete global.document;
+    else global.document = prevDoc;
+    if (prevWindow === undefined) delete global.window;
+    else global.window = prevWindow;
+  }
 });

@@ -104,6 +104,57 @@
     return label;
   }
 
+  // Spanish labels for the button-extra icon picker. The values come from
+  // shared/schema.js (BUTTON_ICONS); '' means no icon.
+  const BUTTON_ICON_LABELS = { facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', shovel: 'Pala', cart: 'Carrito', play: 'Reproducir', mail: 'Correo', phone: 'Teléfono', star: 'Estrella', heart: 'Corazón' };
+  function buttonIconOptions() {
+    return [{ value: '', label: 'Sin icono' }].concat(
+      (schema.BUTTON_ICONS || []).map(v => ({ value: v, label: BUTTON_ICON_LABELS[v] || v }))
+    );
+  }
+
+  // Spanish labels for the button style dropdowns in the section form.
+  const BUTTON_STYLE_LABELS = { gold: 'Dorado', dark: 'Oscuro', light: 'Claro', ghost: 'Fantasma' };
+  const BUTTON_SIZE_LABELS = { small: 'Pequeño', medium: 'Mediano', large: 'Grande' };
+  const BUTTON_SHAPE_LABELS = { pill: 'Redondeado', soft: 'Suave', square: 'Cuadrado', round: 'Redonda' };
+  const BUTTON_SHADOW_LABELS = { none: 'Sin sombra', soft: 'Suave', strong: 'Fuerte', striped: 'Rayada', glow: 'Brillo dorado', lift: 'Elevada' };
+  function buttonStyleOptions(list, labels) {
+    return (list || []).map(v => ({ value: v, label: (labels && labels[v]) || v }));
+  }
+
+  // Color-scale picker for a button (native <input type=color>) + a
+  // "Quitar" button that clears the custom color (falls back to the style).
+  function makeColorInput(value, fallback, onChange) {
+    const wrap = el('div', 'topbar-actions');
+    const input = makeInput('color', value || fallback || '#d4a82a', val => onChange(val));
+    wrap.appendChild(input);
+    const clear = el('button', 'btn small', value ? 'Quitar color' : 'Sin color propio');
+    clear.type = 'button';
+    clear.onclick = () => onChange('');
+    wrap.appendChild(clear);
+    return wrap;
+  }
+
+  // Opacity slider (0-100%) with a live % readout.
+  function makeRangeInput(value, onChange) {
+    const wrap = el('div', 'topbar-actions');
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = '0';
+    input.max = '100';
+    input.step = '1';
+    const start = value === undefined || value === null || value === '' ? 100 : value;
+    input.value = String(start);
+    const out = el('span', '', input.value + '%');
+    input.addEventListener('input', () => {
+      out.textContent = input.value + '%';
+      onChange(Number(input.value));
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(out);
+    return wrap;
+  }
+
   function siteBaseUrl() {
     const dir = location.href.endsWith('/') ? location.href : location.href + '/';
     return new URL('../', dir).href;
@@ -495,7 +546,9 @@
         markDirty(true);
       })
     );
-    if (section.kind === 'custom') {
+    // Template-born sections (data.template) can be deleted like the
+    // hand-made custom ones; the original core sections cannot.
+    if (section.kind === 'custom' || (section.data && section.data.template)) {
       const delBtn = el('button', 'btn small danger', 'Eliminar sección');
       delBtn.type = 'button';
       delBtn.onclick = () => {
@@ -809,6 +862,74 @@
         ctrl.querySelector('.subcard-head').appendChild(rm);
         body.appendChild(ctrl);
       });
+    } else if (section.kind === 'gallery') {
+      // Template: photo grid (reuse the collection grid renderer).
+      body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
+        d.title = val; section.title = val; markDirty(false);
+      })));
+      body.appendChild(makeField('Texto (opcional)', makeTextarea(d.text || '', val => { d.text = val; markDirty(false); })));
+      const addGalPhoto = el('button', 'btn small', '+ Añadir foto a la galería');
+      addGalPhoto.type = 'button';
+      addGalPhoto.onclick = () => {
+        d.grid = Array.isArray(d.grid) ? d.grid : [];
+        d.grid.push({ src: '', alt: '' });
+        markDirty(true);
+      };
+      body.appendChild(addGalPhoto);
+      (d.grid || []).forEach((item, idx) => {
+        const ctrl = buildImageControl({
+          title: 'Foto #' + (idx + 1),
+          src: item.src,
+          alt: item.alt,
+          sectionId: section.id,
+          onChangeSrc: val => { item.src = val; },
+          onChangeAlt: val => { item.alt = val; }
+        });
+        const rm = el('button', 'btn small danger', 'Quitar');
+        rm.type = 'button';
+        rm.onclick = () => { d.grid.splice(idx, 1); markDirty(true); };
+        ctrl.querySelector('.subcard-head').appendChild(rm);
+        body.appendChild(ctrl);
+      });
+    } else if (section.kind === 'carousel') {
+      // Template: photo carousel (reuse the gallery renderer).
+      body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
+        d.title = val; section.title = val; markDirty(false);
+      })));
+      body.appendChild(makeField('Texto (opcional)', makeTextarea(d.text || '', val => { d.text = val; markDirty(false); })));
+      const addCarPhoto = el('button', 'btn small', '+ Añadir foto al carrusel');
+      addCarPhoto.type = 'button';
+      addCarPhoto.onclick = () => {
+        d.items = Array.isArray(d.items) ? d.items : [];
+        d.items.push({ src: '', alt: '' });
+        markDirty(true);
+      };
+      body.appendChild(addCarPhoto);
+      (d.items || []).forEach((item, idx) => {
+        const ctrl = buildImageControl({
+          title: 'Foto #' + (idx + 1),
+          src: item.src,
+          alt: item.alt,
+          sectionId: section.id,
+          onChangeSrc: val => { item.src = val; },
+          onChangeAlt: val => { item.alt = val; }
+        });
+        const rm = el('button', 'btn small danger', 'Quitar');
+        rm.type = 'button';
+        rm.onclick = () => { d.items.splice(idx, 1); markDirty(true); };
+        ctrl.querySelector('.subcard-head').appendChild(rm);
+        body.appendChild(ctrl);
+      });
+    } else if (section.kind === 'form') {
+      // Template: contact form — submit opens WhatsApp (no backend).
+      body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
+        d.title = val; section.title = val; markDirty(false);
+      })));
+      body.appendChild(makeField('Texto', makeTextarea(d.text || '', val => { d.text = val; markDirty(false); })));
+      body.appendChild(makeField('Número de WhatsApp (solo dígitos, con código de país)', makeInput('text', d.whatsapp || '', val => { d.whatsapp = val.replace(/\D/g, ''); markDirty(false); }, 'Ej. 521234567890')));
+      body.appendChild(makeField('Texto del botón', makeInput('text', d.buttonLabel || '', val => { d.buttonLabel = val; markDirty(false); })));
+      body.appendChild(makeField('Etiqueta del campo de nombre', makeInput('text', d.nameLabel || '', val => { d.nameLabel = val; markDirty(false); })));
+      body.appendChild(makeField('Etiqueta del campo de mensaje', makeInput('text', d.messageLabel || '', val => { d.messageLabel = val; markDirty(false); })));
     } else if (section.kind === 'howto') {
       body.appendChild(makeField('Título', makeInput('text', d.title || '', val => {
         d.title = val; section.title = val; markDirty(false);
@@ -955,6 +1076,51 @@
       body.appendChild(buildVideoControl('Video externo (YouTube o Vimeo)', d.video, d.title || section.title, parsed => {
         d.video = parsed;
       }));
+
+      // Buttons of this custom section (section.extras with type 'button'):
+      // text, link and icon, edited on the same draft the Lienzo uses.
+      const buttonExtras = (section.extras || []).filter(ex => ex.type === 'button');
+      if (buttonExtras.length) {
+        const btnsBox = el('div', 'subcard');
+        const bHead = el('div', 'subcard-head');
+        bHead.appendChild(el('strong', '', 'Botones de la sección'));
+        btnsBox.appendChild(bHead);
+        buttonExtras.forEach((ex, idx) => {
+          const sub = el('div', 'subcard');
+          const subHead = el('div', 'subcard-head');
+          subHead.appendChild(el('strong', '', 'Botón #' + (idx + 1) + ' · ' + (ex.name || ex.content || ex.id)));
+          sub.appendChild(subHead);
+
+          const r1 = el('div', 'field-row-2');
+          r1.appendChild(makeField('Texto del botón', makeInput('text', ex.content || '', val => { ex.content = val; markDirty(false); })));
+          r1.appendChild(makeField('Enlace del botón', makeInput('text', ex.link || '', val => { ex.link = val; markDirty(false); })));
+          sub.appendChild(r1);
+
+          sub.appendChild(makeField('Icono', makeSelect(
+            buttonIconOptions(),
+            ex.icon || '',
+            val => { ex.icon = val; markDirty(false); }
+          )));
+          // Style, size, shape, shadow + custom colors + opacity: the
+          // same controls the Lienzo inspector offers. A custom color
+          // overrides the style only while set; "Quitar color" falls
+          // back to the style (gold/dark…).
+          const st = () => (ex.style && typeof ex.style === 'object' ? ex.style : (ex.style = {}));
+          const r2 = el('div', 'field-row-4');
+          r2.appendChild(makeField('Estilo', makeSelect(buttonStyleOptions(schema.BUTTON_STYLES, BUTTON_STYLE_LABELS), st().buttonStyle || 'gold', val => { st().buttonStyle = val; markDirty(false); })));
+          r2.appendChild(makeField('Tamaño', makeSelect(buttonStyleOptions(schema.BUTTON_SIZES, BUTTON_SIZE_LABELS), st().buttonSize || 'medium', val => { st().buttonSize = val; markDirty(false); })));
+          r2.appendChild(makeField('Forma', makeSelect(buttonStyleOptions(schema.BUTTON_SHAPES, BUTTON_SHAPE_LABELS), st().buttonShape || 'pill', val => { st().buttonShape = val; markDirty(false); })));
+          r2.appendChild(makeField('Sombra', makeSelect(buttonStyleOptions(schema.BUTTON_SHADOWS, BUTTON_SHADOW_LABELS), st().buttonShadow || 'soft', val => { st().buttonShadow = val; markDirty(false); })));
+          sub.appendChild(r2);
+          const r3 = el('div', 'field-row-2');
+          r3.appendChild(makeField('Color de fondo', makeColorInput(st().background || '', st().buttonStyle === 'dark' ? '#0b1f3a' : '#d4a82a', val => { st().background = val; markDirty(false); })));
+          r3.appendChild(makeField('Color del texto', makeColorInput(st().color || '', st().buttonStyle === 'dark' ? '#f4e9d0' : '#1a1206', val => { st().color = val; markDirty(false); })));
+          sub.appendChild(r3);
+          sub.appendChild(makeField('Transparencia del fondo', makeRangeInput(st().opacity, val => { st().opacity = val; markDirty(false); })));
+          btnsBox.appendChild(sub);
+        });
+        body.appendChild(btnsBox);
+      }
     }
 
     if (Array.isArray(section.extras) && section.extras.length) {
@@ -1060,6 +1226,32 @@
       list.appendChild(item);
     });
     sidebar.appendChild(list);
+
+    // Templates ("Plantillas"): starter sections the user adds with one
+    // tap, then edits like any other section. Each one reuses an existing
+    // renderer pattern (photo grid, carousel, PDF cover + link, video
+    // cards, WhatsApp form) — no new backend, no PDF viewer.
+    const tplCard = el('div', 'subcard');
+    const tplHead = el('div', 'subcard-head');
+    tplHead.appendChild(el('strong', '', 'Plantillas'));
+    tplCard.appendChild(tplHead);
+    tplCard.appendChild(el('p', 'sections-hint', 'Añade una sección lista para editar con un toque.'));
+    (schema.SECTION_TEMPLATES || []).forEach(tpl => {
+      const btn = el('button', 'btn small', '+ ' + tpl.label);
+      btn.type = 'button';
+      btn.title = tpl.hint || '';
+      btn.onclick = () => {
+        const section = schema.createTemplateSection(tpl.key, 'template-' + tpl.key + '-' + Date.now());
+        if (!section) return;
+        state.content.sections.push(section);
+        state.activeSectionId = section.id;
+        markDirty(true);
+      };
+      tplCard.appendChild(btn);
+      if (tpl.hint) tplCard.appendChild(el('p', 'sections-hint', tpl.hint));
+    });
+    sidebar.appendChild(tplCard);
+
     layout.appendChild(sidebar);
 
     const active = state.content.sections.find(s => s.id === state.activeSectionId) || state.content.sections[0];

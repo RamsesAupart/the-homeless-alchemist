@@ -26,6 +26,18 @@
     { value: 'logo', label: 'Rubik (logo)' }
   ]);
 
+  // Spanish labels for the button-extra controls in the inspector.
+  // The values come from shared/schema.js (BUTTON_ICONS, BUTTON_STYLES…).
+  const BUTTON_ICON_LABELS = Object.freeze({ facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', shovel: 'Pala', cart: 'Carrito', play: 'Reproducir', mail: 'Correo', phone: 'Teléfono', star: 'Estrella', heart: 'Corazón' });
+  const BUTTON_STYLE_LABELS = Object.freeze({ gold: 'Dorado', dark: 'Oscuro', light: 'Claro', ghost: 'Fantasma' });
+  const BUTTON_SIZE_LABELS = Object.freeze({ small: 'Pequeño', medium: 'Mediano', large: 'Grande' });
+  const BUTTON_SHADOW_LABELS = Object.freeze({ none: 'Sin sombra', soft: 'Suave', strong: 'Fuerte', striped: 'Rayada', glow: 'Brillo dorado', lift: 'Elevada' });
+  const BUTTON_SHAPE_LABELS = Object.freeze({ pill: 'Redondeado', soft: 'Suave', square: 'Cuadrado', round: 'Redonda' });
+
+  function labeledOptions(values, labels) {
+    return (values || []).map(v => ({ value: v, label: (labels && labels[v]) || v }));
+  }
+
   const KIND_LABELS = Object.freeze({
     hero: 'Hero',
     welcome: 'Bienvenida',
@@ -37,6 +49,9 @@
     howto: 'Cómo se juega',
     subscribe: 'Suscripción',
     contact: 'Contacto',
+    gallery: 'Galería',
+    carousel: 'Carrusel',
+    form: 'Formulario',
     custom: 'Personalizada'
   });
 
@@ -49,6 +64,8 @@
     content: 'Texto',
     src: 'Imagen',
     link: 'Enlace',
+    icon: 'Icono',
+    style: 'Estilo',
     visible: 'Visible'
   });
 
@@ -300,7 +317,7 @@
         if ((bg ? bg.z || 0 : 0) !== (dg ? dg.z || 0 : 0)) {
           changes.push(extraChange(dsec, ex, 'z', bg ? bg.z || 0 : 0, dg ? dg.z || 0 : 0));
         }
-        ['content', 'src', 'link', 'visible'].forEach(field => {
+        ['content', 'src', 'link', 'icon', 'style', 'visible'].forEach(field => {
           if (!same(bx[field], ex[field])) {
             changes.push(extraChange(dsec, ex, field, bx[field], ex[field]));
           }
@@ -453,6 +470,16 @@
       return opt ? opt.label : String(value);
     }
     if (field === 'visible') return value ? 'Sí' : 'No';
+    if (field === 'icon') return value ? String(value) : 'Sin icono';
+    if (field === 'style') {
+      if (!isObject(value)) return String(value);
+      const parts = ['buttonStyle', 'buttonSize', 'buttonShape', 'buttonShadow']
+        .map(k => value[k]).filter(Boolean);
+      if (value.background) parts.push('fondo ' + value.background);
+      if (value.color) parts.push('texto ' + value.color);
+      if (value.opacity !== undefined && value.opacity !== null && value.opacity !== '') parts.push('opacidad ' + value.opacity + '%');
+      return parts.join(' · ') || '—';
+    }
     if (field === 'content' || field === 'src' || field === 'link') {
       return '«' + truncate(String(value), 40) + '»';
     }
@@ -1338,6 +1365,52 @@
       return label;
     }
 
+    // Native color-scale picker. onInput fires while picking (no
+    // re-render, or the native picker would close); onCommit fires when
+    // the picker closes. The "Quitar" button clears the custom color so
+    // the button falls back to its style (gold/dark…).
+    function colorField(labelText, value, fallback, onInput, onCommit) {
+      const label = cel('label', 'field', labelText);
+      const wrap = cel('div', 'topbar-actions');
+      const input = doc.createElement('input');
+      input.type = 'color';
+      input.value = value || fallback || '#d4a82a';
+      input.addEventListener('input', () => onInput(input.value));
+      if (typeof onCommit === 'function') input.addEventListener('change', () => onCommit());
+      wrap.appendChild(input);
+      const clearBtn = cbtn(value ? 'Quitar color' : 'Sin color propio', 'btn small', () => {
+        onInput('');
+        if (typeof onCommit === 'function') onCommit();
+      });
+      wrap.appendChild(clearBtn);
+      label.appendChild(wrap);
+      return label;
+    }
+
+    // Opacity slider (0-100%). Same split as colorField: live on input,
+    // re-render only on change so the drag is not interrupted.
+    function rangeField(labelText, value, onInput, onCommit) {
+      const label = cel('label', 'field', labelText);
+      const wrap = cel('div', 'topbar-actions');
+      const input = doc.createElement('input');
+      input.type = 'range';
+      input.min = '0';
+      input.max = '100';
+      input.step = '1';
+      const start = value === undefined || value === null || value === '' ? 100 : value;
+      input.value = String(start);
+      const out = cel('span', '', input.value + '%');
+      input.addEventListener('input', () => {
+        out.textContent = input.value + '%';
+        onInput(Number(input.value));
+      });
+      if (typeof onCommit === 'function') input.addEventListener('change', () => onCommit());
+      wrap.appendChild(input);
+      wrap.appendChild(out);
+      label.appendChild(wrap);
+      return label;
+    }
+
     function textField(labelText, value, onCommit) {
       const label = cel('label', 'field', labelText);
       const input = doc.createElement('input');
@@ -1533,6 +1606,68 @@
           renderCanvas();
           select(selectedId);
         }));
+        grid.appendChild(selectField('Icono', [{ value: '', label: 'Sin icono' }].concat(labeledOptions(schema.BUTTON_ICONS, BUTTON_ICON_LABELS)), extra.icon || '', val => {
+          extra.icon = val;
+          commit();
+          renderCanvas();
+          select(selectedId);
+        }));
+        // Style controls for a button extra: same dropdown pattern as the
+        // font picker above; they write extra.style.* in the canvas draft.
+        const setButtonStyle = (field, val) => {
+          extra.style = isObject(extra.style) ? extra.style : {};
+          extra.style[field] = val;
+          commit();
+          renderCanvas();
+          select(selectedId);
+        };
+        const style = isObject(extra.style) ? extra.style : {};
+        const row4 = cel('div', 'field-row-2');
+        row4.appendChild(selectField('Estilo del botón', labeledOptions(schema.BUTTON_STYLES, BUTTON_STYLE_LABELS), style.buttonStyle || 'gold', val => setButtonStyle('buttonStyle', val)));
+        row4.appendChild(selectField('Tamaño del botón', labeledOptions(schema.BUTTON_SIZES, BUTTON_SIZE_LABELS), style.buttonSize || 'medium', val => setButtonStyle('buttonSize', val)));
+        grid.appendChild(row4);
+        const row5 = cel('div', 'field-row-2');
+        row5.appendChild(selectField('Forma del botón', labeledOptions(schema.BUTTON_SHAPES, BUTTON_SHAPE_LABELS), style.buttonShape || 'pill', val => setButtonStyle('buttonShape', val)));
+        row5.appendChild(selectField('Sombra del botón', labeledOptions(schema.BUTTON_SHADOWS, BUTTON_SHADOW_LABELS), style.buttonShadow || 'soft', val => setButtonStyle('buttonShadow', val)));
+        grid.appendChild(row5);
+        // Custom colors: native color-scale picker + transparency slider.
+        // Live updates write the draft and repaint the selected button in
+        // place (no re-render while picking, or the picker would close);
+        // the canvas re-renders when the picker closes / the slider is
+        // released. A custom color overrides the gold/dark style only
+        // while set; "Quitar color" falls back to the style.
+        const applyColorLive = (field, val) => {
+          extra.style = isObject(extra.style) ? extra.style : {};
+          extra.style[field] = val;
+          saveSoon();
+          refreshToolbar();
+          liveApply(el => {
+            if (field === 'background') {
+              const bg = renderer.buttonBackground(extra.style.buttonStyle || 'gold', val, extra.style.opacity);
+              if (bg) el.style.background = bg;
+              else el.style.background = '';
+            }
+            if (field === 'color') el.style.color = val || '';
+          });
+        };
+        const commitColors = () => { renderCanvas(); select(selectedId); };
+        const row6 = cel('div', 'field-row-2');
+        row6.appendChild(colorField('Color de fondo', style.background || '', style.buttonStyle === 'dark' ? '#0b1f3a' : '#d4a82a', val => applyColorLive('background', val), commitColors));
+        row6.appendChild(colorField('Color del texto', style.color || '', style.buttonStyle === 'dark' ? '#f4e9d0' : '#1a1206', val => applyColorLive('color', val), commitColors));
+        grid.appendChild(row6);
+        const row7 = cel('div', 'field-row-2');
+        row7.appendChild(rangeField('Transparencia del fondo', style.opacity, val => {
+          extra.style = isObject(extra.style) ? extra.style : {};
+          extra.style.opacity = val;
+          saveSoon();
+          refreshToolbar();
+          liveApply(el => {
+            const bg = renderer.buttonBackground(extra.style.buttonStyle || 'gold', extra.style.background, val);
+            if (bg) el.style.background = bg;
+            else el.style.background = '';
+          });
+        }, commitColors));
+        grid.appendChild(row7);
       }
       if (extra.type === 'image') {
         const srcRow = cel('div', 'field-grid');

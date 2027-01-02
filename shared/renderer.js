@@ -72,6 +72,70 @@
     return svg;
   }
 
+  // Icons for button extras, drawn as simple clean SVGs in the same
+  // 24x24 grid and stroke style as the cart icon. Names match
+  // schema.BUTTON_ICONS; an unknown name renders no icon.
+  const BUTTON_ICON_PARTS = {
+    facebook: [
+      { tag: 'path', attrs: { d: 'M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z', fill: 'currentColor', stroke: 'none' } }
+    ],
+    youtube: [
+      { tag: 'rect', attrs: { x: '2', y: '5', width: '20', height: '14', rx: '4', fill: 'none' } },
+      { tag: 'path', attrs: { d: 'M10 9.25 L15.5 12 L10 14.75 Z', fill: 'currentColor', stroke: 'none' } }
+    ],
+    whatsapp: [
+      { tag: 'path', attrs: { d: 'M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z', fill: 'none' } },
+      { tag: 'path', attrs: { d: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z', fill: 'currentColor', stroke: 'none', transform: 'translate(6.2,6.2) scale(0.48)' } }
+    ],
+    shovel: [
+      { tag: 'circle', attrs: { cx: '4.4', cy: '4.4', r: '1.7', fill: 'none' } },
+      { tag: 'line', attrs: { x1: '5.6', y1: '5.6', x2: '13.2', y2: '13.2' } },
+      { tag: 'path', attrs: { d: 'M12.8 12.8 L19.8 14.2 L18.4 19.6 Q18 21.8 15.9 21.9 Q13.9 22 13.2 20 L12.4 15.2 Z', fill: 'currentColor', stroke: 'none' } }
+    ],
+    // Same cart as the header (v1 icon set); the rest are simple clean
+    // shapes in the same 24x24 stroke style.
+    cart: CART_ICON_PARTS,
+    play: [
+      { tag: 'path', attrs: { d: 'M8 5.5 L19 12 L8 18.5 Z', fill: 'currentColor', stroke: 'none' } }
+    ],
+    mail: [
+      { tag: 'rect', attrs: { x: '2', y: '4', width: '20', height: '16', rx: '2', fill: 'none' } },
+      { tag: 'path', attrs: { d: 'M22 6.5 L12 13.5 L2 6.5', fill: 'none' } }
+    ],
+    phone: [
+      { tag: 'path', attrs: { d: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z', fill: 'none' } }
+    ],
+    star: [
+      { tag: 'path', attrs: { d: 'M12 2.5 L15.1 8.6 L21.5 9.5 L17 14 L18.2 20.5 L12 17.3 L5.8 20.5 L7 14 L2.5 9.5 L8.9 8.6 Z', fill: 'none' } }
+    ],
+    heart: [
+      { tag: 'path', attrs: { d: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z', fill: 'none' } }
+    ]
+  };
+  function buildButtonIcon(doc, name) {
+    const parts = BUTTON_ICON_PARTS[name];
+    if (!parts) return null;
+    const wrap = el(doc, 'span', 'btn-icon');
+    wrap.setAttribute('aria-hidden', 'true');
+    const svg = svgEl(doc, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    parts.forEach(part => {
+      const node = svgEl(doc, part.tag);
+      Object.keys(part.attrs).forEach(key => {
+        node.setAttribute(key, part.attrs[key]);
+      });
+      svg.appendChild(node);
+    });
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
   function buttonClassName(btn) {
     const style = schema.BUTTON_STYLES.includes(btn && btn.style) ? btn.style : 'gold';
     const size = schema.BUTTON_SIZES.includes(btn && btn.size) ? btn.size : 'medium';
@@ -87,6 +151,52 @@
       ' canvas-button-shape-' + shape +
       variant
     );
+  }
+
+  // Custom button colors picked in the panel (extra.style.background /
+  // color / opacity). The opacity slider fades the BACKGROUND only: the
+  // text stays readable, and no opacity is ever set on the element itself
+  // — that would create a stacking context and make the striped shadow's
+  // band paint over the button's own background (see public.css).
+  function hexWithAlpha(hex, alpha) {
+    const clean = schema.sanitizeHexColor(hex, '');
+    if (!clean) return '';
+    const a = Number(alpha);
+    if (!Number.isFinite(a) || a >= 1) return clean;
+    const n = Math.round(Math.max(0, Math.min(1, a)) * 255);
+    return clean + (n < 16 ? '0' : '') + n.toString(16);
+  }
+  function rgba(rgb, alpha) {
+    return 'rgba(' + rgb + ', ' + alpha + ')';
+  }
+  // Effective background for a button: '' means "leave the class alone"
+  // (zero regression for buttons without a custom color). A custom hex
+  // wins over the class background; opacity is applied as background
+  // transparency, rebuilding the style's own background when no custom
+  // color was picked (ghost is transparent already, so opacity has no
+  // background to fade there).
+  function buttonBackground(styleName, bgHex, opacity) {
+    // null counts as "not set" like undefined (Number(null) is 0, which
+    // would wrongly fade the button to invisible).
+    const op = opacity == null ? NaN : Number(opacity);
+    const a = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) / 100 : 1;
+    const bg = schema.sanitizeHexColor(bgHex, '');
+    if (bg) return hexWithAlpha(bg, a);
+    if (a >= 1) return '';
+    if (styleName === 'gold') {
+      return 'linear-gradient(135deg, ' + rgba('212, 169, 0', a) + ', ' + rgba('237, 189, 76', a) + ')';
+    }
+    if (styleName === 'dark') return rgba('11, 31, 58', a);
+    if (styleName === 'light') return rgba('255, 255, 255', a);
+    return '';
+  }
+  function applyButtonCustomStyle(node, styleObj) {
+    const st = styleObj || {};
+    const styleName = schema.BUTTON_STYLES.includes(st.buttonStyle) ? st.buttonStyle : 'gold';
+    const background = buttonBackground(styleName, st.background, st.opacity);
+    if (background) node.style.background = background;
+    const color = schema.sanitizeHexColor(st.color, '');
+    if (color) node.style.color = color;
   }
 
   function buildLinkAttributes(anchor, href) {
@@ -135,6 +245,17 @@
         break;
       case 'collection':
         push('title', 'Título');
+        break;
+      case 'gallery':
+        push('title', 'Título');
+        push('text', 'Texto');
+        break;
+      case 'carousel':
+        push('title', 'Título');
+        break;
+      case 'form':
+        push('title', 'Título');
+        push('text', 'Texto');
         break;
       case 'howto':
         push('title', 'Título');
@@ -255,7 +376,15 @@
         shadow: item.style && item.style.buttonShadow,
         shape: item.style && item.style.buttonShape
       });
-      node.textContent = item.content || item.name || 'Botón';
+      applyButtonCustomStyle(node, item.style);
+      const label = item.content || item.name || 'Botón';
+      const iconNode = buildButtonIcon(doc, item.icon);
+      if (iconNode) {
+        node.appendChild(iconNode);
+        node.appendChild(el(doc, 'span', 'btn-label', label));
+      } else {
+        node.textContent = label;
+      }
       if (href) buildLinkAttributes(node, href);
     } else if (item.type === 'video') {
       const frame = buildExternalVideoFrame(doc, item.src, item.name || 'Video', opts.eagerMedia);
@@ -398,9 +527,42 @@
     if (!visible.length) return null;
 
     const hasGeometry = visible.some(item => item.geometry);
-    if (!hasGeometry && section && section.kind === 'custom') {
-      const grouped = groupCardExtras(doc, section, visible, opts);
-      if (grouped) return grouped;
+    if (section && section.kind === 'custom') {
+      // Card triples keep their grouping even when one extra (e.g. a button
+      // added from the canvas) carries geometry: the flow extras render
+      // grouped as before and only the positioned extras become an absolute
+      // overlay layer on top. Without this, a single positioned button
+      // would drag the whole section into overlay mode and the cards
+      // would vanish.
+      const flow = visible.filter(item => !item.geometry);
+      const positioned = visible.filter(item => item.geometry);
+      const grouped = groupCardExtras(doc, section, flow, opts);
+      if (grouped) {
+        if (!positioned.length) return grouped;
+        const overlay = el(doc, 'div', 'section-extras section-extras-overlay');
+        overlay.style.position = 'absolute';
+        overlay.style.inset = '0';
+        overlay.style.pointerEvents = 'none';
+        overlay.style.zIndex = '5';
+        overlay.style.marginTop = '0';
+        positioned.forEach(item => {
+          const node = createExtraNode(doc, section, item, opts);
+          if (!node) return;
+          const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+          node.style.position = 'absolute';
+          node.style.left = g.x + 'px';
+          node.style.top = g.y + 'px';
+          node.style.width = g.w + 'px';
+          node.style.height = g.h + 'px';
+          if (g.z) node.style.zIndex = String(g.z);
+          node.style.pointerEvents = 'auto';
+          node.style.margin = '0';
+          overlay.appendChild(node);
+        });
+        if (!overlay.childNodes.length) return grouped;
+        if (rootNode && rootNode.style) rootNode.style.position = 'relative';
+        return { node: grouped.node, overlayNode: overlay, overlay: true };
+      }
     }
 
     const container = el(doc, 'div', 'section-extras' + (hasGeometry ? ' section-extras-overlay' : ''));
@@ -438,6 +600,13 @@
   function appendExtras(doc, section, options, rootNode, wrapNode) {
     const res = renderExtras(doc, section, options, rootNode);
     if (!res) return;
+    if (res.overlayNode) {
+      // Grouped flow extras stay in the normal flow; only the positioned
+      // extras live in the absolute overlay layer on the section root.
+      wrapNode.appendChild(res.node);
+      rootNode.appendChild(res.overlayNode);
+      return;
+    }
     if (res.overlay) rootNode.appendChild(res.node);
     else wrapNode.appendChild(res.node);
   }
@@ -581,9 +750,15 @@
 
     const videoBox = buildExternalVideoFrame(doc, d.video, d.title || 'Video', options.eagerMedia);
     if (videoBox) {
-      videoBox.setAttribute('id', 'vbox');
+      // Per-section IDs + the video-main marker: a second video section
+      // from the "Plantillas" picker must not share #vbox/#vid with the
+      // built-in one (src/public-app.js wires .video-main frames, one per
+      // section, with autoplay when visible).
+      const safe = String(section.id || 'video').replace(/[^A-Za-z0-9_-]/g, '') || 'video';
+      videoBox.setAttribute('id', 'vbox-' + safe);
+      videoBox.className = videoBox.className ? videoBox.className + ' video-main' : 'video-main';
       const iframe = videoBox.querySelector ? videoBox.querySelector('iframe') : videoBox.firstChild;
-      if (iframe) iframe.setAttribute('id', 'vid');
+      if (iframe) iframe.setAttribute('id', 'vid-' + safe);
       wrap.appendChild(videoBox);
     }
 
@@ -637,9 +812,12 @@
     // (track with scroll-snap + buttons + counter + swipe), but with its
     // own IDs — the wiring in src/public-app.js uses fixed IDs, so a second
     // carousel sharing #track/#gp/#gn/#gc would fight over the first one.
+    // Per-section IDs (like the template carousel): a second Marketing
+    // section from the "Plantillas" picker must not share them either.
+    const safe = String(section.id || 'mkt').replace(/[^A-Za-z0-9_-]/g, '') || 'mkt';
     const gal = el(doc, 'div', 'gal gal-marketing');
     const track = el(doc, 'div', 'track');
-    track.setAttribute('id', 'mtrack');
+    track.setAttribute('id', 'mtrack-' + safe);
     let pageCount = 0;
     pages.forEach(page => {
       const src = resolveAssetSrc(page && page.src, options.assetBase);
@@ -655,13 +833,13 @@
       gal.appendChild(track);
       const gnav = el(doc, 'div', 'gnav');
       const prev = el(doc, 'button', '', d.prevLabel || '‹');
-      prev.setAttribute('id', 'mp');
+      prev.setAttribute('id', 'mp-' + safe);
       prev.setAttribute('type', 'button');
       prev.setAttribute('aria-label', 'Previous');
       const counter = el(doc, 'span', '', '1/' + pageCount);
-      counter.setAttribute('id', 'mc');
+      counter.setAttribute('id', 'mc-' + safe);
       const next = el(doc, 'button', '', d.nextLabel || '›');
-      next.setAttribute('id', 'mn');
+      next.setAttribute('id', 'mn-' + safe);
       next.setAttribute('type', 'button');
       next.setAttribute('aria-label', 'Next');
       gnav.appendChild(prev);
@@ -804,6 +982,136 @@
     gnav.appendChild(next);
     gal.appendChild(gnav);
     wrap.appendChild(gal);
+
+    appendExtras(doc, section, options, sec, wrap);
+    sec.appendChild(wrap);
+    return sec;
+  }
+
+  // Template photo grid: title + optional text + the collection grid
+  // pattern (data.grid; empty srcs are slots to fill in from the panel).
+  function renderGallerySection(doc, section, options) {
+    const d = section.data || {};
+    const sec = el(doc, 'section', 'site-section');
+    sec.setAttribute('id', section.id);
+    const wrap = el(doc, 'div', 'wrap');
+    if (d.title) {
+      const h2 = el(doc, 'h2', '', d.title);
+      applyElementLayout(doc, h2, section, 'title', options);
+      wrap.appendChild(h2);
+    }
+    if (d.text) {
+      const lead = el(doc, 'p', 'lead ctr', d.text);
+      applyElementLayout(doc, lead, section, 'text', options);
+      wrap.appendChild(lead);
+    }
+    const gridNode = buildCollectionGrid(doc, d.grid, options);
+    if (gridNode) wrap.appendChild(gridNode);
+
+    appendExtras(doc, section, options, sec, wrap);
+    sec.appendChild(wrap);
+    return sec;
+  }
+
+  // Template carousel: same pattern as the collection carousel (track +
+  // prev/next + counter, swipe via native scroll-snap), but with IDs
+  // derived from the section id so a second carousel never fights the
+  // built-in ones over #track/#gc/#gp/#gn. The .gal-template class is
+  // what src/public-app.js wires.
+  function renderCarouselSection(doc, section, options) {
+    const d = section.data || {};
+    const sec = el(doc, 'section', 'site-section');
+    sec.setAttribute('id', section.id);
+    const wrap = el(doc, 'div', 'wrap');
+    if (d.title) {
+      const h2 = el(doc, 'h2', '', d.title);
+      applyElementLayout(doc, h2, section, 'title', options);
+      wrap.appendChild(h2);
+    }
+
+    const safe = String(section.id || 'gal').replace(/[^A-Za-z0-9_-]/g, '') || 'gal';
+    const gal = el(doc, 'div', 'gal gal-template');
+    const track = el(doc, 'div', 'track');
+    track.setAttribute('id', 'track-' + safe);
+
+    const items = Array.isArray(d.items) ? d.items : [];
+    let validCount = 0;
+    items.forEach(item => {
+      const src = resolveAssetSrc(item && item.src, options.assetBase);
+      if (!src) return;
+      validCount += 1;
+      const img = doc.createElement('img');
+      img.setAttribute('src', src);
+      img.setAttribute('alt', (item && item.alt) || '');
+      img.setAttribute('loading', 'lazy');
+      track.appendChild(img);
+    });
+    gal.appendChild(track);
+
+    const gnav = el(doc, 'div', 'gnav');
+    const prev = el(doc, 'button', '', d.prevLabel || '‹');
+    prev.setAttribute('id', 'gp-' + safe);
+    prev.setAttribute('type', 'button');
+    prev.setAttribute('aria-label', 'Previous');
+    const counter = el(doc, 'span', '', validCount ? '1/' + validCount : '0/0');
+    counter.setAttribute('id', 'gc-' + safe);
+    const next = el(doc, 'button', '', d.nextLabel || '›');
+    next.setAttribute('id', 'gn-' + safe);
+    next.setAttribute('type', 'button');
+    next.setAttribute('aria-label', 'Next');
+
+    gnav.appendChild(prev);
+    gnav.appendChild(counter);
+    gnav.appendChild(next);
+    gal.appendChild(gnav);
+    wrap.appendChild(gal);
+
+    appendExtras(doc, section, options, sec, wrap);
+    sec.appendChild(wrap);
+    return sec;
+  }
+
+  // Template contact form: name + message, no backend — submit opens
+  // WhatsApp with the message prefilled (src/public-app.js wires it).
+  // The number comes from data.whatsapp (digits only, country code + number).
+  function renderFormSection(doc, section, options) {
+    const d = section.data || {};
+    const sec = el(doc, 'section', 'site-section');
+    sec.setAttribute('id', section.id);
+    const wrap = el(doc, 'div', 'wrap ctr');
+    if (d.title) {
+      const h2 = el(doc, 'h2', '', d.title);
+      applyElementLayout(doc, h2, section, 'title', options);
+      wrap.appendChild(h2);
+    }
+    if (d.text) {
+      const lead = el(doc, 'p', 'lead', d.text);
+      applyElementLayout(doc, lead, section, 'text', options);
+      wrap.appendChild(lead);
+    }
+
+    const form = el(doc, 'form', 'contact-form');
+    form.setAttribute('data-whatsapp', String(d.whatsapp || '').replace(/\D/g, ''));
+    const nameInput = doc.createElement('input');
+    nameInput.setAttribute('type', 'text');
+    nameInput.setAttribute('name', 'name');
+    nameInput.setAttribute('placeholder', d.nameLabel || 'Tu nombre');
+    nameInput.setAttribute('required', '');
+    form.appendChild(nameInput);
+    const msgInput = doc.createElement('textarea');
+    msgInput.setAttribute('name', 'message');
+    msgInput.setAttribute('placeholder', d.messageLabel || 'Tu mensaje');
+    msgInput.setAttribute('rows', '4');
+    msgInput.setAttribute('required', '');
+    form.appendChild(msgInput);
+    const submit = el(doc, 'button', 'canvas-button canvas-button-gold canvas-button-size-medium canvas-button-shadow-soft canvas-button-shape-pill', d.buttonLabel || 'Enviar por WhatsApp');
+    submit.setAttribute('type', 'submit');
+    form.appendChild(submit);
+    const status = el(doc, 'p', 'form-status', '');
+    status.hidden = true;
+    form.appendChild(status);
+
+    wrap.appendChild(form);
 
     appendExtras(doc, section, options, sec, wrap);
     sec.appendChild(wrap);
@@ -1104,6 +1412,12 @@
         return renderEventsOrIdentitySection(doc, section, options, false);
       case 'collection':
         return renderCollectionSection(doc, section, options);
+      case 'gallery':
+        return renderGallerySection(doc, section, options);
+      case 'carousel':
+        return renderCarouselSection(doc, section, options);
+      case 'form':
+        return renderFormSection(doc, section, options);
       case 'identity':
         return renderEventsOrIdentitySection(doc, section, options, true);
       case 'howto':
@@ -1284,6 +1598,8 @@
     resolveAssetSrc,
     safeHref,
     buttonClassName,
+    buttonBackground,
+    buildButtonIcon,
     canvasElementKeys,
     renderSection,
     renderSite

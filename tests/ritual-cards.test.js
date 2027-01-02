@@ -253,7 +253,109 @@ test('ritual: the real content.json Ritual renders as a card row', () => {
   const rows = section.querySelectorAll('.extra-cards');
   assert.equal(rows.length, 1, 'one card row');
   const cta = section.querySelector('.extra-cta').querySelector('a');
-  assert.equal(cta.getAttribute('href'), '#contact');
+  assert.equal(cta.textContent, 'Soporte');
+  assert.equal(cta.getAttribute('href'), 'https://wa.me/525632382776');
+});
+
+// ---------------------------------------------------------------------------
+// Button icons (Ritual round 2027-01-01): real SVGs, not fake characters
+// ---------------------------------------------------------------------------
+
+test('ritual: buildButtonIcon draws one SVG per known icon and none otherwise', () => {
+  const doc = createMockDocument();
+  for (const name of ['facebook', 'youtube', 'whatsapp', 'shovel']) {
+    const icon = renderer.buildButtonIcon(doc, name);
+    assert.ok(icon, name + ' builds an icon');
+    assert.equal(icon.className, 'btn-icon');
+    const svg = icon.querySelector('svg');
+    assert.ok(svg, name + ' has an svg');
+    assert.equal(svg.getAttribute('viewBox'), '0 0 24 24');
+    assert.ok(svg.childNodes.length >= 1, name + ' has icon parts');
+  }
+  assert.equal(renderer.buildButtonIcon(doc, ''), null, 'empty icon means no icon');
+  assert.equal(renderer.buildButtonIcon(doc, 'rocket'), null, 'unknown icon means no icon');
+  assert.equal(renderer.buildButtonIcon(doc, undefined), null, 'missing icon means no icon');
+});
+
+test('ritual: the real Ritual buttons carry real icons and the right links', () => {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+
+  renderer.renderSite(content, mount, {
+    document: doc,
+    assetBase: '',
+    eagerMedia: true,
+    showCookies: false
+  });
+
+  const section = mount.querySelector('#custom-section-1798589872540');
+  assert.ok(section, 'Ritual section renders from the real content.json');
+
+  const hasIcon = button => {
+    const icon = button.querySelector('.btn-icon');
+    return Boolean(icon && icon.querySelector('svg'));
+  };
+
+  // The three card buttons: clean labels, working links, one SVG each.
+  const cards = section.querySelectorAll('.extra-card');
+  assert.equal(cards.length, 3, 'three cards from the real data');
+  const cardButtons = cards.map(card => card.querySelector('a'));
+  assert.deepEqual(
+    cardButtons.map(b => b.textContent),
+    ['Quiero jugar en Facebook', 'Quiero jugar esta semana en YouTube', 'Escríbenos por WhatsApp']
+  );
+  assert.deepEqual(
+    cardButtons.map(b => b.getAttribute('href')),
+    ['https://www.facebook.com/unmaskthegame', 'https://www.youtube.com/@AupartRamses', 'https://wa.me/33786642454']
+  );
+  cardButtons.forEach((button, i) => {
+    assert.ok(hasIcon(button), 'card ' + (i + 1) + ' button has a real icon');
+    assert.ok(!/[▶⛏]/.test(button.textContent), 'card ' + (i + 1) + ' has no fake-icon character');
+    assert.ok(!button.textContent.startsWith('f · '), 'card 1 has no fake f character');
+  });
+
+  // Support is the standalone call-to-action (Ramses's number, Mexico).
+  const cta = section.querySelector('.extra-cta').querySelector('a');
+  assert.equal(cta.textContent, 'Soporte');
+  assert.equal(cta.getAttribute('href'), 'https://wa.me/525632382776');
+  assert.ok(hasIcon(cta), 'Support has a WhatsApp icon');
+
+  // The shovel button keeps its canvas position: it renders in the overlay
+  // layer while the cards still render grouped in the flow.
+  const overlays = section.querySelectorAll('.section-extras-overlay');
+  assert.equal(overlays.length, 1, 'one overlay layer for the positioned button');
+  const shovel = overlays[0].querySelector('a');
+  assert.ok(shovel, 'shovel button renders in the overlay');
+  assert.equal(shovel.textContent, 'Desentierra tu identidad');
+  assert.equal(shovel.getAttribute('href'), '#how-to-play');
+  assert.ok(hasIcon(shovel), 'shovel button has a real icon');
+  assert.ok(!shovel.textContent.includes('⛏'), 'no fake shovel character in the label');
+
+  // No Ritual button text carries a fake-icon character anymore.
+  const allButtons = section.querySelectorAll('a').filter(a => a.className.includes('canvas-button'));
+  assert.equal(allButtons.length, 5, 'five Ritual buttons in total');
+  allButtons.forEach(button => {
+    assert.ok(!/[▶⛏]/.test(button.textContent), 'no fake-icon character: ' + button.textContent);
+    assert.ok(!button.textContent.startsWith('f · '), 'no fake f character: ' + button.textContent);
+  });
+});
+
+test('ritual: schema keeps a valid button icon and drops an unknown one', () => {
+  const content = schema.normalizeContentV2({
+    schemaVersion: 2,
+    sections: [{
+      id: 'custom-section-test', kind: 'custom', visible: true, title: 'Test',
+      data: { title: 'Test', text: '', image: null, align: 'left' },
+      extras: [
+        { id: 'b1', type: 'button', name: 'Con icono', content: 'Facebook', src: '', link: 'https://www.facebook.com/x', icon: 'facebook', visible: true, style: {}, geometry: null },
+        { id: 'b2', type: 'button', name: 'Sin icono', content: 'Nada', src: '', link: '', icon: 'rocket', visible: true, style: {}, geometry: null }
+      ]
+    }]
+  });
+  const extras = content.sections[0].extras;
+  assert.equal(extras[0].icon, 'facebook', 'valid icon survives normalization');
+  assert.equal(extras[1].icon, '', 'unknown icon is dropped, not invented');
 });
 
 // ---------------------------------------------------------------------------

@@ -154,11 +154,18 @@ test('the five YouTube videos sit on the cards Ramses chose; event 1 stays witho
   const identity = content.sections.find(s => s.id === 'identity').data.items;
   // Event 1 stays without a video (the renderer drops the empty field).
   assert.ok(!events[0].video);
-  assert.equal(events[1].video, 'https://www.youtube.com/watch?v=lWUPPwAbsUk');
-  assert.equal(events[2].video, 'https://www.youtube.com/watch?v=Zn-DwGNx_4o');
-  assert.equal(events[3].video, 'https://www.youtube.com/watch?v=mwn86UC3H9A');
-  assert.equal(identity[0].video, 'https://www.youtube.com/watch?v=Z7hQvSE4MJQ');
-  assert.equal(identity[1].video, 'https://www.youtube.com/watch?v=IM2QO2CEhxc');
+  // The panel normalizes video links to parsed objects on publish
+  // (provider/id/url/embedUrl/title); the ids are the pin.
+  assert.equal(events[1].video.url, 'https://www.youtube.com/watch?v=lWUPPwAbsUk');
+  assert.equal(events[1].video.id, 'lWUPPwAbsUk');
+  assert.equal(events[2].video.url, 'https://www.youtube.com/watch?v=Zn-DwGNx_4o');
+  assert.equal(events[2].video.id, 'Zn-DwGNx_4o');
+  assert.equal(events[3].video.url, 'https://www.youtube.com/watch?v=mwn86UC3H9A');
+  assert.equal(events[3].video.id, 'mwn86UC3H9A');
+  assert.equal(identity[0].video.url, 'https://www.youtube.com/watch?v=Z7hQvSE4MJQ');
+  assert.equal(identity[0].video.id, 'Z7hQvSE4MJQ');
+  assert.equal(identity[1].video.url, 'https://www.youtube.com/watch?v=IM2QO2CEhxc');
+  assert.equal(identity[1].video.id, 'IM2QO2CEhxc');
 });
 
 test('hero keeps Ramses panel edits merged with the videos (both buttons gold/large/square/striped)', () => {
@@ -533,14 +540,14 @@ test('marketing renders the 15-page PDF viewer gallery (1/15) instead of the sin
   const section = mount.querySelector('#marketing');
   assert.ok(section);
   // The gallery uses its own IDs so it never fights the collection carousel.
-  const track = section.querySelector('#mtrack');
+  const track = section.querySelector('#mtrack-marketing');
   assert.ok(track);
   assert.deepEqual(imgSrcs(track), marketing.data.pages.map(p => p.src));
-  assert.equal(section.querySelector('#mc').textContent, '1/15');
-  assert.ok(section.querySelector('#mp'));
-  assert.ok(section.querySelector('#mn'));
-  assert.equal(section.querySelector('#mp').getAttribute('aria-label'), 'Previous');
-  assert.equal(section.querySelector('#mn').getAttribute('aria-label'), 'Next');
+  assert.equal(section.querySelector('#mc-marketing').textContent, '1/15');
+  assert.ok(section.querySelector('#mp-marketing'));
+  assert.ok(section.querySelector('#mn-marketing'));
+  assert.equal(section.querySelector('#mp-marketing').getAttribute('aria-label'), 'Previous');
+  assert.equal(section.querySelector('#mn-marketing').getAttribute('aria-label'), 'Next');
   // The single image is replaced in the render (it stays in the data/repo).
   const allImgs = section.querySelectorAll('img').map(img => img.getAttribute('src'));
   assert.equal(allImgs.includes('marketing.jpg'), false);
@@ -569,7 +576,7 @@ test('marketing without pages falls back to the single image', () => {
   renderer.renderSite(content, mount, { document: doc, showCookies: false });
   const section = mount.querySelector('#marketing');
   assert.ok(section);
-  assert.equal(section.querySelector('#mtrack'), null);
+  assert.equal(section.querySelector('#mtrack-marketing'), null);
   const allImgs = section.querySelectorAll('img').map(img => img.getAttribute('src'));
   assert.equal(allImgs.includes('marketing.jpg'), true);
 });

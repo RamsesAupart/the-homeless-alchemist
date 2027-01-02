@@ -806,9 +806,10 @@
           "id": "el-1798592229685-mna40-button",
           "type": "button",
           "name": "Tarjeta 1 · La carta — botón",
-          "content": "f · Quiero jugar en Facebook",
+          "content": "Quiero jugar en Facebook",
           "src": "",
           "link": "https://www.facebook.com/unmaskthegame",
+          "icon": "facebook",
           "visible": true,
           "style": {
             "buttonStyle": "gold",
@@ -856,9 +857,10 @@
           "id": "el-1798592332851-xdwmf-button",
           "type": "button",
           "name": "Tarjeta 2 · La pista — botón",
-          "content": "▶ Quiero jugar esta semana en YouTube",
+          "content": "Quiero jugar esta semana en YouTube",
           "src": "",
           "link": "https://www.youtube.com/@AupartRamses",
+          "icon": "youtube",
           "visible": true,
           "style": {
             "buttonStyle": "gold",
@@ -909,6 +911,7 @@
           "content": "Escríbenos por WhatsApp",
           "src": "",
           "link": "https://wa.me/33786642454",
+          "icon": "whatsapp",
           "visible": true,
           "style": {
             "buttonStyle": "gold",
@@ -921,10 +924,11 @@
         {
           "id": "el-1798590043360-mfe0m",
           "type": "button",
-          "name": "Escríbenos por WhatsApp",
-          "content": "Escríbenos por WhatsApp",
+          "name": "Soporte",
+          "content": "Soporte",
           "src": "",
-          "link": "https://wa.me/33786642454",
+          "link": "https://wa.me/525632382776",
+          "icon": "whatsapp",
           "visible": true,
           "style": {
             "buttonStyle": "gold",
@@ -937,10 +941,11 @@
         {
           "id": "extra-mydlj3n0-1",
           "type": "button",
-          "name": "Botón nuevo",
-          "content": "⛏️ Desentierra tu identidad",
+          "name": "Desentierra tu identidad",
+          "content": "Desentierra tu identidad",
           "src": "",
           "link": "#how-to-play",
+          "icon": "shovel",
           "visible": true,
           "style": {},
           "geometry": {
