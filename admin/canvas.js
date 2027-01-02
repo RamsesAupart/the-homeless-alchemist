@@ -58,6 +58,10 @@
   const FIELD_LABELS = Object.freeze({
     position: 'Posición',
     size: 'Tamaño',
+    zoom: 'Zoom',
+    framing: 'Encuadre',
+    panX: 'Encuadre X',
+    panY: 'Encuadre Y',
     zIndex: 'Capa',
     fontFamily: 'Fuente',
     z: 'Capa',
@@ -278,6 +282,15 @@
   function sizeOf(entry) {
     return entry ? { w: entry.w || null, h: entry.h || null } : { w: null, h: null };
   }
+  // Zoom + framing of one photo (layout entry): the defaults (100% /
+  // centered) are the same as "not set", so they compare equal to a
+  // missing entry and never invent a change on their own.
+  function zoomOf(entry) {
+    return { zoom: (entry && entry.zoom) || 100 };
+  }
+  function framingOf(entry) {
+    return { panX: (entry && entry.panX) || 0, panY: (entry && entry.panY) || 0 };
+  }
   function geomPosOf(g) {
     return g ? { x: g.x || 0, y: g.y || 0 } : { x: 0, y: 0 };
   }
@@ -487,6 +500,12 @@
         if ((b ? b.fontSize || null : null) !== (d ? d.fontSize || null : null)) {
           changes.push(layoutChange(bsec, key, 'fontSize', 'desktop', b ? b.fontSize || null : null, d ? d.fontSize || null : null));
         }
+        if (!same(zoomOf(b), zoomOf(d))) {
+          changes.push(layoutChange(bsec, key, 'zoom', 'desktop', zoomOf(b).zoom, zoomOf(d).zoom));
+        }
+        if (!same(framingOf(b), framingOf(d))) {
+          changes.push(layoutChange(bsec, key, 'framing', 'desktop', framingOf(b), framingOf(d)));
+        }
         const bMob = b && b.mobile ? b.mobile : null;
         const dMob = d && d.mobile ? d.mobile : null;
         if (!same(posOf(bMob), posOf(dMob))) {
@@ -506,6 +525,12 @@
         }
         if ((bMob ? bMob.fontSize || null : null) !== (dMob ? dMob.fontSize || null : null)) {
           changes.push(layoutChange(bsec, key, 'fontSize', 'mobile', bMob ? bMob.fontSize || null : null, dMob ? dMob.fontSize || null : null));
+        }
+        if (!same(zoomOf(bMob), zoomOf(dMob))) {
+          changes.push(layoutChange(bsec, key, 'zoom', 'mobile', zoomOf(bMob).zoom, zoomOf(dMob).zoom));
+        }
+        if (!same(framingOf(bMob), framingOf(dMob))) {
+          changes.push(layoutChange(bsec, key, 'framing', 'mobile', framingOf(bMob), framingOf(dMob)));
         }
       }
 
@@ -532,7 +557,7 @@
         if ((bg ? bg.z || 0 : 0) !== (dg ? dg.z || 0 : 0)) {
           changes.push(extraChange(dsec, ex, 'z', bg ? bg.z || 0 : 0, dg ? dg.z || 0 : 0));
         }
-        ['content', 'src', 'link', 'icon', 'style', 'visible'].forEach(field => {
+        ['content', 'src', 'link', 'icon', 'style', 'visible', 'zoom', 'panX', 'panY'].forEach(field => {
           if (!same(bx[field], ex[field])) {
             changes.push(extraChange(dsec, ex, field, bx[field], ex[field]));
           }
@@ -565,6 +590,11 @@
       target.color = value;
     } else if (field === 'fontSize') {
       target.fontSize = value;
+    } else if (field === 'zoom') {
+      target.zoom = value;
+    } else if (field === 'framing') {
+      target.panX = value ? value.panX : null;
+      target.panY = value ? value.panY : null;
     }
   }
 
@@ -750,6 +780,34 @@
     return g;
   }
 
+  // How far the visible part of a zoomed photo can pan inside its
+  // frame, in percent of the frame: the photo is shown with object-fit
+  // cover, so at zoom z its displayed size is the frame scaled by the
+  // cover factor and by z; the overflow beyond the frame on each side
+  // is the pan range. At 100% there is no overflow to pan into.
+  // Pure, so the Inspector clamp and the pan drag share it.
+  function maxPanShift(frameW, frameH, naturalW, naturalH, zoom) {
+    const z = Number(zoom) || 100;
+    if (!(frameW > 0) || !(frameH > 0) || !(naturalW > 0) || !(naturalH > 0) || z <= 100) return { x: 0, y: 0 };
+    const cover = Math.max(frameW / naturalW, frameH / naturalH);
+    const dispW = naturalW * cover * z / 100;
+    const dispH = naturalH * cover * z / 100;
+    const shiftX = Math.max(0, (dispW - frameW) / 2 / frameW * 100);
+    const shiftY = Math.max(0, (dispH - frameH) / 2 / frameH * 100);
+    return { x: Math.round(shiftX * 10) / 10, y: Math.round(shiftY * 10) / 10 };
+  }
+
+  // Clamp a pan to the range the current zoom allows (see maxPanShift):
+  // zooming out must pull a stored pan back, or the photo would sit
+  // off-center with background showing at the edge.
+  function clampPan(panX, panY, maxShift) {
+    const mx = maxShift ? (maxShift.x || 0) : 0;
+    const my = maxShift ? (maxShift.y || 0) : 0;
+    const cx = Math.min(mx, Math.max(-mx, Number(panX) || 0));
+    const cy = Math.min(my, Math.max(-my, Number(panY) || 0));
+    return { panX: Math.round(cx * 10) / 10, panY: Math.round(cy * 10) / 10 };
+  }
+
   // Natural size of a photo by URL, for adopting its shape when it is
   // inserted. Resolves null when the photo cannot be loaded (the caller
   // keeps the default box). In Node there is no Image, so it resolves
@@ -828,15 +886,15 @@
 
   // Natural ("base") size for an element: what "Restablecer tamaño"
   // restores with one tap, without moving it and without discarding the
-  // draft. Images go back to their full natural proportions at the
-  // section width; anything else goes back to the size the site was
-  // published with (baseEntry), or to automatic when the site never
-  // stored a size for it. metrics is photoMetrics(el) or null. A null
-  // width/height means "no override" (clear it).
-  function naturalSizeBox(kind, baseEntry, sectionW, metrics, exact) {
-    if (kind === 'image' && metrics && metrics.naturalW > 0 && metrics.naturalH > 0) {
-      return imageResizeBox(sectionW, metrics.naturalW, metrics.naturalH, metrics.maxW, metrics.maxH, exact);
-    }
+  // draft. It is the size the site was PUBLISHED with (baseEntry), or
+  // automatic when the site never stored a size for it. It is never
+  // computed from the live canvas: the old code returned the section
+  // width for images, which is just the container the photo happens to
+  // sit in — on the fg1dw2pij desktop canvas the section was 3351 px
+  // wide, so the reset "restored" 3351x544, the size the photo already
+  // had, and looked dead. A null width/height means "no override"
+  // (clear it), so the element goes back to automatic.
+  function naturalSizeBox(kind, baseEntry) {
     if (baseEntry && (baseEntry.w != null || baseEntry.h != null)) {
       return { w: baseEntry.w != null ? baseEntry.w : null, h: baseEntry.h != null ? baseEntry.h : null };
     }
@@ -858,6 +916,14 @@
       return opt ? opt.label : String(value);
     }
     if (field === 'fontSize') return value + ' px';
+    if (field === 'zoom') return value + '%';
+    if (field === 'framing') {
+      const x = value.panX || 0;
+      const y = value.panY || 0;
+      return '(X ' + x + '%, Y ' + y + '%)';
+    }
+    if (field === 'panX') return value + '%';
+    if (field === 'panY') return value + '%';
     if (field === 'visible') return value ? 'Sí' : 'No';
     if (field === 'icon') return value ? String(value) : 'Sin icono';
     if (field === 'style') {
@@ -1133,6 +1199,12 @@
     let saveFailedShown = false;
     let extraSeq = 0;
     let drag = null;
+    // "Encuadre" mode (session only, never saved): the selected photo
+    // whose drag pans the visible part inside its frame instead of
+    // moving the element. Cleared whenever the selection changes.
+    let framingId = null;
+    // Two-finger pinch resize in progress (see onPointerDown).
+    let pinch = null;
     let tabRoot = null;
     let layersCard = null;
     let inspectorCard = null;
@@ -1477,11 +1549,19 @@
         box.className = 'canvas-sel-box';
         box.style.display = 'none';
         ov.appendChild(box);
-        ['nw', 'ne', 'sw', 'se'].forEach(h => {
+        // Eight handles, PowerPoint-style: the 4 corners resize
+        // proportionally, the 4 edge midpoints stretch one dimension
+        // only (top/bottom = height, left/right = width). All 8 share
+        // the same dot (32 px on touch, see IFRAME_STYLE) and the same
+        // 12 px center rule, so a finger on the photo near an edge
+        // still moves it — only a deliberate grab of a dot resizes.
+        const HANDLE_CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(h => {
           const handle = fdoc.createElement('div');
           handle.className = 'canvas-handle';
           handle.setAttribute('data-handle', h);
           handle.style.display = 'none';
+          handle.style.cursor = HANDLE_CURSORS[h];
           ov.appendChild(handle);
         });
         const gv = fdoc.createElement('div');
@@ -1538,9 +1618,13 @@
       box.style.height = vis.height + 'px';
       const corners = {
         nw: [vis.left, vis.top],
+        n: [vis.left + vis.width / 2, vis.top],
         ne: [vis.left + vis.width, vis.top],
+        e: [vis.left + vis.width, vis.top + vis.height / 2],
+        se: [vis.left + vis.width, vis.top + vis.height],
+        s: [vis.left + vis.width / 2, vis.top + vis.height],
         sw: [vis.left, vis.top + vis.height],
-        se: [vis.left + vis.width, vis.top + vis.height]
+        w: [vis.left, vis.top + vis.height / 2]
       };
       handles.forEach(h => {
         const c = corners[h.getAttribute('data-handle')];
@@ -1619,29 +1703,58 @@
       if (typeof opts.onSelectElement === 'function') opts.onSelectElement(canvasId);
     }
 
-    // Which yellow handle (if any) a press grabs. Mouse/pen use the
-    // element hit test (precise cursor). Touch uses the distance to each
-    // visible handle's center (see TOUCH_HANDLE_RADIUS_PX): the handle
-    // dot is 32 px wide on a phone, but only its inner 24 px starts a
-    // resize — a finger landing on the photo near a corner moves the
-    // photo instead of collapsing it.
+    // Which yellow handle (if any) a press grabs: the closest handle
+    // CENTER within a small radius — 16 px for mouse/pen, 12 px for
+    // touch (see TOUCH_HANDLE_RADIUS_PX). A press must land close to a
+    // handle center to resize; anything else on the element moves it.
+    // Mouse used to rely on the hit test alone (the press had to land
+    // exactly on the 20 px dot), so a press a few px off the dot —
+    // e.g. aimed at a handle sitting off-screen on a very wide element
+    // — silently became a move drag instead of a resize (fg1dw2pij
+    // desktop: every corner drag only moved the photo). The distance
+    // rule catches those near-misses on both pointer types; the touch
+    // radius stays 12 px, so a finger on the photo near a corner still
+    // moves it instead of collapsing it.
+    const MOUSE_HANDLE_RADIUS_PX = 16;
+    // Which handle (if any) a press lands on. Two ways, in order:
+    // 1. The press lands ON a handle dot (the hit test the mouse path
+    //    always had, round 3) — a deliberate grab resizes, full stop.
+    // 2. The press lands a few px off a dot but within the radius of a
+    //    handle CENTER (the distance rule, round 4 for touch, round 7
+    //    for mouse too): aiming at a 20 px dot and missing by a few px
+    //    must still resize, not silently become a move — on a very wide
+    //    element the right handles sit off-screen, and a press aimed at
+    //    one lands on the element instead of the dot (the 3351 desktop
+    //    case). The radius is 12 px on touch, 16 px on mouse/pen.
+    // A press anywhere else is a body press: it moves.
     function handleAtPoint(e) {
-      if (!e || !e.target || !e.target.closest) return null;
-      if (e.pointerType !== 'touch') return e.target.closest('.canvas-handle');
+      if (!e) return null;
       const fdoc = frame.contentDocument;
       if (!fdoc) return null;
       const ov = fdoc.getElementById('canvas-overlay');
       if (!ov) return null;
+      const direct = e.target && e.target.closest && e.target.closest('.canvas-handle');
+      if (direct && direct.style && direct.style.display !== 'none') return direct;
+      const radius = e.pointerType === 'touch' ? TOUCH_HANDLE_RADIUS_PX : MOUSE_HANDLE_RADIUS_PX;
       const points = Array.from(ov.querySelectorAll('.canvas-handle'))
         .filter(h => h && h.style && h.style.display !== 'none' && typeof h.getBoundingClientRect === 'function')
         .map(h => {
           const r = h.getBoundingClientRect();
           return { x: r.left + r.width / 2, y: r.top + r.height / 2, handle: h };
         });
-      return nearestHandleCenter(points, e.clientX, e.clientY, TOUCH_HANDLE_RADIUS_PX);
+      return nearestHandleCenter(points, e.clientX, e.clientY, radius);
     }
 
     function onPointerDown(e) {
+      // A second finger while a drag is in progress starts a pinch
+      // (two-finger resize) instead of a second drag — but only on a
+      // photo, where the pinch resizes its box proportionally. Any other
+      // second finger is ignored, so it can never hijack the drag.
+      if (drag && e.pointerId !== undefined && drag.pointerId !== undefined && e.pointerId !== drag.pointerId) {
+        if (drag.kind === 'image' && !pinch) startPinch(e);
+        return;
+      }
+      if (pinch) return; // a pinch owns both fingers until one lifts
       const handleEl = handleAtPoint(e);
       let targetEl = null;
       if (handleEl && selectedId) {
@@ -1660,54 +1773,193 @@
         return;
       }
       const canvasId = targetEl.getAttribute('data-canvas-id');
-      // On touch, the first tap only selects: the page must keep scrolling
-      // on a swipe, and the drag starts on the next touch of the element
-      // that is already selected. Mouse/pen drag straight away.
-      if (e.pointerType === 'touch' && !handleEl && selectedId !== canvasId) {
-        tapSelect(canvasId);
-        return;
-      }
-      tapSelect(canvasId);
-      e.preventDefault();
       const parsed = parseCanvasId(canvasId);
       if (!parsed) return;
+      const alreadySelected = selectedId === canvasId;
+      tapSelect(canvasId);
+      // On touch the first tap used to only select: the page had to keep
+      // scrolling on a swipe, so the drag started on the NEXT touch.
+      // That made dragging feel broken — Ramses taps the photo and drags
+      // in one motion, and nothing moved. Now the first touch selects
+      // AND starts the drag; a vertical swipe still scrolls, because
+      // the press does not preventDefault (the element's touch-action:
+      // pan-y lets the browser scroll) and the browser ends the drag
+      // with pointercancel. Only a press on an already-selected element,
+      // or on a handle, prevents the scroll outright.
+      if (e.pointerType !== 'touch' || handleEl || alreadySelected) e.preventDefault();
       const rect = targetEl.getBoundingClientRect();
       // A flow extra (no geometry yet) drags with its real rendered size,
       // not the assumed 280×64, so the snap guides line up with the element.
       const geom = parsed.isExtra ? getExtraGeometry(parsed.sectionId, parsed.key) : null;
-      // A resize starts ONLY from a deliberate grab of a yellow handle;
-      // any press on the element itself moves it. The mode is decided
-      // here, from this press alone — nothing from a previous drag
-      // survives the release (see cancelDrag).
+      // "Encuadre" on: dragging the photo pans the visible part inside
+      // its frame (the element itself does not move). Handles still
+      // resize while framing is on. The mode is decided here, from this
+      // press alone — nothing from a previous drag survives the release
+      // (see cancelDrag).
+      const framing = !handleEl && isZoomableImage(parsed, targetEl) && framingId === canvasId;
       drag = {
         canvasId,
         sectionId: parsed.sectionId,
         key: parsed.key,
         isExtra: parsed.isExtra,
         kind: elementResizeKind(parsed, targetEl),
-        mode: handleEl ? 'resize' : 'move',
+        mode: handleEl ? 'resize' : (framing ? 'pan' : 'move'),
         handle: handleEl ? handleEl.getAttribute('data-handle') : null,
         armed: false,
+        pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
         el: targetEl,
         rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
         startEntry: getEffectiveEntry(parsed.sectionId, parsed.key),
         startGeom: geom || { x: 40, y: 40, w: rect.width, h: rect.height, z: 0 },
+        startPan: framing ? zoomEntryOf(parsed) : null,
         live: null
       };
     }
 
+    // Two-finger pinch: the second finger turns the drag in progress
+    // into a proportional resize of the photo's box (like a corner
+    // drag). The pinch scales the box around its CENTER, so the photo
+    // stays where the fingers hold it instead of sliding away. The
+    // Inspector zoom slider stays the control for zooming the photo
+    // INSIDE its frame; the pinch is for the box size.
+    function startPinch(e) {
+      const d = drag;
+      if (!d) return;
+      // A move/pan already in progress is saved first, so the pinch
+      // starts from the element as it stands — nothing is lost.
+      if (d.armed && d.live) commitLive(d);
+      drag = null;
+      hideGuides();
+      const first = { x: d.lastX, y: d.lastY };
+      const second = { x: e.clientX, y: e.clientY };
+      const startDist = Math.hypot(second.x - first.x, second.y - first.y);
+      if (!(startDist > 0)) return;
+      const parsed = parseCanvasId(d.canvasId);
+      if (!parsed) return;
+      const entry = getEffectiveEntry(parsed.sectionId, parsed.key);
+      const geom = parsed.isExtra ? getExtraGeometry(parsed.sectionId, parsed.key) : null;
+      pinch = {
+        canvasId: d.canvasId,
+        sectionId: parsed.sectionId,
+        key: parsed.key,
+        isExtra: parsed.isExtra,
+        pointerIds: [d.pointerId, e.pointerId],
+        points: { first, second },
+        startDist,
+        startW: parsed.isExtra ? (geom ? geom.w : d.rect.width) : ((entry && entry.w) || d.rect.width),
+        startH: parsed.isExtra ? (geom ? geom.h : d.rect.height) : ((entry && entry.h) || d.rect.height),
+        startDx: (entry && entry.dx) || 0,
+        startDy: (entry && entry.dy) || 0,
+        startX: parsed.isExtra && geom ? geom.x : 0,
+        startY: parsed.isExtra && geom ? geom.y : 0,
+        el: d.el,
+        rect: d.rect,
+        live: null
+      };
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+    }
+
+    function pinchMove(e) {
+      if (!pinch) return;
+      const idx = pinch.pointerIds.indexOf(e.pointerId);
+      if (idx < 0) return;
+      if (idx === 0) pinch.points.first = { x: e.clientX, y: e.clientY };
+      else pinch.points.second = { x: e.clientX, y: e.clientY };
+      const dist = Math.hypot(
+        pinch.points.second.x - pinch.points.first.x,
+        pinch.points.second.y - pinch.points.first.y
+      );
+      if (!(dist > 0) || !(pinch.startDist > 0) || !(pinch.startW > 0)) return;
+      const factor = dist / pinch.startDist;
+      // Proportional, like a corner drag: one factor for both sides, so
+      // the photo keeps its shape. The width stays on the 8 px grid;
+      // the height follows by the box's own ratio (see resizeDrag).
+      let newW = Math.max(24, Math.round(pinch.startW * factor / 8) * 8);
+      const secRect = sectionRectFor(pinch.el, { sectionId: pinch.sectionId });
+      if (secRect && Number.isFinite(secRect.width) && secRect.width > 0) {
+        newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
+      }
+      const newH = Math.max(24, Math.round(pinch.startH * newW / pinch.startW));
+      const dw = newW - pinch.startW;
+      const dh = newH - pinch.startH;
+      const el = pinch.el;
+      el.style.width = newW + 'px';
+      el.style.height = newH + 'px';
+      // The photo must fill its frame while it is being pinched (the
+      // same pinning as a resize drag).
+      const inner = el.querySelector ? el.querySelector('img') : null;
+      if (inner && inner.style) { inner.style.height = '100%'; inner.style.maxHeight = 'none'; }
+      if (pinch.isExtra) {
+        const newX = Math.round((pinch.startX - dw / 2) / 8) * 8;
+        const newY = Math.round((pinch.startY - dh / 2) / 8) * 8;
+        el.style.left = newX + 'px';
+        el.style.top = newY + 'px';
+        pinch.live = { x: newX, y: newY, w: newW, h: newH };
+      } else {
+        // Scale around the center: the top-left moves by half the
+        // growth, so the photo stays under the fingers instead of
+        // sliding away. A slide keeps its zoom transform behind the
+        // new offset (the img carries both).
+        const newDx = Math.round((pinch.startDx - dw / 2) / 8) * 8;
+        const newDy = Math.round((pinch.startDy - dh / 2) / 8) * 8;
+        let transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
+        if (el.tagName === 'IMG') {
+          const zt = renderer.zoomTransformFor(zoomEntryOf({ sectionId: pinch.sectionId, key: pinch.key, isExtra: false }));
+          if (zt) transform += ' ' + zt;
+        }
+        el.style.transform = transform;
+        pinch.live = { dx: newDx, dy: newDy, w: newW, h: newH };
+      }
+      positionOverlay();
+    }
+
+    function endPinch(commit) {
+      if (!pinch) return;
+      const p = pinch;
+      pinch = null;
+      hideGuides();
+      if (!commit || !p.live) {
+        positionOverlay();
+        return;
+      }
+      // The pinch writes like a resize drag (see commitLive).
+      commitLive({ isExtra: p.isExtra, sectionId: p.sectionId, key: p.key, live: p.live });
+      positionOverlay();
+      refreshToolbar();
+      refreshInspector();
+    }
+
     function onPointerMove(e) {
+      // A pinch owns both fingers: its moves resize, the drag is gone.
+      if (pinch) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        pinchMove(e);
+        return;
+      }
       if (!drag) return;
+      // One finger only: a move from any OTHER pointer (a second finger
+      // resting on the screen, a palm) must never hijack the drag — that
+      // is what made dragging feel broken on the phone (the photo jumped
+      // to the other finger). Events without a pointer id (tests, old
+      // browsers) still match.
+      if (drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
       // The press is gone but no pointerup reached us (it happened outside
       // the iframe): this move is not a drag. Drop it without saving, or
-      // the element keeps resizing after the release.
-      if (typeof e.buttons === 'number' && e.buttons === 0) {
+      // the element keeps resizing after the release. Touch has
+      // pointercancel for the same case, and some touch browsers deliver
+      // moves with buttons 0 mid-drag — so the guard only applies to
+      // mouse/pen, or a touch drag would die halfway.
+      if (e.pointerType !== 'touch' && typeof e.buttons === 'number' && e.buttons === 0) {
         cancelDrag();
         return;
       }
       e.preventDefault();
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
       // Ignore tiny wiggles: a 1 px move used to count as a move and the
@@ -1717,6 +1969,7 @@
         drag.armed = true;
       }
       if (drag.mode === 'move') moveDrag(dx, dy);
+      else if (drag.mode === 'pan') panDrag(dx, dy);
       else resizeDrag(dx, dy);
       positionOverlay();
     }
@@ -1724,16 +1977,24 @@
     // Drop an in-flight drag without saving it: used when the release was
     // missed (pointerup outside the iframe, window blur). The drag state
     // must never survive the release, or the next drag on the element
-    // keeps resizing it instead of moving it.
+    // keeps resizing it instead of moving it. A pinch in progress is
+    // dropped with it, also without saving.
     function cancelDrag() {
+      if (pinch) endPinch(false);
       if (!drag) return;
       drag = null;
       hideGuides();
       positionOverlay();
     }
 
-    function onPointerUp() {
+    function onPointerUp(e) {
+      if (pinch) {
+        if (e && e.pointerId !== undefined && pinch.pointerIds.indexOf(e.pointerId) < 0) return;
+        endPinch(true);
+        return;
+      }
       if (!drag) return;
+      if (drag.pointerId !== undefined && e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
       const d = drag;
       drag = null;
       hideGuides();
@@ -1965,6 +2226,139 @@
       return Number.isFinite(n) ? n : null;
     }
 
+    // Whether the selected element is a photo that can zoom inside its
+    // own frame: the banner, a hero slide, or a positioned image extra
+    // (it has a frame that clips). Other built-in photos (event,
+    // identity, grid) have no clipping frame, so a zoom there would
+    // spill over the section — their Inspector gets no Zoom control.
+    function isZoomableImage(parsed, el) {
+      if (!parsed) return false;
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        return !!(ex && ex.type === 'image' && schema.normalizeGeometry(ex.geometry));
+      }
+      return parsed.key === 'banner' || /^slide-\d+$/.test(parsed.key);
+    }
+
+    // The photo's current zoom + pan (layout entry for built-ins, the
+    // extra itself for extras). Defaults: the whole photo, centered.
+    function zoomEntryOf(parsed) {
+      if (!parsed) return { zoom: 100, panX: 0, panY: 0 };
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        return { zoom: (ex && ex.zoom) || 100, panX: (ex && ex.panX) || 0, panY: (ex && ex.panY) || 0 };
+      }
+      const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+      return { zoom: entry.zoom || 100, panX: entry.panX || 0, panY: entry.panY || 0 };
+    }
+
+    // Pull a stored pan back inside the range the current zoom allows
+    // (see clampPan): zooming out must re-center the photo, or it would
+    // sit off-center with background showing at the edge.
+    function clampZoomPan(parsed, zoom) {
+      const el = selectedElement();
+      const entry = zoomEntryOf(parsed);
+      const m = photoMetrics(el);
+      const rect = el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      if (!m || !rect || !rect.width || !rect.height) return { panX: entry.panX, panY: entry.panY };
+      const max = maxPanShift(rect.width, rect.height, m.naturalW, m.naturalH, zoom);
+      return clampPan(entry.panX, entry.panY, max);
+    }
+
+    // Write one zoom value (slider or −/+ button): the zoom itself,
+    // then the pan re-clamped to the new zoom, then the photo repainted
+    // in place (no re-render, or the slider would lose focus). The
+    // caller saves (the slider's change event, the buttons).
+    function setZoomValue(parsed, zoom) {
+      const z = Math.min(200, Math.max(50, Math.round(Number(zoom) || 100)));
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        if (!ex) return;
+        ex.zoom = z === 100 ? null : z;
+        const clamped = clampZoomPan(parsed, z);
+        ex.panX = clamped.panX || null;
+        ex.panY = clamped.panY || null;
+      } else {
+        setLayoutField(parsed.sectionId, parsed.key, 'zoom', z === 100 ? null : z);
+        const clamped = clampZoomPan(parsed, z);
+        setLayoutField(parsed.sectionId, parsed.key, 'panX', clamped.panX || null);
+        setLayoutField(parsed.sectionId, parsed.key, 'panY', clamped.panY || null);
+      }
+      applyZoomLive();
+    }
+
+    // Paint the framed part on the selected photo in place (no
+    // re-render): the same transform the renderer paints on the public
+    // page, so the canvas shows exactly what the site will show. When
+    // the framing is back to default, the zoom transform is cleared
+    // and the photo goes back to its own rendering (a slide keeps its
+    // layout offset; a frame photo keeps filling its frame).
+    function applyZoomLive() {
+      const el = selectedElement();
+      if (!el) return;
+      const parsed = parseCanvasId(selectedId);
+      if (!parsed || !isZoomableImage(parsed, el)) return;
+      const entry = zoomEntryOf(parsed);
+      const isSlide = !parsed.isExtra && /^slide-\d+$/.test(parsed.key);
+      const layout = isSlide ? (getEffectiveEntry(parsed.sectionId, parsed.key) || {}) : {};
+      const img = el.tagName === 'IMG' ? el : (el.querySelector ? el.querySelector('img') : null);
+      if (!img || !img.style) return;
+      const framed = renderer.applyImageZoom(img, entry, layout.dx, layout.dy);
+      if (framed) {
+        if (el.tagName !== 'IMG') el.style.overflow = 'hidden';
+        return;
+      }
+      if (isSlide) {
+        img.style.transform = (layout.dx || layout.dy)
+          ? 'translate(' + (layout.dx || 0) + 'px, ' + (layout.dy || 0) + 'px)' : '';
+      } else if (parsed.isExtra) {
+        img.style.transform = '';
+      } else {
+        img.style.transform = '';
+        img.style.width = '';
+        img.style.objectFit = '';
+        if (el.style && el.style.height) { img.style.height = '100%'; img.style.maxHeight = 'none'; }
+        else { img.style.height = ''; img.style.maxHeight = ''; }
+        el.style.overflow = '';
+      }
+    }
+
+    // Pan the visible part inside the frame (Encuadre mode): the finger
+    // delta becomes a percent of the frame — 1:1, so crossing the whole
+    // frame pans the whole visible range — clamped to what the zoom
+    // allows. The element itself does not move. The pan is computed
+    // from the drag's START pan plus the total delta, so it never
+    // accumulates across moves.
+    function panDrag(dx, dy) {
+      const el = drag.el;
+      const parsed = parseCanvasId(drag.canvasId);
+      if (!parsed || !drag.startPan) return;
+      const rect = drag.rect;
+      const m = photoMetrics(el);
+      if (!rect || !rect.width || !rect.height || !m) return;
+      const entry = zoomEntryOf(parsed);
+      const max = maxPanShift(rect.width, rect.height, m.naturalW, m.naturalH, entry.zoom);
+      const next = clampPan(
+        drag.startPan.panX + dx / rect.width * 100,
+        drag.startPan.panY + dy / rect.height * 100,
+        max
+      );
+      drag.live = { panX: next.panX, panY: next.panY };
+      if (parsed.isExtra) {
+        const sec = getDraftSection(parsed.sectionId);
+        const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
+        if (!ex) return;
+        ex.panX = next.panX || null;
+        ex.panY = next.panY || null;
+      } else {
+        setLayoutField(parsed.sectionId, parsed.key, 'panX', next.panX || null);
+        setLayoutField(parsed.sectionId, parsed.key, 'panY', next.panY || null);
+      }
+      applyZoomLive();
+    }
     // How this element resizes in the Lienzo. Text boxes resize by width
     // only: the text reflows inside the box and the height follows it, so
     // a narrower box never clips its text. Images resize by width only
@@ -2005,72 +2399,88 @@
       let newW = startW + (handle.indexOf('e') >= 0 ? dx : handle.indexOf('w') >= 0 ? -dx : 0);
       newW = Math.max(24, Math.round(newW / 8) * 8);
       let newH;
+      // Edge handles (top/bottom/left/right) stretch ONE dimension, like
+      // PowerPoint; corner handles scale the whole box. Which one a drag
+      // is comes from the handle name alone.
+      const verticalOnly = handle === 'n' || handle === 's';
       if (kind === 'text') {
-        // Width only; the height follows the reflowed text. The live box
-        // grows as the text wraps, and the committed height is a floor
-        // (extras) or nothing at all (built-ins, so it stays automatic).
-        el.style.width = newW + 'px';
-        el.style.height = '';
-        if (drag.isExtra) {
-          const measured = (typeof el.scrollHeight === 'number' && el.scrollHeight > 0) ? el.scrollHeight : startH;
-          newH = Math.max(24, Math.round(measured / 8) * 8);
-          drag.live = { w: newW, h: newH };
+        if (verticalOnly) {
+          // Top/bottom edge: the text box grows taller (its height is a
+          // floor — the text still reflows and the box grows with it).
+          // The width is untouched, so no width override is written.
+          newH = Math.max(24, Math.round((startH + (handle === 's' ? dy : -dy)) / 8) * 8);
+          el.style.height = newH + 'px';
+          drag.live = drag.isExtra ? { w: startW, h: newH } : { h: newH };
         } else {
-          drag.live = { w: newW, h: null };
+          // Width only; the height follows the reflowed text. The live box
+          // grows as the text wraps, and the committed height is a floor
+          // (extras) or nothing at all (built-ins, so it stays automatic).
+          el.style.width = newW + 'px';
+          el.style.height = '';
+          if (drag.isExtra) {
+            const measured = (typeof el.scrollHeight === 'number' && el.scrollHeight > 0) ? el.scrollHeight : startH;
+            newH = Math.max(24, Math.round(measured / 8) * 8);
+            drag.live = { w: newW, h: newH };
+          } else {
+            drag.live = { w: newW, h: null };
+          }
         }
       } else if (kind === 'image') {
-        // The whole photo scales: the height comes from the photo's own
-        // natural shape and its CSS caps (see photoMetrics), never from
-        // the box's current size. The old code took the aspect from the
-        // box, whose height was already the max-height crop — so the
-        // resized photo kept the cropped shape and looked like a zoom
-        // into one part. When the photo is not loaded yet, fall back to
-        // the box's aspect, as before.
-        // A photo resized in the canvas never grows wider than its
-        // section: the banner's max-width is 100% (no absolute cap), so
-        // without this a long drag could push it past the section edge.
-        const secRect = sectionRectFor(el, { sectionId: drag.sectionId });
-        if (secRect && Number.isFinite(secRect.width) && secRect.width > 0) {
-          newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
-        }
-        const m = photoMetrics(el);
-        let capped = false;
-        if (m) {
-          // When the proportional height would run past the photo's
-          // max-height cap, imageResizeBox pins the height at the cap
-          // while the width keeps moving — on desktop the banner went
-          // 1101x544 -> 904x544 (ratio 2.02 -> 1.66) and the checker
-          // failed it, while on the phone the cap never binds and the
-          // drag stays proportional. The banner is a cropped
-          // presentation of the photo, so when the cap binds the box
-          // scales as a whole: the height follows the width by the
-          // box's own ratio, exactly as the uncapped path does by the
-          // photo's ratio. The two agree when the box is uncapped, so
-          // there is no jump at the transition.
-          const naturalH = newW * m.naturalH / m.naturalW;
-          if (Number.isFinite(m.maxH) && naturalH > m.maxH && startW > 0 && startH > 0) {
-            capped = true;
-            newH = Math.max(24, Math.round((startH * newW / startW) / 8) * 8);
-          } else {
-            const box = imageResizeBox(newW, m.naturalW, m.naturalH, m.maxW, m.maxH);
-            newW = box.w;
-            newH = box.h;
+        if (verticalOnly) {
+          // Top/bottom edge: the frame gets taller or shorter, the width
+          // stays — the photo re-crops inside it (cover), it never
+          // stretches. The box ratio changes on purpose: this is the
+          // PowerPoint edge handle, not a proportional resize. No width
+          // override is written for built-ins (the photo stays full
+          // width); extras always carry their geometry.
+          newH = Math.max(24, Math.round((startH + (handle === 's' ? dy : -dy)) / 8) * 8);
+          newW = startW;
+          drag.live = drag.isExtra ? { w: newW, h: newH } : { w: undefined, h: newH };
+        } else if (handle === 'e' || handle === 'w') {
+          // Left/right edge: the width changes, the height stays — the
+          // photo re-crops inside the frame (cover), it never stretches
+          // and the box ratio changes on purpose. This is the
+          // PowerPoint edge handle: it changes the shape horizontally,
+          // unlike a corner drag, which scales the whole box. The width
+          // still never grows past the section (same cap as corners).
+          const secRect = sectionRectFor(el, { sectionId: drag.sectionId });
+          if (secRect && Number.isFinite(secRect.width) && secRect.width > 0) {
+            newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
           }
+          newH = startH;
+          drag.live = { w: newW, h: newH };
         } else {
-          const aspect = drag.rect.width ? drag.rect.height / drag.rect.width : 1;
-          newH = Math.max(24, Math.round((newW * aspect) / 8) * 8);
+          // Corners only: ONE scale factor from the box itself
+          // (newW / startW) — the height follows the width by the box's
+          // own ratio, to the nearest pixel. The old code derived the
+          // height from the photo's natural ratio and snapped it to the
+          // 8 px grid, so a diagonal drag applied nearly equal pixel
+          // deltas to both sides and the ratio drifted with the drag
+          // angle (phone: 358x342 -> 336x320, 1.050 vs 1.047; 272x264,
+          // 1.030). The width stays on the grid (it is the driver's
+          // aligned value); the height is exact, so the ratio survives
+          // the drag.
+          // A photo resized in the canvas never grows wider than its
+          // section: the banner's max-width is 100% (no absolute cap),
+          // so without this a long drag could push it past the section
+          // edge.
+          const secRect = sectionRectFor(el, { sectionId: drag.sectionId });
+          if (secRect && Number.isFinite(secRect.width) && secRect.width > 0) {
+            newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
+          }
+          newH = startW > 0
+            ? Math.max(24, Math.round(startH * newW / startW))
+            : Math.max(24, Math.round(startH / 8) * 8);
+          drag.live = { w: newW, h: newH };
         }
         el.style.width = newW + 'px';
         el.style.height = newH + 'px';
-        if (capped) {
-          // The photo must fill its frame while it is being resized: the
-          // <img> keeps its 34rem cap, so without this it sticks out of
-          // a shorter frame for the whole drag. The renderer pins the
-          // same rule once the size is committed (see renderHeroSection).
-          const inner = el.querySelector ? el.querySelector('img') : null;
-          if (inner && inner.style) { inner.style.height = '100%'; inner.style.maxHeight = 'none'; }
-        }
-        drag.live = { w: newW, h: newH };
+        // The photo must fill its frame while it is being resized: the
+        // <img> keeps its 34rem cap, so without this it sticks out of
+        // a shorter frame for the whole drag. The renderer pins the
+        // same rule once the size is committed (see renderHeroSection).
+        const inner = el.querySelector ? el.querySelector('img') : null;
+        if (inner && inner.style) { inner.style.height = '100%'; inner.style.maxHeight = 'none'; }
       } else {
         newH = startH + (handle.indexOf('s') >= 0 ? dy : handle.indexOf('n') >= 0 ? -dy : 0);
         newH = Math.max(24, Math.round(newH / 8) * 8);
@@ -2115,17 +2525,26 @@
         // geometry always carries a height, so a null here is skipped and
         // the previous height stays instead of becoming the 64px default.
         if (d.live.h !== undefined && d.live.h !== null) ex.geometry.h = d.live.h;
+        // A pan drag (Encuadre) writes the visible part, not the box.
+        if (d.live.panX !== undefined) ex.panX = d.live.panX || null;
+        if (d.live.panY !== undefined) ex.panY = d.live.panY || null;
         ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
       } else {
         if (d.live.dx !== undefined) setLayoutField(d.sectionId, d.key, 'dx', d.live.dx);
         if (d.live.dy !== undefined) setLayoutField(d.sectionId, d.key, 'dy', d.live.dy);
         if (d.live.w !== undefined) setLayoutField(d.sectionId, d.key, 'w', d.live.w);
         if (d.live.h !== undefined) setLayoutField(d.sectionId, d.key, 'h', d.live.h);
+        if (d.live.panX !== undefined) setLayoutField(d.sectionId, d.key, 'panX', d.live.panX || null);
+        if (d.live.panY !== undefined) setLayoutField(d.sectionId, d.key, 'panY', d.live.panY || null);
       }
       saveSoon();
     }
 
     function select(canvasId) {
+      // "Encuadre" is a mode for one photo: picking another element (or
+      // nothing) turns it off, so a later drag moves the new element
+      // instead of panning the old photo's framing.
+      if (canvasId !== selectedId) framingId = null;
       selectedId = canvasId || null;
       if (canvasId) {
         const parsed = parseCanvasId(canvasId);
@@ -2276,11 +2695,14 @@
       return entry || null;
     }
 
-    // "Restablecer tamaño": one tap puts the selected element back to its
-    // natural/base size — the mask photo to its full natural proportions
-    // at the section width — without moving it and without discarding the
-    // draft (Ramses collapsed the photo to 96×88 and had no way back).
-    // Position (dx/dy for built-ins, x/y for extras) is untouched.
+    // "Restablecer tamaño": one tap puts the selected element back to
+    // the size the site was published with — a photo with no published
+    // size goes back to automatic (full section width), not to a size
+    // computed from the live canvas (see naturalSizeBox: on a very wide
+    // canvas that "restored" the size the photo already had). The zoom
+    // goes back with it: 100% and centered, so one tap puts the photo
+    // fully back as published (recoverable with Deshacer). Position
+    // (dx/dy for built-ins, x/y for extras) is untouched.
     function resetSizeSelected() {
       if (!selectedId) return;
       const parsed = parseCanvasId(selectedId);
@@ -2288,47 +2710,69 @@
       const el = selectedElement();
       if (!el) return;
       const kind = elementResizeKind(parsed, el);
-      // The banner has no section ancestor (see sectionRectFor): the
-      // section width comes from the section root by id, not from
-      // closest() — without that the photo was "restored" to the iframe
-      // width instead of the section width.
-      const sectionRect = sectionRectFor(el, parsed);
-      const fwin = frame.contentWindow;
-      const sectionW = sectionRect ? sectionRect.width
-        : (fwin && Number.isFinite(fwin.innerWidth) ? fwin.innerWidth : 280);
       if (parsed.isExtra) {
         const sec = getDraftSection(parsed.sectionId);
         const ex = sec && (sec.extras || []).find(e => 'extra-' + e.id === parsed.key);
         if (!ex) return;
-        // Extra images go back to the photo's natural size at the section
-        // width; other extras go back to the size they are created with
-        // (there is no published size to restore for them).
+        // An extra the site published goes back to its published size;
+        // one added in the draft (never published) goes back to the
+        // photo's natural size at the section width, or to the size it
+        // is created with when it is not a photo.
+        const baseEx = getBaseExtra(parsed.sectionId, parsed.extraId);
+        const baseGeom = baseEx ? schema.normalizeGeometry(baseEx.geometry) : null;
         let box = { w: 280, h: 64 };
-        if (kind === 'image') {
+        if (baseGeom && (baseGeom.w || baseGeom.h)) {
+          box = { w: baseGeom.w, h: baseGeom.h };
+        } else if (kind === 'image') {
           const m = photoMetrics(el);
-          // Exact: the reset must return the size the Inspector showed
-          // (1101x544 / 358x342), not the 8 px grid's 1104x544 / 360x344.
+          // A section width of 0 (the frame mid-switch, not laid out)
+          // would shrink the photo to its minimum: fall back to the
+          // frame width, and to the photo's own width after that.
+          const sectionRect = sectionRectFor(el, parsed);
+          const fwin = frame.contentWindow;
+          let sectionW = sectionRect ? sectionRect.width
+            : (fwin && Number.isFinite(fwin.innerWidth) ? fwin.innerWidth : 0);
+          if (!Number.isFinite(sectionW) || sectionW < 24) {
+            sectionW = (fwin && Number.isFinite(fwin.innerWidth) && fwin.innerWidth >= 24)
+              ? fwin.innerWidth : (m ? m.naturalW : 280);
+          }
           if (m) box = imageResizeBox(sectionW, m.naturalW, m.naturalH, m.maxW, m.maxH, true);
         }
         ex.geometry = ex.geometry || {};
         ex.geometry.w = box.w;
         ex.geometry.h = box.h;
         ex.geometry = schema.normalizeGeometry(ex.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
+        // The zoom goes back with the box (see below).
+        if (kind === 'image') { ex.zoom = null; ex.panX = null; ex.panY = null; }
       } else {
         const base = getBaseEntry(parsed.sectionId, parsed.key);
-        // Exact (see above): the Inspector showed 1101x544 / 358x342
-        // before the shrink, and the reset must give that back, not the
-        // grid-rounded 1104x544 / 360x344.
-        const box = naturalSizeBox(kind, base, sectionW, photoMetrics(el), true);
+        const box = naturalSizeBox(kind, base);
         // A null size clears the override (the element goes back to
         // automatic); dx/dy are never written here.
         setLayoutField(parsed.sectionId, parsed.key, 'w', box.w);
         setLayoutField(parsed.sectionId, parsed.key, 'h', box.h);
+        // The zoom goes back with the box: 100% and centered, so one
+        // tap puts the photo fully back as the site published it.
+        if (kind === 'image') {
+          setLayoutField(parsed.sectionId, parsed.key, 'zoom', null);
+          setLayoutField(parsed.sectionId, parsed.key, 'panX', null);
+          setLayoutField(parsed.sectionId, parsed.key, 'panY', null);
+        }
       }
       saveSoon();
       renderCanvas();
       refreshInspector();
       refreshToolbar();
+    }
+
+    // The extra as the site published it (the draft may have
+    // moved/resized it since). Used by "Restablecer tamaño".
+    function getBaseExtra(sectionId, extraId) {
+      const base = baseContent();
+      if (!base || !base.sections) return null;
+      const sec = base.sections.find(s => s.id === sectionId);
+      if (!sec || !Array.isArray(sec.extras)) return null;
+      return sec.extras.find(e => e.id === extraId) || null;
     }
 
     function alignSelected(h, v) {
@@ -2477,15 +2921,28 @@
       if (parsed.isExtra) {
         const g = getExtraGeometry(parsed.sectionId, parsed.key) || { x: 40, y: 40, w: 280, h: 64 };
         pos = 'Posición: X ' + g.x + ' · Y ' + g.y;
-        size = rect
+        // A 0x0 rect means the element is not laid out right now (the
+        // frame hidden or reloading after a device switch) — it is not
+        // a size, so the stored geometry is shown instead.
+        size = (rect && rect.width > 0 && rect.height > 0)
           ? ('Tamaño: ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px')
           : ('Tamaño: ' + g.w + ' × ' + g.h + ' px');
       } else {
         const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
         pos = 'Desplazamiento: X ' + (entry.dx || 0) + ' · Y ' + (entry.dy || 0);
-        if (rect) size = 'Tamaño: ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px';
-        else if (entry.w || entry.h) size = 'Tamaño: ' + (entry.w || 'auto') + ' × ' + (entry.h || 'auto') + ' px';
-        else size = 'Tamaño: automático';
+        const measured = rect && rect.width > 0 && rect.height > 0;
+        if (measured && (entry.w || entry.h || elementResizeKind(parsed, el) !== 'image')) {
+          size = 'Tamaño: ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px';
+        } else if (entry.w || entry.h) {
+          size = 'Tamaño: ' + (entry.w || 'auto') + ' × ' + (entry.h || 'auto') + ' px';
+        } else {
+          // An image with no stored size fills its section: the live
+          // rect is the container's width, not the photo's size (3351
+          // on the wide desktop canvas), so showing it as "the size"
+          // misleads. Text keeps its live size: the text defines its
+          // own box, so the rect is the text's size.
+          size = 'Tamaño: automático';
+        }
       }
       note.textContent = pos + ' — ' + size;
       return note;
@@ -2549,6 +3006,77 @@
         }
       } catch (e) { /* fall through to the default */ }
       return '#1a1206';
+    }
+
+    // Zoom + framing for one photo, in the Inspector: a slider (50–200%)
+    // with big −/+ buttons, and the "Encuadre" switch that makes dragging
+    // pan the visible part inside the frame instead of moving the element.
+    // The box never changes size when zooming — only what the frame shows.
+    // Live updates repaint the photo in place (no re-render, or the slider
+    // would lose focus); the draft is saved when the slider is released
+    // or a button is tapped.
+    function zoomControl(parsed) {
+      const wrap = cel('div', 'field-grid');
+      const current = zoomEntryOf(parsed);
+      const label = cel('label', 'field', 'Zoom de la foto');
+      const row = cel('div', 'topbar-actions');
+      const input = doc.createElement('input');
+      input.type = 'range';
+      input.min = '50';
+      input.max = '200';
+      input.step = '5';
+      input.setAttribute('aria-label', 'Zoom de la foto');
+      input.value = String(current.zoom);
+      const out = cel('span', '', current.zoom + '%');
+      const syncSlider = () => {
+        const now = zoomEntryOf(parsed);
+        input.value = String(now.zoom);
+        out.textContent = now.zoom + '%';
+      };
+      const minus = cbtn('−', 'btn', () => {
+        setZoomValue(parsed, zoomEntryOf(parsed).zoom - 10);
+        syncSlider();
+        saveSoon();
+        refreshToolbar();
+      });
+      const plus = cbtn('+', 'btn', () => {
+        setZoomValue(parsed, zoomEntryOf(parsed).zoom + 10);
+        syncSlider();
+        saveSoon();
+        refreshToolbar();
+      });
+      input.addEventListener('input', () => {
+        out.textContent = input.value + '%';
+        setZoomValue(parsed, Number(input.value));
+      });
+      input.addEventListener('change', () => {
+        saveSoon();
+        renderCanvas();
+        select(selectedId);
+      });
+      row.appendChild(minus);
+      row.appendChild(input);
+      row.appendChild(plus);
+      row.appendChild(out);
+      label.appendChild(row);
+      wrap.appendChild(label);
+      // "Encuadre": dragging pans the visible part inside the frame.
+      const frameLabel = cel('label', 'field inline');
+      const frameCb = doc.createElement('input');
+      frameCb.type = 'checkbox';
+      frameCb.checked = framingId === selectedId;
+      frameCb.addEventListener('change', () => {
+        framingId = frameCb.checked ? selectedId : null;
+        refreshInspector();
+      });
+      frameLabel.appendChild(frameCb);
+      frameLabel.appendChild(doc.createTextNode('Encuadre: arrastrar mueve lo que se ve, no la foto'));
+      wrap.appendChild(frameLabel);
+      if (framingId === selectedId) {
+        wrap.appendChild(cel('div', 'status-note',
+          'Encuadre activado: arrastra la foto y se mueve la parte visible dentro de su marco; la foto no se mueve de su lugar. Pan: X ' + current.panX + '% · Y ' + current.panY + '%.'));
+      }
+      return wrap;
     }
 
     function buildLayoutInspector(grid, sec, parsed) {
@@ -2676,6 +3204,10 @@
           applySettings();
         }));
       }
+      // Zoom + framing, only for a photo that has a frame to zoom inside.
+      if (isZoomableImage(parsed, selectedElement())) {
+        grid.appendChild(zoomControl(parsed));
+      }
       // No number boxes for position/size here: they fill themselves in
       // as plain text when the element is dragged or resized.
       grid.appendChild(positionReadout(parsed));
@@ -2719,9 +3251,9 @@
           refreshToolbar();
         }));
       }
-      // One tap back to the natural size (see resetSizeSelected): the
-      // photo to its full proportions at the section width, anything else
-      // to the size the site was published with. Position is untouched.
+      // One tap back to the published size (see resetSizeSelected): a
+      // photo with no published size goes back to automatic, and its
+      // zoom goes back to 100% centered with it. Position is untouched.
       row4.appendChild(cbtn('Restablecer tamaño', 'btn small', () => { resetSizeSelected(); }));
       grid.appendChild(row4);
     }
@@ -2886,6 +3418,11 @@
         });
         srcRow.appendChild(pickBtn);
         grid.appendChild(srcRow);
+      }
+      // Zoom + framing for a photo extra (it has a frame; flow photos
+      // without geometry do not).
+      if (extra.type === 'image' && isZoomableImage(parsed, selectedElement())) {
+        grid.appendChild(zoomControl(parsed));
       }
       // One tap back to the natural size (see resetSizeSelected), next to
       // where the layout Inspector keeps its reset buttons. Position is
@@ -3387,6 +3924,8 @@
     rebaseDraft,
     alignRect,
     imageResizeBox,
+    maxPanShift,
+    clampPan,
     clampBoxInSection,
     nearestHandleCenter,
     naturalSizeBox,

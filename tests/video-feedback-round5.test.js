@@ -322,35 +322,46 @@ function dragThroughFrame(fdoc, target, from, to, pointerType) {
 test('round5: photoMetrics must not read a percentage max-width as pixels', () => {
   // The site rule is `img { max-width: 100% }`. The round-4 fake said
   // 'none', so its tests never saw the real value — and live, the photo
-  // capped at 96 px wide on every resize and every reset.
-  const content = heroContent({ banner: { w: 96, h: 88, dx: -112, dy: -112 } });
+  // capped at 96 px wide on every resize and every reset. The harness
+  // computed style still says maxWidth '100%': the reset must restore
+  // the published 800x400, never a 96 px cap from reading '100%' as
+  // 100 px. (Round 7: the reset restores the published size, not a
+  // size computed from the section width — see the 3351 evidence.)
+  const content = heroContent({ banner: { w: 800, h: 400 } });
   const { frame } = makeRealFrameDoc();
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
     activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].data.layout.banner = { w: 96, h: 88, dx: -112, dy: -112 };
     selectInLayers(ctrl, doc, 'Imagen del banner');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner;
-    assert.deepEqual(entry, { w: 1104, h: 544, dx: -112, dy: -112 },
-      'the reset must restore the full natural size at the section width, position untouched: ' + JSON.stringify(entry));
+    assert.deepEqual(entry, { w: 800, h: 400, dx: -112, dy: -112 },
+      'the reset must restore the published size, position untouched: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
-test('round5: "Restablecer tamaño" on an extra image restores it with the real max-width', () => {
+test('round5: "Restablecer tamaño" on an extra image restores its published size', () => {
+  // Published (base): the extra photo at 800x400. The draft shrunk it
+  // to 96x88. (Round 7: the reset restores the published size, not a
+  // size computed from the section width — see the 3351 evidence.)
   const content = heroContent(null, [
-    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: -112, y: -112, w: 96, h: 88, z: 1 } }
+    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: -112, y: -112, w: 800, h: 400, z: 1 } }
   ]);
   const { frame } = makeRealFrameDoc();
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
     activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].extras.find(e => e.id === 'ex-img').geometry = { x: -112, y: -112, w: 96, h: 88, z: 1 };
     selectInLayers(ctrl, doc, 'Foto extra (imagen)');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const ex = ctrl.getDraft().content.sections[0].extras.find(e => e.id === 'ex-img');
-    assert.deepEqual(ex.geometry, { x: -112, y: -112, w: 1104, h: 544, z: 1 },
-      'the extra photo must be restored to its natural size, position untouched: ' + JSON.stringify(ex.geometry));
+    assert.deepEqual(ex.geometry, { x: -112, y: -112, w: 800, h: 400, z: 1 },
+      'the extra photo must be restored to its published size, position untouched: ' + JSON.stringify(ex.geometry));
   } finally { restore(); }
 });
 
@@ -419,17 +430,19 @@ test('round5: a handle drag resizes the banner by the drag distance, no collapse
     selectInLayers(ctrl, doc, 'Imagen del banner');
     const ov = fdoc.getElementById('canvas-overlay');
     const se = ov.querySelectorAll('.canvas-handle').find(h => h.getAttribute('data-handle') === 'se');
-    assert.ok(se, 'the selection must show its four handles');
+    assert.ok(se, 'the selection must show its handles');
     // A ~135 px inward drag (the desktop case that collapsed 1101x544
     // to 96x88 live): the width must follow the drag, not the old cap.
-    // The height must follow the width by the box's own ratio (968x480),
-    // not stay pinned at the 34rem cap: pinning it gave 968x544 live on
-    // desktop, ratio 2.02 -> 1.78, which the checker failed (round 6).
+    // The height follows the width by ONE factor from the box itself
+    // (968 x 544/1104 = 477) — the round-7 fix for the phone drift,
+    // where the drag added equal pixels to both sides and the ratio
+    // wandered; the height is the box ratio to the pixel, not snapped
+    // to the 8 px grid (that snap is what drifted it to 480).
     dragThroughFrame(fdoc, se, [1104, 1144], [969, 1009]);
     ctrl.saveNow();
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner || {};
     assert.equal(entry.w, 968, 'the width must follow the drag distance: ' + JSON.stringify(entry));
-    assert.equal(entry.h, 480, 'the height must scale with the width, not stay pinned at the cap: ' + JSON.stringify(entry));
+    assert.equal(entry.h, 477, 'the height must scale with the width by one factor, not stay pinned at the cap: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
@@ -444,15 +457,19 @@ test('round5: resizing a new image keeps the photo proportions (no deform)', () 
     selectInLayers(ctrl, doc, 'Foto extra (imagen)');
     const ov = fdoc.getElementById('canvas-overlay');
     const se = ov.querySelectorAll('.canvas-handle').find(h => h.getAttribute('data-handle') === 'se');
-    assert.ok(se, 'the selection must show its four handles');
+    assert.ok(se, 'the selection must show its handles');
     // The audit's case: +104 px wide made 280x180 into 384x368 — the
-    // width grew 37% while the height grew 104%. The height must follow
-    // the photo's own 1100x1052 shape, not jump.
+    // width grew 37% while the height grew 104%. A corner drag must
+    // keep the SHAPE Ramses sees: the height follows the width by one
+    // factor from the box itself (384 x 180/280 = 247), not the photo's
+    // own ratio (which would jump the box to 384x368 and change the
+    // crop shape) and not equal pixels on both sides (which drifts the
+    // ratio — the round-7 phone finding).
     dragThroughFrame(fdoc, se, [320, 830], [424, 934]);
     ctrl.saveNow();
     const ex = ctrl.getDraft().content.sections[0].extras.find(e => e.id === 'ex-img');
-    assert.deepEqual([ex.geometry.w, ex.geometry.h], [384, 368],
-      'the box must keep the photo proportions (1100x1052): ' + JSON.stringify(ex.geometry));
+    assert.deepEqual([ex.geometry.w, ex.geometry.h], [384, 247],
+      'the box must keep its own shape by one factor: ' + JSON.stringify(ex.geometry));
   } finally { restore(); }
 });
 
@@ -531,7 +548,7 @@ test('round5: visibleSelectionBox gives a tiny displaced element a usable box', 
   assert.deepEqual([wide.width, wide.height], [1200, 900]);
 });
 
-test('round5: the displaced banner shows four distinct handles that can be grabbed', () => {
+test('round5: the displaced banner shows eight distinct handles that can be grabbed', () => {
   const content = heroContent({ banner: { w: 96, h: 88, dx: -96, dy: -77 } });
   const { frame, mask } = makeRealFrameDoc();
   // Live, the displaced banner sits at X -96, Y -77 on a 1104-wide mask
@@ -543,10 +560,10 @@ test('round5: the displaced banner shows four distinct handles that can be grabb
     selectInLayers(ctrl, doc, 'Imagen del banner');
     const ov = frame.contentDocument.getElementById('canvas-overlay');
     const handles = ov.querySelectorAll('.canvas-handle').filter(h => h.style.display !== 'none');
-    assert.equal(handles.length, 4, 'all four handles must be shown for a displaced element');
+    assert.equal(handles.length, 8, 'all eight handles must be shown for a displaced element');
     const centers = handles.map(h => [parseInt(h.style.left, 10) + 16, parseInt(h.style.top, 10) + 16]);
     const distinct = new Set(centers.map(c => c.join(',')));
-    assert.equal(distinct.size, 4, 'the four handles must sit at four different corners: ' + JSON.stringify(centers));
+    assert.equal(distinct.size, 8, 'the eight handles must sit at eight different points (4 corners + 4 edges): ' + JSON.stringify(centers));
   } finally { restore(); }
 });
 

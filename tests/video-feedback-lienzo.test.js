@@ -184,8 +184,15 @@ test('video-feedback: a positioned text extra grows with its text (minHeight), a
   assert.equal(textNode.style.height, undefined);
   const imgNode = mount.querySelector('#ritual').querySelector('img');
   assert.ok(imgNode, 'the image extra must render');
-  assert.equal(imgNode.style.height, '90px');
-  assert.equal(imgNode.style.minHeight, undefined);
+  // A positioned image extra renders inside its frame: the frame carries
+  // the fixed height (the photo fills it), so a zoom or an edge resize
+  // never stretches it.
+  const frameNode = mount.querySelector('.extra-img-frame');
+  assert.ok(frameNode, 'the image extra must render inside its frame');
+  assert.equal(frameNode.style.height, '90px');
+  assert.equal(frameNode.style.minHeight, undefined);
+  assert.ok(frameNode.querySelector('img'), 'the frame must hold the photo');
+  assert.equal(imgNode.style.height, '100%');
 });
 
 // --- One Lienzo button, in the preview toolbar -------------------------------

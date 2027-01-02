@@ -70,11 +70,40 @@
     return n !== null && n >= 8 ? n : null;
   }
 
+  // Zoom of a photo inside its own frame, in percent (100 = the photo
+  // as published, whole and uncropped). Only 50–200 is offered: below
+  // 50 the photo is a thumbnail in its own frame, above 200 it is
+  // mostly one blurred part. Null when not set (100). Note: clampNum
+  // turns null into 0 (Number(null) is 0), which would clamp to the 50
+  // minimum — so null/undefined/'' are rejected before clamping, or a
+  // stored "no zoom" would reload as a 50% zoom.
+  function zoomOrNull(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const n = clampNum(value, 50, 200);
+    return n !== null ? n : null;
+  }
+
+  // Pan of the visible part inside the frame, in percent of the frame
+  // (0 = centered). One decimal is kept: a whole percent is too coarse
+  // on a phone frame, and more precision is noise. Null when not set
+  // (same null guard as zoomOrNull: Number(null) is 0, which is a
+  // real pan value, not "not set").
+  function panOrNull(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return null;
+    const clamped = Math.min(100, Math.max(-100, n));
+    const rounded = Math.round(clamped * 10) / 10;
+    return rounded === 0 ? 0 : rounded;
+  }
+
   /**
    * Normalize one canvas layout entry (per-element offset/size/font/z).
    * Fields: dx, dy (px offset from the element's natural place), w, h (px),
    * zIndex, fontFamily (a FONT_FAMILIES key), color (hex, text color),
-   * fontSize (px, text size), mobile (same fields, no nesting).
+   * fontSize (px, text size), zoom (%, the photo inside its frame),
+   * panX, panY (% of the frame, the visible part when zoomed), mobile
+   * (same fields, no nesting).
    * Empty entries (nothing set) normalize to null so they are pruned.
    */
   function normalizeLayoutEntry(raw, allowMobile) {
@@ -88,6 +117,9 @@
     const fontFamily = FONT_FAMILIES.includes(raw.fontFamily) ? raw.fontFamily : null;
     const color = sanitizeHexColor(raw.color, '');
     const fontSize = fontSizeOrNull(raw.fontSize);
+    const zoom = zoomOrNull(raw.zoom);
+    const panX = panOrNull(raw.panX);
+    const panY = panOrNull(raw.panY);
     if (dx) entry.dx = dx;
     if (dy) entry.dy = dy;
     if (w !== null) entry.w = w;
@@ -96,6 +128,12 @@
     if (fontFamily) entry.fontFamily = fontFamily;
     if (color) entry.color = color;
     if (fontSize !== null) entry.fontSize = fontSize;
+    // A zoom of 100% and a centered pan are the defaults, so they are
+    // not stored (the entry stays prunable); anything else is the photo
+    // framed on purpose and must survive save/publish.
+    if (zoom !== null && zoom !== 100) entry.zoom = zoom;
+    if (panX !== null && panX !== 0) entry.panX = panX;
+    if (panY !== null && panY !== 0) entry.panY = panY;
     if (allowMobile !== false && isObject(raw.mobile)) {
       const mobile = normalizeLayoutMobile(raw.mobile);
       if (mobile) entry.mobile = mobile;
@@ -117,6 +155,9 @@
     const fontFamily = FONT_FAMILIES.includes(raw.fontFamily) ? raw.fontFamily : null;
     const color = sanitizeHexColor(raw.color, '');
     const fontSize = fontSizeOrNull(raw.fontSize);
+    const zoom = zoomOrNull(raw.zoom);
+    const panX = panOrNull(raw.panX);
+    const panY = panOrNull(raw.panY);
     if (dx !== null) entry.dx = dx;
     if (dy !== null) entry.dy = dy;
     if (w !== null) entry.w = w;
@@ -125,6 +166,11 @@
     if (fontFamily) entry.fontFamily = fontFamily;
     if (color) entry.color = color;
     if (fontSize !== null) entry.fontSize = fontSize;
+    // Mobile overrides are explicit, so a 100% zoom or a centered pan
+    // set on mobile is kept (it cancels the desktop framing there).
+    if (zoom !== null) entry.zoom = zoom;
+    if (panX !== null) entry.panX = panX;
+    if (panY !== null) entry.panY = panY;
     return Object.keys(entry).length ? entry : null;
   }
 
@@ -427,6 +473,12 @@
         icon: BUTTON_ICONS.includes(item.icon) ? item.icon : '',
         visible: item.visible !== false,
         style: normalizeButtonStyle(item.style),
+        // Zoom + framing of an image extra inside its frame (null =
+        // the whole photo, as published). Stored per image, shared by
+        // both devices — extras have no mobile geometry split.
+        zoom: zoomOrNull(item.zoom),
+        panX: panOrNull(item.panX),
+        panY: panOrNull(item.panY),
         geometry: normalizeGeometry(item.geometry)
       }));
   }

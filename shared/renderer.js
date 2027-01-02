@@ -324,6 +324,43 @@
 
   // Effective layout entry for one element, for the requested device.
   // options.device 'mobile' merges the entry's mobile override on top.
+  // Zoom + framing of one photo inside its frame: the photo scales
+  // inside its box (the box never changes) and pans within it, so the
+  // public page shows exactly the part Ramses framed in the Lienzo.
+  // Translate percentages are of the photo's own size, so a 10% pan
+  // moves the visible part by 10% of the frame — the same 1:1 mapping
+  // the canvas drag uses (a finger crossing the frame pans the whole
+  // visible range). object-position cannot do this: it only pans within
+  // the cover overflow, not within the zoom overflow.
+  function zoomTransformFor(entry) {
+    const z = entry && Number.isFinite(Number(entry.zoom)) ? Number(entry.zoom) : 100;
+    const px = entry && Number.isFinite(Number(entry.panX)) ? Number(entry.panX) : 0;
+    const py = entry && Number.isFinite(Number(entry.panY)) ? Number(entry.panY) : 0;
+    if (z === 100 && !px && !py) return '';
+    return 'translate(' + px + '%, ' + py + '%) scale(' + (z / 100) + ')';
+  }
+
+  // Paint the framed part on one <img>: it fills its frame (cover, so
+  // a frame of a different shape never stretches the photo) and the
+  // zoom transform scales/pans it inside. layoutDx/layoutDy keep the
+  // element's own offset in front (slides carry their dx/dy on the img
+  // itself). Returns true when a framing is active, so the caller can
+  // clip the frame (overflow hidden) — without it a zoomed photo would
+  // spill over the section. A no-op when the framing is the default.
+  function applyImageZoom(img, entry, layoutDx, layoutDy) {
+    if (!img || !img.style) return false;
+    const t = zoomTransformFor(entry);
+    if (!t) return false;
+    const base = (layoutDx || layoutDy)
+      ? 'translate(' + (layoutDx || 0) + 'px, ' + (layoutDy || 0) + 'px) ' : '';
+    img.style.objectFit = 'cover';
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.maxHeight = 'none';
+    img.style.transform = base + t;
+    return true;
+  }
+
   function layoutEntryFor(section, key, device) {
     const layout = (section && section.data && section.data.layout) || {};
     const raw = layout[key];
@@ -449,7 +486,12 @@
       if (frame) node = frame;
     }
     if (!node) return null;
-    if (opts.canvasMode) node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
+    // The canvas id goes on the image's frame (positioned) or on the
+    // <img> itself (flow) — set by the caller, never here, so a
+    // positioned image never carries the id twice (frame + img).
+    if (opts.canvasMode && item.type !== 'image') {
+      node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
+    }
     return node;
   }
 
@@ -560,7 +602,11 @@
 
     rest.forEach(item => {
       const node = createExtraNode(doc, section, item, opts);
-      if (node) container.appendChild(node);
+      if (!node) return;
+      if (opts.canvasMode && item.type === 'image') {
+        node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
+      }
+      container.appendChild(node);
     });
 
     if (!container.childNodes.length) return null;
@@ -600,6 +646,37 @@
    * except that custom sections whose extras hold "Tarjeta" card triples
    * render those triples as navy cards in a row (see groupCardExtras).
    */
+  // A positioned image extra renders inside a frame div (not as a bare
+  // <img>): the frame carries the geometry and clips, the photo fills it
+  // (cover) and zooms/pans inside it. Without the frame a zoomed photo
+  // would spill over the section, and a frame of a different shape than
+  // the photo (an edge-handle drag) would stretch it instead of
+  // cropping it. Flow image extras (no geometry) keep the bare <img>:
+  // they have no frame to zoom within. The canvas id moves to the
+  // frame, so selecting, dragging and resizing keep working on it.
+  function positionedExtraNode(doc, section, item, node, g, opts) {
+    if (!item || item.type !== 'image' || !node || node.tagName !== 'IMG') {
+      applyPositionedGeometry(node, item, g);
+      return node;
+    }
+    const frame = el(doc, 'div', 'extra-img-frame');
+    if (opts && opts.canvasMode) {
+      // The canvas id lives on the frame (createExtraNode leaves it off
+      // a positioned image, so there is never a duplicate on the img).
+      frame.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
+    }
+    applyPositionedGeometry(frame, item, g);
+    frame.style.overflow = 'hidden';
+    node.style.width = '100%';
+    node.style.height = '100%';
+    node.style.maxHeight = 'none';
+    node.style.objectFit = 'cover';
+    node.style.margin = '0';
+    applyImageZoom(node, item);
+    frame.appendChild(node);
+    return frame;
+  }
+
   function renderExtras(doc, section, options, rootNode) {
     const extras = section && Array.isArray(section.extras) ? section.extras : [];
     if (!extras.length) return null;
@@ -630,8 +707,7 @@
           const node = createExtraNode(doc, section, item, opts);
           if (!node) return;
           const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
-          applyPositionedGeometry(node, item, g);
-          overlay.appendChild(node);
+          overlay.appendChild(positionedExtraNode(doc, section, item, node, g, opts));
         });
         if (!overlay.childNodes.length) return grouped;
         if (rootNode && rootNode.style) rootNode.style.position = 'relative';
@@ -655,7 +731,12 @@
 
       if (hasGeometry) {
         const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40 + idx * 90, w: 280, h: 64, z: 0 };
-        applyPositionedGeometry(node, item, g);
+        container.appendChild(positionedExtraNode(doc, section, item, node, g, opts));
+        return;
+      }
+      // Flow image: the canvas id stays on the <img> itself (no frame).
+      if (opts.canvasMode && item.type === 'image') {
+        node.setAttribute('data-canvas-id', section.id + ':extra-' + item.id);
       }
       container.appendChild(node);
     });
@@ -695,6 +776,11 @@
       img.setAttribute('alt', (slide && slide.alt) || '');
       if (idx > 0) img.setAttribute('loading', 'lazy');
       applyElementLayout(doc, img, section, 'slide-' + (idx + 1), options);
+      // A framed slide zooms inside the hero (the hero's overflow
+      // hidden is the clip, so no wrapper is needed here). The layout
+      // offset stays in front of the zoom transform.
+      const slideEntry = layoutEntryFor(section, 'slide-' + (idx + 1), options.device === 'mobile' ? 'mobile' : 'desktop');
+      if (slideEntry) applyImageZoom(img, slideEntry, slideEntry.dx, slideEntry.dy);
       hero.appendChild(img);
     });
 
@@ -766,6 +852,10 @@
         // one) — on the public page and in the canvas alike. With no
         // layout height the photo renders as before (capped at 34rem).
         if (mask.style.height) { img.style.height = '100%'; img.style.maxHeight = 'none'; }
+        // A framed banner zooms inside the mask div, so the div itself
+        // becomes the clip (it has no overflow hidden by default).
+        const bannerEntry = layoutEntryFor(section, 'banner', options.device === 'mobile' ? 'mobile' : 'desktop');
+        if (bannerEntry && applyImageZoom(img, bannerEntry)) mask.style.overflow = 'hidden';
         mask.appendChild(img);
         fragment.appendChild(mask);
       }
@@ -1735,6 +1825,8 @@
     buttonBackground,
     buildButtonIcon,
     canvasElementKeys,
+    zoomTransformFor,
+    applyImageZoom,
     renderSection,
     renderSite
   };

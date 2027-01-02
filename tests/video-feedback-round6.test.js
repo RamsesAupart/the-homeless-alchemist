@@ -395,53 +395,106 @@ test('round6: imageResizeBox returns the exact size for a reset, the grid size f
     'a drag still snaps to the 8 px grid');
   assert.deepEqual(canvas.imageResizeBox(358, 1100, 1052, Infinity, 544, true), { w: 358, h: 342 },
     'the exact reset must give back 358x342, not the grid 360x344');
-  assert.deepEqual(canvas.naturalSizeBox('image', null, 358, { naturalW: 1100, naturalH: 1052, maxW: Infinity, maxH: 544 }, true), { w: 358, h: 342 });
+  // Round 7: the reset no longer computes a size from the live section
+  // width at all (that computation is what produced the 3351x544 dead
+  // reset on the round-6 desktop check — the section width is the
+  // container width, not the photo's size). naturalSizeBox only
+  // restores a published size, or clears to automatic.
+  assert.deepEqual(canvas.naturalSizeBox('image', null), { w: null, h: null });
+  assert.deepEqual(canvas.naturalSizeBox('image', { w: 1101, h: 544 }), { w: 1101, h: 544 });
 });
 
-test('round6: "Restablecer tamaño" on the banner returns the exact desktop size', () => {
-  const content = heroContent({ banner: { w: 96, h: 88, dx: -112, dy: -112 } });
+test('round6: "Restablecer tamaño" on the banner clears to automatic when the site never stored a size (desktop)', () => {
+  // The real flow (round 7): the published site has NO banner layout —
+  // the banner is automatic, full section width — and the draft holds
+  // Ramses's collapsed photo, 96x88 at X -112, Y -112. The reset must
+  // clear the size override (back to automatic, the size as published),
+  // not "restore" a size computed from the live canvas: that
+  // computation read the 3351 px wide desktop container and left the
+  // photo at 3351x544, looking dead (round-6 desktop check).
+  const content = heroContent();
   const { frame } = makeRealFrameDoc({ width: 1101 });
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
     activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].data.layout = draft.content.sections[0].data.layout || {};
+    draft.content.sections[0].data.layout.banner = { w: 96, h: 88, dx: -112, dy: -112 };
     selectInLayers(ctrl, doc, 'Imagen del banner');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner;
-    assert.deepEqual(entry, { w: 1101, h: 544, dx: -112, dy: -112 },
-      'the reset must restore the exact Inspector size 1101x544, position untouched: ' + JSON.stringify(entry));
+    assert.deepEqual(entry, { dx: -112, dy: -112 },
+      'the reset must clear the size to automatic, position untouched: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
-test('round6: "Restablecer tamaño" on the banner returns the exact phone size', () => {
-  const content = heroContent({ banner: { w: 96, h: 88, dx: 0, dy: 0 } });
+test('round6: "Restablecer tamaño" on the banner restores a published size when the site stored one (desktop)', () => {
+  // The other flow: the published site DID store a banner size
+  // (800x400). The draft collapsed it to 96x88 — the reset restores
+  // the published size, position untouched.
+  const content = heroContent({ banner: { w: 800, h: 400 } });
+  const { frame } = makeRealFrameDoc({ width: 1101 });
+  const { ctrl, doc, restore } = makeController(content, { frame });
+  try {
+    activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].data.layout.banner = { w: 96, h: 88, dx: -112, dy: -112 };
+    selectInLayers(ctrl, doc, 'Imagen del banner');
+    const pane = renderInspector(ctrl, doc);
+    clickInspectorButton(pane, 'Restablecer tamaño');
+    const entry = ctrl.getDraft().content.sections[0].data.layout.banner;
+    assert.deepEqual(entry, { w: 800, h: 400, dx: -112, dy: -112 },
+      'the reset must restore the published size, position untouched: ' + JSON.stringify(entry));
+  } finally { restore(); }
+});
+
+test('round6: "Restablecer tamaño" on the banner clears to automatic when the site never stored a size (phone)', () => {
+  // Same real flow on phone: no published banner size, draft collapsed
+  // to 96x88 — the reset clears to automatic, position untouched.
+  const content = heroContent();
   const { frame } = makeRealFrameDoc({ width: 358, height: 342, heroHeight: 300, vw: 390, vh: 500 });
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
     activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].data.layout = draft.content.sections[0].data.layout || {};
+    draft.content.sections[0].data.layout.banner = { w: 96, h: 88, dx: 0, dy: 0 };
     selectInLayers(ctrl, doc, 'Imagen del banner');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
-    const entry = ctrl.getDraft().content.sections[0].data.layout.banner;
-    assert.deepEqual(entry, { w: 358, h: 342 },
-      'the reset must restore the exact Inspector size 358x342, not 360x344: ' + JSON.stringify(entry));
+    // The size must be cleared to automatic. The position was all
+    // zeros, so the empty layout entry may be pruned entirely — what
+    // matters is that no size (and no zoom/pan) is left behind.
+    const layout = ctrl.getDraft().content.sections[0].data.layout || {};
+    const entry = layout.banner || {};
+    assert.equal(entry.w, undefined, 'no width must be left: ' + JSON.stringify(entry));
+    assert.equal(entry.h, undefined, 'no height must be left: ' + JSON.stringify(entry));
+    assert.equal(entry.zoom, undefined, 'no zoom must be left: ' + JSON.stringify(entry));
+    assert.equal(entry.panX, undefined, 'no pan must be left: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
-test('round6: "Restablecer tamaño" on an extra image returns the exact size too', () => {
+test('round6: "Restablecer tamaño" on an extra image restores its published size', () => {
+  // Published (base): the extra photo at 1101x544. The draft shrunk it
+  // to 96x88 — the reset restores the published geometry, position
+  // untouched. (Round 7: the old expectation computed the size from
+  // the live section width — the 3351 evidence refuted that.)
   const content = heroContent(null, [
-    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: 40, y: 650, w: 96, h: 88, z: 1 } }
+    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: 40, y: 650, w: 1101, h: 544, z: 1 } }
   ]);
   const { frame } = makeRealFrameDoc({ width: 1101 });
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
     activateFrame(ctrl, frame);
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].extras.find(e => e.id === 'ex-img').geometry = { x: 40, y: 650, w: 96, h: 88, z: 1 };
     selectInLayers(ctrl, doc, 'Foto extra (imagen)');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const ex = ctrl.getDraft().content.sections[0].extras.find(e => e.id === 'ex-img');
     assert.deepEqual(ex.geometry, { x: 40, y: 650, w: 1101, h: 544, z: 1 },
-      'the extra must be restored to the exact size, position untouched: ' + JSON.stringify(ex.geometry));
+      'the extra must be restored to its published size, position untouched: ' + JSON.stringify(ex.geometry));
   } finally { restore(); }
 });
 
@@ -459,12 +512,15 @@ test('round6: a horizontal corner drag resizes the banner proportionally (deskto
     assert.ok(se, 'the selection must show its four handles');
     // The live desktop case: a mostly horizontal corner drag, 1101x544
     // -> 904x544 (width only, ratio 2.02 -> 1.66). The box must scale
-    // as a whole: 904x448 keeps the ratio.
+    // as a whole by ONE factor from the box itself: 904 wide gives
+    // 544 x 904/1104 = 445 (round 7: the height is the box ratio to
+    // the pixel, not snapped to the 8 px grid — that snap is what
+    // drifted it to 448 and, on the phone, drifted the ratio).
     dragThroughFrame(fdoc, se, [1104, 1144], [907, 1144]);
     ctrl.saveNow();
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner || {};
     assert.equal(entry.w, 904, 'the width must follow the drag distance: ' + JSON.stringify(entry));
-    assert.equal(entry.h, 448, 'the height must follow the width by the box ratio, not stay pinned at the cap: ' + JSON.stringify(entry));
+    assert.equal(entry.h, 445, 'the height must follow the width by one factor from the box, not stay pinned at the cap: ' + JSON.stringify(entry));
     assert.ok(Math.abs(entry.w / entry.h - 1104 / 544) < 0.02, 'the ratio must stay ~2.02: ' + JSON.stringify(entry));
     // And the photo must fill its frame while it is being resized: the
     // <img> keeps its 34rem cap, so without this it sticks out of the
@@ -476,7 +532,7 @@ test('round6: a horizontal corner drag resizes the banner proportionally (deskto
   } finally { restore(); }
 });
 
-test('round6: widening a shrunk banner keeps the proportions too (552x528 -> 592x568)', () => {
+test('round6: widening a shrunk banner keeps the proportions too (552x528 -> 592x566)', () => {
   const content = heroContent({ banner: { w: 552, h: 528 } });
   const { fdoc, frame, mask } = makeRealFrameDoc();
   mask._rect = { left: 0, top: 600, width: 552, height: 528, right: 552, bottom: 1128 };
@@ -488,11 +544,14 @@ test('round6: widening a shrunk banner keeps the proportions too (552x528 -> 592
     const se = ov.querySelectorAll('.canvas-handle').find(h => h.getAttribute('data-handle') === 'se');
     assert.ok(se, 'the selection must show its four handles');
     // Live this drag gave 592x544 (width +40, height +16): the height
-    // stopped at the cap. Scaling the box as a whole gives 592x568.
+    // stopped at the cap. Scaling the box as a whole by one factor
+    // gives 592 wide, 528 x 592/552 = 566 (round 7: the height is the
+    // box ratio to the pixel, not snapped to the 8 px grid — that snap
+    // is what drifted it to 568 and, on the phone, drifted the ratio).
     dragThroughFrame(fdoc, se, [552, 1128], [592, 1128]);
     ctrl.saveNow();
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner || {};
-    assert.deepEqual({ w: entry.w, h: entry.h }, { w: 592, h: 568 },
+    assert.deepEqual({ w: entry.w, h: entry.h }, { w: 592, h: 566 },
       'width and height must grow together: ' + JSON.stringify(entry));
   } finally { restore(); }
 });

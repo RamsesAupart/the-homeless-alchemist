@@ -320,8 +320,8 @@ test('round3: onPointerUp releases the drag before committing', () => {
 });
 
 test('round3: a resize starts only from a handle grab; a press on the element moves it', () => {
-  assert.ok(CANVAS_JS.includes("mode: handleEl ? 'resize' : 'move'"),
-    'the drag mode must come from the press alone: handle = resize, element = move');
+  assert.ok(CANVAS_JS.includes("mode: handleEl ? 'resize' : (framing ? 'pan' : 'move')"),
+    'the drag mode must come from the press alone: handle = resize, element = move (pan only when Encuadre is on)');
 });
 
 test('round3: after an image resize the handles sit on the photo true corners', () => {

@@ -303,10 +303,13 @@ test('round4: onPointerDown decides the mode from the press alone, touch by hand
   assert.ok(CANVAS_JS.includes('TOUCH_HANDLE_RADIUS_PX = 12'),
     'the touch grab radius must be 12 px from the handle center');
   const at = CANVAS_JS.slice(CANVAS_JS.indexOf('function handleAtPoint'));
-  assert.ok(at.includes("e.pointerType !== 'touch'"),
-    'mouse/pen must keep the element hit test');
-  assert.ok(at.includes('nearestHandleCenter(points, e.clientX, e.clientY, TOUCH_HANDLE_RADIUS_PX)'),
-    'touch must measure the distance to each handle center');
+  // Round 7 unified the rule: mouse/pen measure the distance to each
+  // handle center too (16 px), instead of a hit test alone — the old
+  // hit test failed when the element was wider than the viewport (the
+  // 3351 desktop banner: a press a few px off the dot silently became a
+  // move). Touch keeps its 12 px center rule.
+  assert.ok(at.includes('nearestHandleCenter(points, e.clientX, e.clientY, radius)'),
+    'the press must measure the distance to each handle center');
   assert.ok(at.includes("h.style.display !== 'none'"),
     'hidden handles must not count as grab targets');
   // A touch on a handle's outer ring still moves the selected element
@@ -314,8 +317,8 @@ test('round4: onPointerDown decides the mode from the press alone, touch by hand
   const down = CANVAS_JS.slice(CANVAS_JS.indexOf('function onPointerDown'));
   assert.ok(down.includes("e.target.closest('.canvas-handle')"),
     'a touch on a handle outer ring must fall back to the selected element');
-  assert.ok(down.includes("mode: handleEl ? 'resize' : 'move'"),
-    'the mode must still come from the press alone: handle = resize, element = move');
+  assert.ok(down.includes("mode: handleEl ? 'resize' : (framing ? 'pan' : 'move')"),
+    'the mode must still come from the press alone: handle = resize, element = move (pan only when Encuadre is on)');
 });
 
 test('round4: the touch handles are big enough to aim at on a phone', () => {
@@ -325,21 +328,21 @@ test('round4: the touch handles are big enough to aim at on a phone', () => {
 
 // --- (3) "Restablecer tamaño" ------------------------------------------------
 
-test('round4: naturalSizeBox restores the photo to its full proportions at the section width', () => {
-  const mask = { naturalW: 1100, naturalH: 1052, maxW: Infinity, maxH: 544 };
-  // Desktop: the mask goes back to the full section width, capped height.
-  assert.deepEqual(canvas.naturalSizeBox('image', null, 1104, mask), { w: 1104, h: 544 });
-  // Mobile: same photo, narrower section — full proportions, no crop.
-  assert.deepEqual(canvas.naturalSizeBox('image', null, 390, mask), { w: 392, h: 376 });
-  // The photo path wins over a stored base size.
-  assert.deepEqual(canvas.naturalSizeBox('image', { w: 800, h: 400 }, 1104, mask), { w: 1104, h: 544 });
-  // No photo loaded yet: fall back to the published size.
-  assert.deepEqual(canvas.naturalSizeBox('image', { w: 800, h: 400 }, 1104, null), { w: 800, h: 400 });
-  // No photo, no published size: automatic (clear the override).
-  assert.deepEqual(canvas.naturalSizeBox('image', null, 1104, null), { w: null, h: null });
+test('round4: naturalSizeBox restores the published size, or automatic when the site never stored one', () => {
+  // Round 7 changed the semantics (see the 3351 evidence from the
+  // round-6 desktop check): the old version computed a size from the
+  // live section width, but that width is the container width, not the
+  // photo's size — on a 3351 px wide desktop canvas it "restored"
+  // 3351x544, the size the photo already had, and looked dead. The
+  // reset now restores what the site published, or clears to automatic
+  // when the site never stored a size.
+  // No published size: automatic (clear the override).
+  assert.deepEqual(canvas.naturalSizeBox('image', null), { w: null, h: null });
+  // A published size wins.
+  assert.deepEqual(canvas.naturalSizeBox('image', { w: 800, h: 400 }), { w: 800, h: 400 });
   // Text: the published size, or automatic when the site never stored one.
-  assert.deepEqual(canvas.naturalSizeBox('text', { dx: -12, dy: -1, w: 600, h: 80 }, 1104, null), { w: 600, h: 80 });
-  assert.deepEqual(canvas.naturalSizeBox('text', { dx: -12, dy: -1 }, 1104, null), { w: null, h: null });
+  assert.deepEqual(canvas.naturalSizeBox('text', { dx: -12, dy: -1, w: 600, h: 80 }), { w: 600, h: 80 });
+  assert.deepEqual(canvas.naturalSizeBox('text', { dx: -12, dy: -1 }), { w: null, h: null });
 });
 
 test('round4: the layout Inspector offers "Restablecer tamaño" next to "Restablecer posición"', () => {
@@ -371,8 +374,8 @@ test('round4: the extra Inspector offers "Restablecer tamaño" too', () => {
   } finally { restore(); }
 });
 
-test('round4: "Restablecer tamaño" brings the collapsed mask back to full size without moving it', () => {
-  // Published (base): the banner at full size. The draft holds Ramses's
+test('round4: "Restablecer tamaño" brings the collapsed mask back to the published size without moving it', () => {
+  // Published (base): the banner at 800x400. The draft holds Ramses's
   // collapsed photo: 96x88 at X -112, Y -112.
   const content = heroContent({ banner: { w: 800, h: 400 } });
   const { frame } = makeFrameDoc();
@@ -386,28 +389,35 @@ test('round4: "Restablecer tamaño" brings the collapsed mask back to full size 
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const entry = ctrl.getDraft().content.sections[0].data.layout.banner;
-    // Full natural proportions at the 1104px section width (34rem cap):
-    // the photo path wins over the stored 800x400 base size.
-    assert.deepEqual(entry, { w: 1104, h: 544, dx: -112, dy: -112 },
-      'the size must be restored to the photo natural size, the position untouched: ' + JSON.stringify(entry));
+    // Round 7: the reset restores the PUBLISHED size (800x400), not a
+    // size computed from the live section width — that computation is
+    // what produced the 3351x544 dead reset on the round-6 desktop
+    // check (the section width is the container width, not the
+    // photo's size).
+    assert.deepEqual(entry, { w: 800, h: 400, dx: -112, dy: -112 },
+      'the size must be restored to the published size, the position untouched: ' + JSON.stringify(entry));
   } finally { restore(); }
 });
 
-test('round4: "Restablecer tamaño" on an extra image restores its size without moving it', () => {
+test('round4: "Restablecer tamaño" on an extra image restores its published size without moving it', () => {
+  // Published (base): the extra photo at 800x400. The draft shrunk it
+  // to 96x88 at X -112, Y -112.
   const content = heroContent(null, [
-    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: -112, y: -112, w: 96, h: 88, z: 1 } }
+    { id: 'ex-img', type: 'image', name: 'Foto extra', src: 'foto.jpg', geometry: { x: -112, y: -112, w: 800, h: 400, z: 1 } }
   ]);
   const { frame } = makeFrameDoc();
   const { ctrl, doc, restore } = makeController(content, { frame });
   try {
+    const draft = ctrl.getDraft();
+    draft.content.sections[0].extras.find(e => e.id === 'ex-img').geometry = { x: -112, y: -112, w: 96, h: 88, z: 1 };
     const layers = doc.createElement('div');
     ctrl.renderLayersInto(layers);
     clickLayer(layers, 'Foto extra (imagen)');
     const pane = renderInspector(ctrl, doc);
     clickInspectorButton(pane, 'Restablecer tamaño');
     const ex = ctrl.getDraft().content.sections[0].extras.find(e => e.id === 'ex-img');
-    assert.deepEqual(ex.geometry, { x: -112, y: -112, w: 1104, h: 544, z: 1 },
-      'the extra photo must be restored to its natural size, the position untouched: ' + JSON.stringify(ex.geometry));
+    assert.deepEqual(ex.geometry, { x: -112, y: -112, w: 800, h: 400, z: 1 },
+      'the extra photo must be restored to its published size, the position untouched: ' + JSON.stringify(ex.geometry));
   } finally { restore(); }
 });
 
