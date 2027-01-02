@@ -433,12 +433,12 @@
    * Card-group path, only for custom sections in flow mode (no geometry).
    * Returns null when the section has no card triple, so the caller falls
    * back to the plain flow rendering and nothing changes for other sections.
-   * When triples exist, the extras render in the order v1 renders them:
-   * standalone buttons first (the section's call-to-action), then the cards
-   * in rows of three, then everything else (photos, …) in original order.
-   * That order is also why the call-to-action does not read as a duplicate
-   * of the third card's button: in v1 it sits before the cards, after the
-   * section intro, and only the call-to-action carries a working link.
+   * When triples exist, the cards render first in rows of three, then the
+   * standalone buttons (the section's call-to-action, e.g. Soporte below
+   * the Ritual cards, as Ramses chose), then everything else (photos, …)
+   * in original order. The call-to-action does not read as a duplicate
+   * of the third card's button: it carries its own label and link
+   * (Soporte goes to his WhatsApp, card 3 to Olivier's).
    */
   function groupCardExtras(doc, section, visible, opts) {
     const cards = [];
@@ -464,14 +464,6 @@
     });
 
     const container = el(doc, 'div', 'section-extras has-cards');
-
-    ctas.forEach(item => {
-      const node = createExtraNode(doc, section, item, opts);
-      if (!node) return;
-      const wrap = el(doc, 'div', 'extra-cta');
-      wrap.appendChild(node);
-      container.appendChild(wrap);
-    });
 
     for (let r = 0; r < cards.length; r += 3) {
       const row = el(doc, 'div', 'extra-cards');
@@ -500,6 +492,14 @@
       if (row.childNodes.length) container.appendChild(row);
     }
 
+    ctas.forEach(item => {
+      const node = createExtraNode(doc, section, item, opts);
+      if (!node) return;
+      const wrap = el(doc, 'div', 'extra-cta');
+      wrap.appendChild(node);
+      container.appendChild(wrap);
+    });
+
     rest.forEach(item => {
       const node = createExtraNode(doc, section, item, opts);
       if (node) container.appendChild(node);
@@ -507,6 +507,28 @@
 
     if (!container.childNodes.length) return null;
     return { node: container, overlay: false };
+  }
+
+  /**
+   * Position one extra with canvas geometry inside an overlay layer.
+   * Buttons keep their canvas height as a minimum, not a fixed height:
+   * a long label wraps to two lines and a fixed height clips the second
+   * line (the shovel button did exactly that on phone width). The pill
+   * grows to fit its text instead; anything else keeps its fixed height.
+   */
+  function applyPositionedGeometry(node, item, g) {
+    node.style.position = 'absolute';
+    node.style.left = g.x + 'px';
+    node.style.top = g.y + 'px';
+    node.style.width = g.w + 'px';
+    if (item && item.type === 'button') {
+      node.style.minHeight = g.h + 'px';
+    } else {
+      node.style.height = g.h + 'px';
+    }
+    if (g.z) node.style.zIndex = String(g.z);
+    node.style.pointerEvents = 'auto';
+    node.style.margin = '0';
   }
 
   /**
@@ -549,14 +571,7 @@
           const node = createExtraNode(doc, section, item, opts);
           if (!node) return;
           const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40, w: 280, h: 64, z: 0 };
-          node.style.position = 'absolute';
-          node.style.left = g.x + 'px';
-          node.style.top = g.y + 'px';
-          node.style.width = g.w + 'px';
-          node.style.height = g.h + 'px';
-          if (g.z) node.style.zIndex = String(g.z);
-          node.style.pointerEvents = 'auto';
-          node.style.margin = '0';
+          applyPositionedGeometry(node, item, g);
           overlay.appendChild(node);
         });
         if (!overlay.childNodes.length) return grouped;
@@ -581,14 +596,7 @@
 
       if (hasGeometry) {
         const g = schema.normalizeGeometry(item.geometry) || { x: 40, y: 40 + idx * 90, w: 280, h: 64, z: 0 };
-        node.style.position = 'absolute';
-        node.style.left = g.x + 'px';
-        node.style.top = g.y + 'px';
-        node.style.width = g.w + 'px';
-        node.style.height = g.h + 'px';
-        if (g.z) node.style.zIndex = String(g.z);
-        node.style.pointerEvents = 'auto';
-        node.style.margin = '0';
+        applyPositionedGeometry(node, item, g);
       }
       container.appendChild(node);
     });

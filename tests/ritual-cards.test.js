@@ -201,22 +201,22 @@ test('ritual: Tarjeta triples render as one row of three navy cards', () => {
   });
 });
 
-test('ritual: the call-to-action sits before the row and card 3 keeps its own button', () => {
+test('ritual: the call-to-action sits after the row and card 3 keeps its own button', () => {
   const { mount } = renderContent([
     customSection('custom-section-ritual', 'Ritual de la semana', ritualExtras())
   ]);
 
   const extras = mount.querySelector('#custom-section-ritual').querySelector('.section-extras');
   const children = extras.childNodes;
-  // v1 order: call-to-action, then the card row, then the photos.
-  assert.equal(children.length, 4, 'CTA wrapper + card row + two photos');
-  assert.ok(children[0].className.split(/\s+/).includes('extra-cta'), 'first child is the CTA wrapper');
-  assert.ok(children[1].className.split(/\s+/).includes('extra-cards'), 'second child is the card row');
+  // Order: card row, then the call-to-action, then the photos.
+  assert.equal(children.length, 4, 'card row + CTA wrapper + two photos');
+  assert.ok(children[0].className.split(/\s+/).includes('extra-cards'), 'first child is the card row');
+  assert.ok(children[1].className.split(/\s+/).includes('extra-cta'), 'second child is the CTA wrapper');
   assert.equal(children[2].tagName, 'IMG', 'third child is a photo');
   assert.equal(children[3].tagName, 'IMG', 'fourth child is a photo');
 
   // The CTA is the only working link: it points to #contact.
-  const ctaLink = children[0].querySelector('a');
+  const ctaLink = children[1].querySelector('a');
   assert.ok(ctaLink, 'CTA is a link');
   assert.equal(ctaLink.getAttribute('href'), '#contact');
   assert.equal(ctaLink.textContent, 'Escríbenos por WhatsApp');
@@ -228,6 +228,84 @@ test('ritual: the call-to-action sits before the row and card 3 keeps its own bu
   assert.equal(card3Button.tagName, 'SPAN', 'card 3 button is a span, not a link');
   assert.equal(card3Button.textContent, 'Escríbenos por WhatsApp');
   assert.notEqual(card3Button, ctaLink, 'CTA and card 3 button are different nodes');
+});
+
+test('ritual: Soporte renders below the cards in the real content.json', () => {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+
+  renderer.renderSite(content, mount, {
+    document: doc,
+    assetBase: '',
+    eagerMedia: true,
+    showCookies: false
+  });
+
+  const section = mount.querySelector('#custom-section-1798589872540');
+  assert.ok(section, 'Ritual section renders from the real content.json');
+  // The section has two .section-extras layers: the absolute overlay with
+  // the positioned shovel button (first in document order) and the grouped
+  // flow container with the cards. Pick the grouped one.
+  const extras = section.querySelectorAll('.section-extras').find(e => e.className.split(/\s+/).includes('has-cards'));
+  assert.ok(extras, 'grouped card container renders');
+  const children = extras.childNodes;
+  assert.equal(children.length, 4, 'card row + CTA wrapper + two photos');
+  assert.ok(children[0].className.split(/\s+/).includes('extra-cards'), 'first child is the card row');
+  assert.ok(children[1].className.split(/\s+/).includes('extra-cta'), 'second child is the CTA wrapper');
+  const cta = children[1].querySelector('a');
+  assert.equal(cta.textContent, 'Soporte');
+  assert.equal(cta.getAttribute('href'), 'https://wa.me/525632382776', 'Soporte keeps Ramses number');
+});
+
+// ---------------------------------------------------------------------------
+// Positioned buttons: canvas height is a minimum, never a fixed height
+// ---------------------------------------------------------------------------
+
+test('ritual: the shovel button grows instead of clipping its two-line label', () => {
+  const doc = createMockDocument();
+  const mount = doc.createElement('div');
+  const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'content.json'), 'utf8'));
+
+  renderer.renderSite(content, mount, {
+    document: doc,
+    assetBase: '',
+    eagerMedia: true,
+    showCookies: false
+  });
+
+  const section = mount.querySelector('#custom-section-1798589872540');
+  assert.ok(section, 'Ritual section renders from the real content.json');
+  const overlays = section.querySelectorAll('.section-extras-overlay');
+  assert.equal(overlays.length, 1, 'one overlay layer for the positioned button');
+  const shovel = overlays[0].querySelector('a');
+  assert.ok(shovel, 'shovel button renders in the overlay');
+  assert.equal(shovel.textContent, 'Desentierra tu identidad');
+  assert.equal(shovel.getAttribute('href'), '#how-to-play', 'shovel link unchanged');
+  assert.equal(shovel.style.left, '40px', 'canvas x unchanged');
+  assert.equal(shovel.style.top, '208px', 'canvas y unchanged');
+  assert.equal(shovel.style.width, '200px', 'canvas width unchanged');
+  assert.equal(shovel.style.minHeight, '56px', 'canvas height kept as a minimum');
+  assert.ok(!shovel.style.height, 'no fixed height: the pill grows to fit its two lines');
+});
+
+test('ritual: any positioned button grows, a positioned text keeps its fixed height', () => {
+  const section = customSection('custom-positioned', 'Sección con botón', [
+    { id: 'el-t1', type: 'text', name: 'Nota', content: 'Un texto con posición.', src: '', link: '', visible: true, style: {}, geometry: { x: 20, y: 30, w: 200, h: 50, z: 1 } },
+    { id: 'el-b1', type: 'button', name: 'Botón largo', content: 'Un botón con un texto muy largo', src: '', link: '#contact', visible: true, style: { buttonStyle: 'gold', buttonSize: 'medium', buttonShadow: 'soft', buttonShape: 'pill' }, geometry: { x: 20, y: 120, w: 160, h: 48, z: 1 } }
+  ]);
+
+  const { mount } = renderContent([section]);
+
+  const overlay = mount.querySelector('#custom-positioned').querySelector('.section-extras-overlay');
+  assert.ok(overlay, 'positioned extras render in an overlay');
+  const button = overlay.querySelector('a');
+  assert.ok(button, 'positioned button renders');
+  assert.equal(button.style.minHeight, '48px', 'button height is a minimum');
+  assert.ok(!button.style.height, 'button has no fixed height');
+  assert.equal(button.style.width, '160px', 'button keeps its canvas width');
+  const text = overlay.querySelector('.extra-text');
+  assert.equal(text.style.height, '50px', 'positioned text still keeps its fixed height');
 });
 
 test('ritual: the real content.json Ritual renders as a card row', () => {
