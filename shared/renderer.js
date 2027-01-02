@@ -366,6 +366,12 @@
     if (entry.fontFamily && schema.FONT_STACKS[entry.fontFamily]) {
       node.style.fontFamily = schema.FONT_STACKS[entry.fontFamily];
     }
+    if (entry.color && schema.isHexColor(entry.color)) {
+      node.style.color = entry.color;
+    }
+    if (entry.fontSize) {
+      node.style.fontSize = Math.max(8, Math.min(200, Number(entry.fontSize) || 16)) + 'px';
+    }
     if (entry.zIndex !== undefined && entry.zIndex !== null) {
       node.style.zIndex = String(entry.zIndex);
       if (!node.style.position || node.style.position === 'static') node.style.position = 'relative';
@@ -409,6 +415,9 @@
     if (item.type === 'text' && typeof item.content === 'string' && item.content.trim()) {
       node = el(doc, 'p', 'extra-text', item.content);
       if (item.style && schema.isHexColor(item.style.color)) node.style.color = item.style.color;
+      if (item.style && item.style.fontSize) {
+        node.style.fontSize = Math.max(10, Math.min(200, Number(item.style.fontSize) || 18)) + 'px';
+      }
     } else if (item.type === 'image') {
       const src = resolveAssetSrc(item.src, opts.assetBase);
       if (!src) return null;

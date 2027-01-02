@@ -481,6 +481,12 @@
         if ((b ? b.fontFamily || null : null) !== (d ? d.fontFamily || null : null)) {
           changes.push(layoutChange(bsec, key, 'fontFamily', 'desktop', b ? b.fontFamily || null : null, d ? d.fontFamily || null : null));
         }
+        if ((b ? b.color || null : null) !== (d ? d.color || null : null)) {
+          changes.push(layoutChange(bsec, key, 'color', 'desktop', b ? b.color || null : null, d ? d.color || null : null));
+        }
+        if ((b ? b.fontSize || null : null) !== (d ? d.fontSize || null : null)) {
+          changes.push(layoutChange(bsec, key, 'fontSize', 'desktop', b ? b.fontSize || null : null, d ? d.fontSize || null : null));
+        }
         const bMob = b && b.mobile ? b.mobile : null;
         const dMob = d && d.mobile ? d.mobile : null;
         if (!same(posOf(bMob), posOf(dMob))) {
@@ -494,6 +500,12 @@
         }
         if ((bMob ? bMob.fontFamily || null : null) !== (dMob ? dMob.fontFamily || null : null)) {
           changes.push(layoutChange(bsec, key, 'fontFamily', 'mobile', bMob ? bMob.fontFamily || null : null, dMob ? dMob.fontFamily || null : null));
+        }
+        if ((bMob ? bMob.color || null : null) !== (dMob ? dMob.color || null : null)) {
+          changes.push(layoutChange(bsec, key, 'color', 'mobile', bMob ? bMob.color || null : null, dMob ? dMob.color || null : null));
+        }
+        if ((bMob ? bMob.fontSize || null : null) !== (dMob ? dMob.fontSize || null : null)) {
+          changes.push(layoutChange(bsec, key, 'fontSize', 'mobile', bMob ? bMob.fontSize || null : null, dMob ? dMob.fontSize || null : null));
         }
       }
 
@@ -549,6 +561,10 @@
       target.zIndex = value;
     } else if (field === 'fontFamily') {
       target.fontFamily = value;
+    } else if (field === 'color') {
+      target.color = value;
+    } else if (field === 'fontSize') {
+      target.fontSize = value;
     }
   }
 
@@ -704,6 +720,36 @@
     return { w, h };
   }
 
+  // Geometry for an image extra that just got its photo: keep the current
+  // width, take the height from the photo's own shape, so the box never
+  // starts distorted (a 280x180 box holding a 1100x1052 photo used to
+  // jump shape on the first resize, which read as "deformed").
+  function fitImageGeometry(geometry, naturalW, naturalH) {
+    const g = Object.assign({}, geometry || {});
+    const w = Math.max(24, Math.round(((g.w) || 280) / 8) * 8);
+    let h = g.h || 64;
+    if (naturalW > 0 && naturalH > 0) {
+      h = Math.max(24, Math.min(1600, Math.round((w * naturalH / naturalW) / 8) * 8));
+    }
+    g.w = w;
+    g.h = h;
+    return g;
+  }
+
+  // Natural size of a photo by URL, for adopting its shape when it is
+  // inserted. Resolves null when the photo cannot be loaded (the caller
+  // keeps the default box). In Node there is no Image, so it resolves
+  // null there too.
+  function loadImageSize(src) {
+    return new Promise(resolve => {
+      if (typeof Image === 'undefined' || !src) { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth || 0, h: img.naturalHeight || 0 });
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
   // Keep a dragged box inside its section: the photo must never fly
   // off-screen while Ramses drags it with his finger (2027-01-01 21:34
   // CST — it ended up at X -448, Y -143, half outside the hero, and he
@@ -727,6 +773,21 @@
       x: Math.min(Math.max(left, minX), maxX),
       y: Math.min(Math.max(top, minY), maxY)
     };
+  }
+
+  // The selection box as the user must see it: the element's own box,
+  // clamped into the iframe viewport with a minimum size, so a tiny or
+  // displaced element (the banner at 96x88, X -96) still shows a box
+  // with four distinct corners instead of a single dot. The drag math
+  // never reads this box — it only reads the press point — so clamping
+  // the display cannot change what a drag does.
+  const MIN_SELECTION_PX = 48;
+  function visibleSelectionBox(rect, vw, vh) {
+    const w = Math.min(Math.max(rect.width || 0, MIN_SELECTION_PX), Number.isFinite(vw) ? vw : Infinity);
+    const h = Math.min(Math.max(rect.height || 0, MIN_SELECTION_PX), Number.isFinite(vh) ? vh : Infinity);
+    const left = Math.min(Math.max(rect.left || 0, 0), Math.max(0, (Number.isFinite(vw) ? vw : w) - w));
+    const top = Math.min(Math.max(rect.top || 0, 0), Math.max(0, (Number.isFinite(vh) ? vh : h) - h));
+    return { left, top, width: w, height: h };
   }
 
   // Closest yellow handle to a press point, within maxDist px of the
@@ -782,6 +843,7 @@
       const opt = FONT_OPTIONS.find(o => o.value === value);
       return opt ? opt.label : String(value);
     }
+    if (field === 'fontSize') return value + ' px';
     if (field === 'visible') return value ? 'Sí' : 'No';
     if (field === 'icon') return value ? String(value) : 'Sin icono';
     if (field === 'style') {
@@ -1066,6 +1128,14 @@
     let discardArmedAt = 0;
     let discardArmTimer = null;
     let toolbarDiscardBtn = null;
+    // Undo ("Deshacer"): snapshots of the canvas draft content, one per
+    // saved change. The stack holds states AFTER each change (the first
+    // entry is the draft as opened), so undo pops the current state and
+    // restores the previous one. saveNow is the funnel: every canvas
+    // mutation saves through it, so every change lands one snapshot.
+    let undoStack = [];
+    let undoLastAt = 0;
+    let skipUndoPush = false;
 
     const storage = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage : null;
 
@@ -1082,6 +1152,7 @@
       if (!activeSectionId && draft.content.sections.length) {
         activeSectionId = draft.content.sections[0].id;
       }
+      if (!undoStack.length) resetUndoStack();
       return draft;
     }
 
@@ -1100,8 +1171,52 @@
         }
       } else {
         saveFailedShown = false;
+        pushUndoSnapshot();
       }
       notifyDraftChange();
+    }
+
+    // One undo step per saved change: identical consecutive states (two
+    // saves of the same content) never push, so undo never lands on a
+    // no-op. The stack is capped so a long session cannot grow it
+    // without bound.
+    function pushUndoSnapshot() {
+      if (skipUndoPush) { skipUndoPush = false; return; }
+      if (!draft) return;
+      const snap = stableStringify(draft.content);
+      const last = undoStack[undoStack.length - 1];
+      if (last && last.hash === snap) return;
+      undoStack.push({ content: clone(draft.content), hash: snap, at: Date.now() });
+      if (undoStack.length > 50) undoStack.splice(0, undoStack.length - 50);
+      undoLastAt = Date.now();
+    }
+
+    function resetUndoStack() {
+      undoStack = draft
+        ? [{ content: clone(draft.content), hash: stableStringify(draft.content), at: 0 }]
+        : [];
+    }
+
+    // "Deshacer": one step back in the canvas draft (move, resize, text,
+    // image or settings change). Returns false when there is nothing to
+    // undo. A pending debounced save is flushed first, so a change made
+    // a moment ago is undoable even before its 250 ms save fires.
+    function undo() {
+      ensureDraft();
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveNow(); }
+      if (undoStack.length < 2) return false;
+      undoStack.pop();
+      const prev = undoStack[undoStack.length - 1];
+      draft.content = clone(prev.content);
+      undoLastAt = Date.now();
+      skipUndoPush = true;
+      saveNow();
+      renderCanvas();
+      if (selectedId && !selectedElement()) selectedId = null;
+      refreshMounted();
+      opts.showToast('Se deshizo el último cambio del lienzo.');
+      notifyDraftChange();
+      return true;
     }
 
     // Tell the panel header the draft changed, so its badge can show the
@@ -1140,10 +1255,41 @@
       draftStatus = 'ok';
       draftMessage = '';
       saveNow();
+      resetUndoStack();
       renderCanvas();
       refreshMounted();
       opts.showToast('Borrador actualizado desde el sitio: se conservaron ' + res.kept.length +
         ' cambio(s) del lienzo y se descartaron ' + res.dropped.length + ' que chocaban con el formulario.');
+    }
+
+    // The form just changed the site content while the canvas is open:
+    // when the canvas draft holds no changes of its own, re-copy from
+    // the site so the canvas preview shows the form edit (the audit
+    // found the canvas kept showing the old title after a form edit).
+    // With pending canvas changes, keep the stale warning instead — the
+    // user decides with "Conservar lo que no choca".
+    function syncWithSite() {
+      ensureDraft();
+      if (!draft) return false;
+      const currentHash = computeContentHash(baseContent());
+      if (draft.baseHash === currentHash) return false;
+      // Pending means the CANVAS changed something since it copied the
+      // site (draft vs its own base) — not the form edit itself, which
+      // is exactly what this sync is adopting.
+      if (draft.baseContent && getPendingChanges(draft.baseContent, draft.content).length) {
+        refreshDraftStatus();
+        return false;
+      }
+      draft = createDraft(baseContent());
+      draftStatus = 'ok';
+      draftMessage = '';
+      selectedId = null;
+      resetUndoStack();
+      saveDraft(storage, draft);
+      renderCanvas();
+      refreshMounted();
+      notifyDraftChange();
+      return true;
     }
 
     // Clear one device's layout fields for an element (mobile override
@@ -1338,29 +1484,32 @@
         return;
       }
       const rect = el.getBoundingClientRect();
-      const x = rect.left;
-      const y = rect.top;
-      box.style.display = 'block';
-      box.style.left = x + 'px';
-      box.style.top = y + 'px';
-      box.style.width = rect.width + 'px';
-      box.style.height = rect.height + 'px';
-      const corners = {
-        nw: [x, y],
-        ne: [x + rect.width, y],
-        sw: [x, y + rect.height],
-        se: [x + rect.width, y + rect.height]
-      };
-      // Clamp the handles inside the iframe viewport: the bottom-right
-      // handle used to be clipped off the iframe's right edge.
       const fwin = fdoc.defaultView;
-      const vw = fwin ? fwin.innerWidth : Infinity;
-      const vh = fwin ? fwin.innerHeight : Infinity;
+      const vw = fwin && Number.isFinite(fwin.innerWidth) ? fwin.innerWidth : Infinity;
+      const vh = fwin && Number.isFinite(fwin.innerHeight) ? fwin.innerHeight : Infinity;
+      // The selection box is what the user grabs: it must stay visible
+      // even when the element itself is tiny or displaced off-canvas
+      // (the banner at 96x88, X -96, showed a single golden dot — the
+      // four handles had all been clamped onto the same viewport edge).
+      // The box is clamped into view with a minimum size, so its four
+      // corners are always four distinct, grabbable points on screen.
+      const vis = visibleSelectionBox(rect, vw, vh);
+      box.style.display = 'block';
+      box.style.left = vis.left + 'px';
+      box.style.top = vis.top + 'px';
+      box.style.width = vis.width + 'px';
+      box.style.height = vis.height + 'px';
+      const corners = {
+        nw: [vis.left, vis.top],
+        ne: [vis.left + vis.width, vis.top],
+        sw: [vis.left, vis.top + vis.height],
+        se: [vis.left + vis.width, vis.top + vis.height]
+      };
       handles.forEach(h => {
         const c = corners[h.getAttribute('data-handle')];
         h.style.display = 'block';
-        h.style.left = Math.max(10, Math.min(vw - 10, c[0])) + 'px';
-        h.style.top = Math.max(10, Math.min(vh - 10, c[1])) + 'px';
+        h.style.left = c[0] + 'px';
+        h.style.top = c[1] + 'px';
       });
     }
 
@@ -1416,6 +1565,20 @@
     // re-selects keep using select() and do not jump.
     function tapSelect(canvasId) {
       select(canvasId);
+      // When the element was picked from Capas, it may be off-screen
+      // (tiny, displaced): scroll it into view so its handles can be
+      // grabbed. A tap on the canvas itself is already on screen, so
+      // the check is a no-op there. The scroll listener repositions the
+      // overlay once the element is in view.
+      const el = selectedElement();
+      if (el && typeof el.scrollIntoView === 'function' && frame.contentWindow) {
+        const r = el.getBoundingClientRect();
+        const vw = frame.contentWindow.innerWidth || Infinity;
+        const vh = frame.contentWindow.innerHeight || Infinity;
+        if (r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) {
+          el.scrollIntoView({ block: 'nearest' });
+        }
+      }
       if (typeof opts.onSelectElement === 'function') opts.onSelectElement(canvasId);
     }
 
@@ -1604,12 +1767,48 @@
       return { x, y, guideX, guideY, centerX, centerY };
     }
 
+    // The section an element belongs to, as a viewport rect. Most elements
+    // sit inside their section, so closest() finds it. The hero banner
+    // does NOT: the mask div is a sibling of the .hero div (the renderer
+    // appends it after the hero), so closest('section, .hero') is null
+    // and the clamp silently did nothing — the photo flew to X -520.
+    // Fallback: the section's own root by id (the hero div has id="hero",
+    // other sections carry id=section id), unioned with the element's own
+    // natural box (without its current offset) so the banner's place below
+    // the hero stays inside the bounds. Last resort: the visible page, so
+    // the element can never leave the document entirely.
+    function sectionRectFor(el, parsed, naturalRect) {
+      const direct = el && el.closest ? el.closest('section, .hero') : null;
+      if (direct && typeof direct.getBoundingClientRect === 'function') {
+        const r = direct.getBoundingClientRect();
+        if (r && Number.isFinite(r.width) && Number.isFinite(r.height)) return r;
+      }
+      const fdoc = frame.contentDocument;
+      const root = parsed && parsed.sectionId && fdoc && typeof fdoc.getElementById === 'function'
+        ? fdoc.getElementById(parsed.sectionId) : null;
+      const natural = naturalRect || (el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null);
+      if (root && typeof root.getBoundingClientRect === 'function') {
+        const rr = root.getBoundingClientRect();
+        if (!natural) return rr;
+        const left = Math.min(rr.left, natural.left);
+        const top = Math.min(rr.top, natural.top);
+        return {
+          left,
+          top,
+          width: Math.max(rr.left + rr.width, natural.left + natural.width) - left,
+          height: Math.max(rr.top + rr.height, natural.top + natural.height) - top
+        };
+      }
+      if (fdoc && fdoc.documentElement && typeof fdoc.documentElement.getBoundingClientRect === 'function') {
+        return fdoc.documentElement.getBoundingClientRect();
+      }
+      return null;
+    }
+
     // Clamp a dragged box (viewport coords) inside its section, so the
     // element can never be dragged off-screen.
-    function clampMoveToSection(x, y, w, h, el) {
-      const section = el && el.closest ? el.closest('section, .hero') : null;
-      const rect = section && section.getBoundingClientRect ? section.getBoundingClientRect() : null;
-      return clampBoxInSection(x, y, w, h, rect);
+    function clampMoveToSection(x, y, w, h, el, parsed, naturalRect) {
+      return clampBoxInSection(x, y, w, h, sectionRectFor(el, parsed, naturalRect));
     }
 
     function moveDrag(dx, dy) {
@@ -1622,12 +1821,15 @@
         const snapped = snapMove(drag.rect.left + dx, drag.rect.top + dy, drag.startGeom.w, drag.startGeom.h, el);
         // The box stays inside its section: a finger drag must never
         // carry the element off-screen (Ramses lost the photo at X -448).
+        // The clamped box is the one that lands — the snapped box used
+        // to be converted back instead, so the clamp was computed and
+        // then thrown away.
         const clamped = clampBoxInSection(snapped.x, snapped.y, drag.startGeom.w, drag.startGeom.h, sectionRect);
         let newX = clamped.x;
         let newY = clamped.y;
         if (sectionRect) {
-          newX = Math.round(snapped.x - sectionRect.left);
-          newY = Math.round(snapped.y - sectionRect.top);
+          newX = Math.round(clamped.x - sectionRect.left);
+          newY = Math.round(clamped.y - sectionRect.top);
         }
         el.style.left = newX + 'px';
         el.style.top = newY + 'px';
@@ -1641,7 +1843,12 @@
         const naturalLeft = drag.rect.left - startDx;
         const naturalTop = drag.rect.top - startDy;
         const snapped = snapMove(naturalLeft + startDx + dx, naturalTop + startDy + dy, drag.rect.width, drag.rect.height, el);
-        const clamped = clampMoveToSection(snapped.x, snapped.y, drag.rect.width, drag.rect.height, el);
+        // The banner has no section ancestor (its mask div sits next to
+        // the .hero div), so the clamp resolves its section from the
+        // section root by id — without that it silently did nothing.
+        const clamped = clampMoveToSection(snapped.x, snapped.y, drag.rect.width, drag.rect.height, el,
+          { sectionId: drag.sectionId },
+          { left: naturalLeft, top: naturalTop, width: drag.rect.width, height: drag.rect.height });
         const newDx = clamped.x - naturalLeft;
         const newDy = clamped.y - naturalTop;
         el.style.transform = 'translate(' + newDx + 'px, ' + newDy + 'px)';
@@ -1655,6 +1862,11 @@
     // in px (max-width / max-height from the computed style, or Infinity).
     // Used when resizing an image: the box must follow the photo, never
     // the other way around. Returns null when the photo is not loaded yet.
+    // Only pixel caps count: a percentage max-width ("100%" — the site's
+    // img rule) is NOT 100 px, and parseFloat used to read it as exactly
+    // that, so every resize and every "Restablecer tamaño" capped the
+    // photo at 96 px wide and it collapsed to 96x88 (Ramses, 2027-01-01).
+    // Computed rem values already arrive in px, so the px check keeps them.
     function photoMetrics(el) {
       if (!el) return null;
       const img = el.tagName === 'IMG' ? el : (el.querySelector ? el.querySelector('img') : null);
@@ -1665,13 +1877,23 @@
         const fwin = frame.contentWindow;
         if (fwin && typeof fwin.getComputedStyle === 'function') {
           const cs = fwin.getComputedStyle(img);
-          const mw = parseFloat(cs.maxWidth);
-          const mh = parseFloat(cs.maxHeight);
-          if (Number.isFinite(mw)) maxW = mw;
-          if (Number.isFinite(mh)) maxH = mh;
+          const mw = pxValue(cs.maxWidth);
+          const mh = pxValue(cs.maxHeight);
+          if (mw !== null) maxW = mw;
+          if (mh !== null) maxH = mh;
         }
       } catch (e) { /* computed style unavailable: caps stay infinite */ }
       return { naturalW: img.naturalWidth, naturalH: img.naturalHeight, maxW, maxH };
+    }
+
+    // A computed CSS length in px, or null when it is not a pixel value
+    // ('none', 'auto', '100%', ...). Percentages are relative to the
+    // container, not an absolute cap, so they must never be read as px.
+    function pxValue(value) {
+      const raw = String(value || '').trim();
+      if (!/^-?\d+(\.\d+)?px$/.test(raw)) return null;
+      const n = parseFloat(raw);
+      return Number.isFinite(n) ? n : null;
     }
 
     // How this element resizes in the Lienzo. Text boxes resize by width
@@ -1735,6 +1957,13 @@
         // resized photo kept the cropped shape and looked like a zoom
         // into one part. When the photo is not loaded yet, fall back to
         // the box's aspect, as before.
+        // A photo resized in the canvas never grows wider than its
+        // section: the banner's max-width is 100% (no absolute cap), so
+        // without this a long drag could push it past the section edge.
+        const secRect = sectionRectFor(el, { sectionId: drag.sectionId });
+        if (secRect && Number.isFinite(secRect.width) && secRect.width > 0) {
+          newW = Math.min(newW, Math.floor(secRect.width / 8) * 8);
+        }
         const m = photoMetrics(el);
         if (m) {
           const box = imageResizeBox(newW, m.naturalW, m.naturalH, m.maxW, m.maxH);
@@ -1964,8 +2193,11 @@
       const el = selectedElement();
       if (!el) return;
       const kind = elementResizeKind(parsed, el);
-      const section = el.closest ? el.closest('section, .hero') : null;
-      const sectionRect = section && section.getBoundingClientRect ? section.getBoundingClientRect() : null;
+      // The banner has no section ancestor (see sectionRectFor): the
+      // section width comes from the section root by id, not from
+      // closest() — without that the photo was "restored" to the iframe
+      // width instead of the section width.
+      const sectionRect = sectionRectFor(el, parsed);
       const fwin = frame.contentWindow;
       const sectionW = sectionRect ? sectionRect.width
         : (fwin && Number.isFinite(fwin.innerWidth) ? fwin.innerWidth : 280);
@@ -2005,9 +2237,13 @@
       if (!el || !frame.contentDocument) return;
       const parsed = parseCanvasId(selectedId);
       if (!parsed) return;
-      const sectionEl = el.closest ? el.closest('section, .hero') : null;
-      if (!sectionEl) return;
-      const sRect = sectionEl.getBoundingClientRect();
+      // The banner has no section ancestor (see sectionRectFor): resolve
+      // its section from the section root by id, or aligning does nothing.
+      const eRect0 = el.getBoundingClientRect();
+      const entry0 = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
+      const sRect = sectionRectFor(el, parsed,
+        { left: eRect0.left - (entry0.dx || 0), top: eRect0.top - (entry0.dy || 0), width: eRect0.width, height: eRect0.height });
+      if (!sRect) return;
       const eRect = el.getBoundingClientRect();
       const target = alignRect(
         { left: eRect.left, top: eRect.top, width: eRect.width, height: eRect.height },
@@ -2197,6 +2433,24 @@
       inspectorCard.appendChild(alignRow);
     }
 
+    // The element's current text color as a hex value, for the color
+    // picker fallback: the picker must open on the color the text
+    // actually has, not on a guess.
+    function textColorOf(node) {
+      try {
+        const fwin = frame.contentWindow;
+        if (node && fwin && typeof fwin.getComputedStyle === 'function') {
+          const cs = fwin.getComputedStyle(node);
+          const m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(String(cs.color || ''));
+          if (m) {
+            const hex = [1, 2, 3].map(i => ('0' + Math.min(255, parseInt(m[i], 10)).toString(16)).slice(-2)).join('');
+            return '#' + hex;
+          }
+        }
+      } catch (e) { /* fall through to the default */ }
+      return '#1a1206';
+    }
+
     function buildLayoutInspector(grid, sec, parsed) {
       const entry = getEffectiveEntry(parsed.sectionId, parsed.key) || {};
       const commit = () => {
@@ -2270,6 +2524,26 @@
         ], ts.align, val => { ts.setAlign(val); applySettings(); }));
         rowT.appendChild(numField('Tamaño texto (px)', ts.fontSize, val => { ts.setFontSize(val); }, applySettings));
         grid.appendChild(rowT);
+      }
+      // Color and size of the text itself (the audit found the title
+      // Inspector had neither): they write layout color/fontSize, so the
+      // renderer applies them and the review diff sees them. Custom
+      // sections already have their own size control (textStyle above),
+      // so only the color is added there — never two size boxes.
+      if (elementResizeKind(parsed, selectedElement()) === 'text') {
+        const commitText = () => { commit(); renderCanvas(); refreshInspector(); };
+        const rowT2 = cel('div', 'field-row-2');
+        rowT2.appendChild(colorField('Color del texto', entry.color || '', textColorOf(selectedElement()), val => {
+          setLayoutField(parsed.sectionId, parsed.key, 'color', val || null);
+          liveApply(node => { node.style.color = val || ''; });
+        }, commitText));
+        if (!settings.textStyle) {
+          rowT2.appendChild(numField('Tamaño texto (px)', entry.fontSize || '', val => {
+            setLayoutField(parsed.sectionId, parsed.key, 'fontSize', val || null);
+            liveApply(node => { node.style.fontSize = val ? val + 'px' : ''; });
+          }, commitText));
+        }
+        grid.appendChild(rowT2);
       }
       if (settings.video) {
         grid.appendChild(textField('Enlace de video (YouTube o Vimeo)', settings.video.url, val => {
@@ -2398,6 +2672,27 @@
           select(selectedId);
         }));
       }
+      // Color and size of an extra text (a button extra already has its
+      // own text color above): they write extra.style, which the renderer
+      // applies and the review diff tracks.
+      if (extra.type === 'text') {
+        const style = isObject(extra.style) ? extra.style : {};
+        const commitTextExtra = () => { commit(); renderCanvas(); select(selectedId); };
+        const rowT = cel('div', 'field-row-2');
+        rowT.appendChild(colorField('Color del texto', style.color || '', textColorOf(selectedElement()), val => {
+          extra.style = isObject(extra.style) ? extra.style : {};
+          extra.style.color = val;
+          commit();
+          liveApply(node => { node.style.color = val || ''; });
+        }, commitTextExtra));
+        rowT.appendChild(numField('Tamaño texto (px)', style.fontSize || '', val => {
+          extra.style = isObject(extra.style) ? extra.style : {};
+          extra.style.fontSize = val || null;
+          commit();
+          liveApply(node => { node.style.fontSize = val ? val + 'px' : ''; });
+        }, commitTextExtra));
+        grid.appendChild(rowT);
+      }
       if (extra.type === 'button') {
         grid.appendChild(textField('Enlace (ancla o URL)', extra.link || '', val => {
           extra.link = val;
@@ -2475,6 +2770,7 @@
           commit();
           renderCanvas();
           select(selectedId);
+          adoptExtraImageAspect(parsed.sectionId, extra.id);
         }));
         const pickBtn = cbtn('Elegir de biblioteca', 'btn small', () => {
           if (typeof opts.openMediaPicker === 'function') {
@@ -2484,6 +2780,7 @@
               renderCanvas();
               refreshLayers();
               select(selectedId);
+              adoptExtraImageAspect(parsed.sectionId, extra.id);
             });
           }
         });
@@ -2600,7 +2897,7 @@
       reviewRow.appendChild(toolbarCount);
       const discardBtn = cbtn(
         isDiscardArmFresh(discardArmedAt, Date.now(), DISCARD_ARM_MS)
-          ? '¿Seguro? Pulsa de nuevo para descartar' : 'Descartar borrador',
+          ? '¿Seguro? Se pierden formulario y lienzo' : 'Descartar borrador',
         'btn small danger', () => armDiscard());
       toolbarDiscardBtn = discardBtn;
       reviewRow.appendChild(discardBtn);
@@ -2673,7 +2970,7 @@
 
     function refreshDiscardButtons() {
       const armed = isDiscardArmFresh(discardArmedAt, Date.now(), DISCARD_ARM_MS);
-      const label = armed ? '¿Seguro? Pulsa de nuevo para descartar' : 'Descartar borrador';
+      const label = armed ? '¿Seguro? Se pierden formulario y lienzo' : 'Descartar borrador';
       if (toolbarDiscardBtn) toolbarDiscardBtn.textContent = label;
       const modalBtn = doc.getElementById('btn-canvas-discard');
       if (modalBtn) modalBtn.textContent = label;
@@ -2685,16 +2982,28 @@
       refreshDiscardButtons();
     }
 
-    function discardDraftNow() {
+    // Discard the canvas draft and re-copy from the site. No toast and
+    // no form reset here: discardDraftNow adds both, and the panel's own
+    // "Recargar content.json" button uses this core directly.
+    function discardDraftCore() {
       draft = discardDraft(storage, baseContent());
       draftStatus = 'ok';
       draftMessage = '';
       selectedId = null;
       disarmDiscard();
+      resetUndoStack();
       renderCanvas();
       refreshMounted();
-      opts.showToast('Borrador del lienzo descartado: se copió de nuevo desde el sitio.');
       notifyDraftChange();
+    }
+
+    function discardDraftNow() {
+      discardDraftCore();
+      // One "Descartar borrador" discards BOTH drafts: the panel resets
+      // the form draft too (the audit found discarding only the canvas
+      // draft left the form edits behind, and vice versa).
+      if (typeof opts.onDiscardDraft === 'function') opts.onDiscardDraft();
+      opts.showToast('Se descartaron los borradores del formulario y del lienzo: se copió de nuevo desde el sitio.');
     }
 
     // Two taps: the first arms the discard, the second (within 30 seconds)
@@ -2710,6 +3019,29 @@
       if (discardArmTimer) clearTimeout(discardArmTimer);
       discardArmTimer = setTimeout(() => { disarmDiscard(); }, DISCARD_ARM_MS);
       return false;
+    }
+
+    // An image extra that just got its photo takes the photo's shape at
+    // its current width (see fitImageGeometry): the box starts true to
+    // the photo, so the first resize feels proportional instead of
+    // jumping from the 280x180 creation box to the photo's aspect.
+    function adoptExtraImageAspect(sectionId, extraId) {
+      const sec = getDraftSection(sectionId);
+      const ex = sec && (sec.extras || []).find(e => e.id === extraId);
+      if (!ex || ex.type !== 'image' || !ex.src) return;
+      loadImageSize(opts.siteBaseUrl() + String(ex.src)).then(size => {
+        if (!size || !size.w || !size.h) return;
+        const s2 = getDraftSection(sectionId);
+        const ex2 = s2 && (s2.extras || []).find(e => e.id === extraId);
+        if (!ex2) return;
+        ex2.geometry = schema.normalizeGeometry(fitImageGeometry(ex2.geometry, size.w, size.h)) ||
+          { x: 40, y: 40, w: 280, h: 64, z: 0 };
+        saveNow();
+        renderCanvas();
+        refreshLayers();
+        refreshToolbar();
+        tapSelect(sectionId + ':extra-' + extraId);
+      });
     }
 
     // --- Add elements ("dibujitos") ------------------------------------------
@@ -2751,6 +3083,7 @@
           refreshLayers();
           refreshToolbar();
           tapSelect(sectionId + ':extra-' + id);
+          adoptExtraImageAspect(sectionId, id);
         }, () => {
           // The picker was closed without choosing: remove the ghost extra
           // instead of leaving an invisible element in the layers list.
@@ -2857,6 +3190,7 @@
       draftStatus = 'ok';
       draftMessage = '';
       saveNow();
+      resetUndoStack();
       modal.hidden = true;
       selectedId = null;
       renderCanvas();
@@ -2910,6 +3244,12 @@
       toggleFullscreen,
       openReview,
       rebaseKeepingNonConflicting,
+      syncWithSite,
+      undo,
+      canUndo() { return undoStack.length >= 2; },
+      lastChangeAt() { return undoLastAt; },
+      saveNow,
+      discardDraft() { discardDraftCore(); },
       getPendingCount() {
         ensureDraft();
         return getPendingChanges(baseContent(), draft.content).length;
@@ -2950,6 +3290,9 @@
     clampBoxInSection,
     nearestHandleCenter,
     naturalSizeBox,
+    visibleSelectionBox,
+    fitImageGeometry,
+    loadImageSize,
     createController
   };
 });

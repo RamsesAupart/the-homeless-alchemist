@@ -63,10 +63,18 @@
     return n !== null && n >= 8 ? n : null;
   }
 
+  // A usable text size in px, or null (too small / not a number means
+  // "no size" — the text falls back to the site's size).
+  function fontSizeOrNull(value) {
+    const n = clampNum(value, 8, 200);
+    return n !== null && n >= 8 ? n : null;
+  }
+
   /**
    * Normalize one canvas layout entry (per-element offset/size/font/z).
    * Fields: dx, dy (px offset from the element's natural place), w, h (px),
-   * zIndex, fontFamily (a FONT_FAMILIES key), mobile (same fields, no nesting).
+   * zIndex, fontFamily (a FONT_FAMILIES key), color (hex, text color),
+   * fontSize (px, text size), mobile (same fields, no nesting).
    * Empty entries (nothing set) normalize to null so they are pruned.
    */
   function normalizeLayoutEntry(raw, allowMobile) {
@@ -78,12 +86,16 @@
     const h = sizeOrNull(raw.h);
     const z = clampNum(raw.zIndex, 0, 100);
     const fontFamily = FONT_FAMILIES.includes(raw.fontFamily) ? raw.fontFamily : null;
+    const color = sanitizeHexColor(raw.color, '');
+    const fontSize = fontSizeOrNull(raw.fontSize);
     if (dx) entry.dx = dx;
     if (dy) entry.dy = dy;
     if (w !== null) entry.w = w;
     if (h !== null) entry.h = h;
     if (z) entry.zIndex = z;
     if (fontFamily) entry.fontFamily = fontFamily;
+    if (color) entry.color = color;
+    if (fontSize !== null) entry.fontSize = fontSize;
     if (allowMobile !== false && isObject(raw.mobile)) {
       const mobile = normalizeLayoutMobile(raw.mobile);
       if (mobile) entry.mobile = mobile;
@@ -103,12 +115,16 @@
     const h = sizeOrNull(raw.h);
     const z = clampNum(raw.zIndex, 0, 100);
     const fontFamily = FONT_FAMILIES.includes(raw.fontFamily) ? raw.fontFamily : null;
+    const color = sanitizeHexColor(raw.color, '');
+    const fontSize = fontSizeOrNull(raw.fontSize);
     if (dx !== null) entry.dx = dx;
     if (dy !== null) entry.dy = dy;
     if (w !== null) entry.w = w;
     if (h !== null) entry.h = h;
     if (z !== null) entry.zIndex = z;
     if (fontFamily) entry.fontFamily = fontFamily;
+    if (color) entry.color = color;
+    if (fontSize !== null) entry.fontSize = fontSize;
     return Object.keys(entry).length ? entry : null;
   }
 
@@ -368,7 +384,8 @@
    * are kept as-is for forward compatibility.
    * Fields: buttonStyle/buttonSize/buttonShadow/buttonShape (schema lists),
    * background + color (hex, custom colors picked in the panel),
-   * opacity (0-100, background transparency; text stays readable).
+   * opacity (0-100, background transparency; text stays readable),
+   * fontSize (px, text size of a text extra).
    */
   function normalizeButtonStyle(raw) {
     if (!isObject(raw)) return {};
@@ -383,10 +400,12 @@
     if (color) out.color = color;
     const opacity = clampNum(raw.opacity, 0, 100);
     if (opacity !== null) out.opacity = opacity;
+    const fontSize = fontSizeOrNull(raw.fontSize);
+    if (fontSize !== null) out.fontSize = fontSize;
     // Unknown future fields are kept as-is; the known ones above were
     // already validated, so an invalid known value must stay dropped
     // instead of sneaking back in through this loop.
-    const knownKeys = ['buttonStyle', 'buttonSize', 'buttonShadow', 'buttonShape', 'background', 'color', 'opacity'];
+    const knownKeys = ['buttonStyle', 'buttonSize', 'buttonShadow', 'buttonShape', 'background', 'color', 'opacity', 'fontSize'];
     Object.keys(raw).forEach(key => {
       if (knownKeys.indexOf(key) !== -1) return;
       if (!Object.prototype.hasOwnProperty.call(out, key)) out[key] = clone(raw[key]);

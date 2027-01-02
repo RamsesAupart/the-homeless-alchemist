@@ -36,7 +36,13 @@
     // form screen, at the same level as the form itself.
     canvasOn: false,
     sectionSubTab: 'form',
-    canvasController: null
+    canvasController: null,
+    // Undo ("Deshacer") for form edits: snapshots of state.content, one
+    // per saved change (same after-change pattern as the canvas draft
+    // stack in canvas.js). The header button undoes whichever side
+    // changed last — form or canvas — so one button covers both.
+    undoStack: [],
+    undoLastAt: 0
   };
 
   state.ghToken = gh.loadToken(state.ghConfig.storageMode);
@@ -256,14 +262,76 @@
 
     const pubBtn = $('btn-publish-top');
     if (pubBtn) pubBtn.disabled = state.busy;
+    refreshUndoButton();
   }
 
   function markDirty(shouldRenderForm) {
     state.dirty = true;
     saveLocalDraft();
+    pushFormUndoSnapshot();
+    // The canvas preview follows form edits: when its draft holds no
+    // changes of its own it re-copies from the site (see syncWithSite).
+    if (state.canvasController && typeof state.canvasController.syncWithSite === 'function') {
+      state.canvasController.syncWithSite();
+    }
     updateStatusBadges();
     renderPreview();
     if (shouldRenderForm) renderActiveTab();
+  }
+
+  function pushFormUndoSnapshot() {
+    if (!state.content) return;
+    const snap = JSON.stringify(state.content);
+    const last = state.undoStack[state.undoStack.length - 1];
+    if (last && last.hash === snap) return;
+    state.undoStack.push({ content: JSON.parse(snap), hash: snap, at: Date.now() });
+    if (state.undoStack.length > 50) state.undoStack.splice(0, state.undoStack.length - 50);
+    state.undoLastAt = Date.now();
+  }
+
+  function resetFormUndoStack() {
+    state.undoStack = state.content
+      ? [{ content: JSON.parse(JSON.stringify(state.content)), hash: JSON.stringify(state.content), at: 0 }]
+      : [];
+  }
+
+  function refreshUndoButton() {
+    const btn = $('btn-undo-top');
+    if (!btn) return;
+    const canvasCan = state.canvasController && typeof state.canvasController.canUndo === 'function'
+      ? state.canvasController.canUndo() : false;
+    btn.disabled = !(state.undoStack.length >= 2 || canvasCan);
+  }
+
+  // "Deshacer": one step back, whichever side changed last — the canvas
+  // draft or the form. Returns true when something was undone.
+  function undoLastChange() {
+    const ctrl = state.canvasController;
+    const canvasCan = ctrl && typeof ctrl.canUndo === 'function' ? ctrl.canUndo() : false;
+    const canvasAt = ctrl && typeof ctrl.lastChangeAt === 'function' ? ctrl.lastChangeAt() : 0;
+    if (canvasCan && canvasAt >= state.undoLastAt) {
+      const done = ctrl.undo();
+      refreshUndoButton();
+      return done;
+    }
+    if (state.undoStack.length < 2) {
+      showToast('No hay cambios que deshacer.');
+      return false;
+    }
+    state.undoStack.pop();
+    const prev = state.undoStack[state.undoStack.length - 1];
+    state.content = JSON.parse(JSON.stringify(prev.content));
+    state.undoLastAt = Date.now();
+    state.dirty = true;
+    saveLocalDraft();
+    if (state.canvasController && typeof state.canvasController.syncWithSite === 'function') {
+      state.canvasController.syncWithSite();
+    }
+    updateStatusBadges();
+    renderActiveTab();
+    renderPreview();
+    showToast('Se deshizo el último cambio.');
+    return true;
   }
 
   function buildPreviewDocumentClone(sourceContent) {
@@ -1550,6 +1618,40 @@
         }
       };
       body.appendChild(copyBtn);
+      // Insert into the section: the library used to only upload and copy
+      // the route — now one tap adds the photo to the active section as a
+      // canvas image (movable, resizable in the Lienzo), with the photo's
+      // own shape from the start.
+      const useBtn = el('button', 'btn small primary', 'Usar en la sección');
+      useBtn.type = 'button';
+      useBtn.onclick = () => {
+        const sec = (state.content.sections || []).find(s => s.id === state.activeSectionId)
+          || state.content.sections[0];
+        if (!sec) return;
+        sec.extras = sec.extras || [];
+        const pos = root.AlchemistCanvas
+          ? root.AlchemistCanvas.staggerExtraPosition(sec.extras.length) : { x: 40, y: 40 };
+        const z = root.AlchemistCanvas
+          ? root.AlchemistCanvas.nextExtraZ(sec.extras) : 1;
+        const extra = {
+          id: 'extra-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          type: 'image', name: 'Imagen de biblioteca', content: '',
+          src: asset.src, link: '', visible: true, style: {},
+          geometry: { x: pos.x, y: pos.y, w: 280, h: 180, z }
+        };
+        sec.extras.push(extra);
+        registerMediaInContent(asset.src, asset.alt || '', sec.id);
+        markDirty(true);
+        showToast('Imagen agregada a la sección «' + (sec.title || sec.id) + '». La puedes mover y cambiar de tamaño en el Lienzo.');
+        if (root.AlchemistCanvas && typeof root.AlchemistCanvas.loadImageSize === 'function') {
+          root.AlchemistCanvas.loadImageSize(resolvePreviewThumb(asset.src)).then(size => {
+            if (!size || !size.w || !size.h) return;
+            extra.geometry = root.AlchemistCanvas.fitImageGeometry(extra.geometry, size.w, size.h);
+            markDirty(true);
+          });
+        }
+      };
+      body.appendChild(useBtn);
       tile.appendChild(body);
       grid.appendChild(tile);
     });
@@ -1843,6 +1945,17 @@
       openMediaPicker: (cb, onCancel) => openMediaModal(cb, onCancel),
       onDeviceChange: vp => setPreviewViewport(vp),
       onDraftChange: () => updateStatusBadges(),
+      onDiscardDraft: () => {
+        // The canvas "Descartar borrador" discards BOTH drafts: the form
+        // draft is cleared and the published content reloaded, then the
+        // canvas draft re-copies from it (its base just changed).
+        clearLocalDraft();
+        loadSiteContent().then(() => {
+          if (state.canvasController && typeof state.canvasController.syncWithSite === 'function') {
+            state.canvasController.syncWithSite();
+          }
+        }).catch(err => showToast(err && err.message ? err.message : 'No se pudo recargar el contenido.', true));
+      },
       onSelectElement: canvasId => {
         // Touching an element in the Lienzo (or in Capas) opens its full
         // settings: the Inspector sub-tab of the same section screen.
@@ -1903,6 +2016,18 @@
     });
 
     $('btn-canvas-toolbar')?.addEventListener('click', () => toggleCanvas());
+
+    $('btn-undo-top')?.addEventListener('click', () => undoLastChange());
+
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && (event.key === 'z' || event.key === 'Z')) {
+        const t = event.target;
+        const inField = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+        if (inField) return; // let the field undo its own text
+        event.preventDefault();
+        undoLastChange();
+      }
+    });
 
     $('btn-preview-large')?.addEventListener('click', () => {
       const ws = $('workspace');
@@ -2034,8 +2159,16 @@
 
     $('btn-discard-draft')?.addEventListener('click', async () => {
       clearLocalDraft();
+      // "Recargar content.json" also discards the canvas draft, so the
+      // two drafts cannot drift apart (the audit lost Ramses's galleries
+      // here: the form was reloaded while the canvas draft survived).
+      if (state.canvasController && typeof state.canvasController.discardDraft === 'function') {
+        state.canvasController.discardDraft();
+      } else if (root.AlchemistCanvas) {
+        try { localStorage.removeItem(root.AlchemistCanvas.CANVAS_DRAFT_KEY); } catch (_) {}
+      }
       await loadSiteContent();
-      showToast('Se recargó el content.json publicado.');
+      showToast('Se recargó el content.json publicado y se descartó el borrador del lienzo.');
     });
 
     $('btn-close-modal')?.addEventListener('click', () => {
@@ -2067,6 +2200,7 @@
     state.content = schema.normalizeContentV2(raw);
     state.dirty = false;
     state.activeSectionId = (state.content.sections[0] && state.content.sections[0].id) || '';
+    resetFormUndoStack();
     updateStatusBadges();
     renderActiveTab();
     renderPreview();
@@ -2206,6 +2340,7 @@
       }
     }
 
+    resetFormUndoStack();
     updateStatusBadges();
     renderActiveTab();
     renderPreview();
